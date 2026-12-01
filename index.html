@@ -37,6 +37,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+    <!-- OneSignal Push Notifications SDK -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+
     <!-- Estilos base del proyecto -->
     <link rel="stylesheet" href="/styles.css" />
 
@@ -289,7 +292,7 @@
 
       #room-root #ss-workspace.has-screen #ss-carousel-pane {
         position: absolute !important;
-        top: 14px !important;
+        top: 64px !important;
         left: 14px !important;
         right: 14px !important;
         height: 96px !important;
@@ -508,6 +511,17 @@
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
         z-index: 65 !important;
         pointer-events: auto !important;
+      }
+
+      /* Notificación flotante discreta en la parte superior */
+      #room-root #toast {
+        top: 68px !important;
+        bottom: auto !important;
+        z-index: 70 !important;
+        background: rgba(4, 6, 11, 0.88) !important;
+        border: 1px solid rgba(52, 211, 153, 0.4) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.75) !important;
       }
     </style>
   </head>

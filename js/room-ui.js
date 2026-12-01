@@ -22,6 +22,7 @@ import {
   iconPoll,
   iconPrev,
   iconReaction,
+  iconScreenShare,
   iconShare,
   iconSparkles,
   iconSubtitles,
@@ -43,6 +44,7 @@ import {
   setStoredName,
 } from './identity.js';
 import { LocalMediaBroadcaster, clearPlaylistItems } from './media-playlist.js';
+import { syncOneSignalRoomTag } from './push.js';
 import { RoomEngine, VIEWER_CAM_CONSTRAINTS } from './rtc.js';
 import {
   AdminPanelController,
@@ -106,13 +108,15 @@ export class RoomController {
 
     this.nameInput = initialName || user?.name || getStoredName('');
     this.passInput = initialPass || '';
-    // Microphones are strictly disabled and locked across the 20-user group room
-    this.preMicOn = false;
+    this.preMicOn = true;
     this.preCamOn = true;
     this.previewStream = null;
     this.permState = 'checking';
     this.permError = null;
     this.handedOffPreview = false;
+    this._hudTimer = null;
+    this._knownPeerIds = null;
+    this._onUserActivity = null;
 
     this.fitContain = true;
     this.carouselPage = 0;
@@ -347,6 +351,34 @@ export class RoomController {
     this._showToast(msg);
   }
 
+  _resetHudTimer() {
+    if (this._hudTimer) {
+      window.clearTimeout(this._hudTimer);
+      this._hudTimer = null;
+    }
+    if (document.body.classList.contains('hud-off')) return;
+    this._hudTimer = window.setTimeout(() => {
+      if (this.engine.state.status === 'connected' && !this.sheet && !this.peekPeer) {
+        document.body.classList.add('hud-off');
+      }
+    }, 3800);
+  }
+
+  _toggleHud(forceVisible = null) {
+    const isCurrentlyOff = document.body.classList.contains('hud-off');
+    const shouldBeOff = forceVisible === null ? !isCurrentlyOff : !forceVisible;
+    if (shouldBeOff) {
+      document.body.classList.add('hud-off');
+      if (this._hudTimer) {
+        window.clearTimeout(this._hudTimer);
+        this._hudTimer = null;
+      }
+    } else {
+      document.body.classList.remove('hud-off');
+      this._resetHudTimer();
+    }
+  }
+
   _setVideoStream(videoEl, stream, { muted = false, mirror = false, filterId = '', onBlockedAudio = null } = {}) {
     if (!videoEl) return;
     if (videoEl.muted !== muted) videoEl.muted = muted;
@@ -421,7 +453,7 @@ export class RoomController {
       this.preCamOn = false;
       this.preMicOn = false;
       this.permState = 'ready';
-      this.permError = 'Sin acceso a cámara · entrarás como espectador en chat y escenario.';
+      this.permError = 'Sin acceso a cámara ni micrófono · podrás participar en el chat en vivo.';
       this._updatePreJoinDynamic();
       return;
     }
@@ -430,15 +462,29 @@ export class RoomController {
         this.previewStream.getTracks().forEach((t) => t.stop());
       }
       this.handedOffPreview = false;
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          ...VIEWER_CAM_CONSTRAINTS,
-          facingMode: 'user',
-        },
-      });
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: {
+            ...VIEWER_CAM_CONSTRAINTS,
+            facingMode: 'user',
+          },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            ...VIEWER_CAM_CONSTRAINTS,
+            facingMode: 'user',
+          },
+        });
+      }
       stream.getVideoTracks().forEach((t) => {
         t.enabled = this.preCamOn;
+      });
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = this.preMicOn;
       });
       this.previewStream = stream;
       this.permState = 'ready';
@@ -448,7 +494,7 @@ export class RoomController {
       this.preCamOn = false;
       this.preMicOn = false;
       this.permState = 'ready';
-      this.permError = 'Sin cámara disponible · podrás ver el escenario y usar el chat en vivo.';
+      this.permError = 'Sin cámara ni micrófono disponible · podrás ver la llamada y usar el chat.';
     }
     this._updatePreJoinDynamic();
   }
@@ -458,6 +504,14 @@ export class RoomController {
       this.permState === 'ready' &&
       this.preCamOn &&
       Boolean(this.previewStream?.getVideoTracks().some((t) => t.readyState === 'live' && t.enabled))
+    );
+  }
+
+  _isMicActiveForJoin() {
+    return (
+      this.permState === 'ready' &&
+      this.preMicOn &&
+      Boolean(this.previewStream?.getAudioTracks().some((t) => t.readyState === 'live' && t.enabled))
     );
   }
 
@@ -534,6 +588,24 @@ export class RoomController {
     if (this._destroyed) return;
     const st = this.engine.state;
 
+    // Detect new participants entering the room
+    if (st.status === 'connected' && st.self) {
+      const currentPeerIds = new Set(st.peers.map((p) => p.peerId));
+      if (this._knownPeerIds === null) {
+        this._knownPeerIds = currentPeerIds;
+      } else {
+        for (const peer of st.peers) {
+          if (!this._knownPeerIds.has(peer.peerId) && peer.peerId !== st.self.peerId) {
+            this.showToast(`${peer.name || 'Invitado'} entró a la sala`);
+            if (!this.silentMode) playSound('join');
+          }
+        }
+        this._knownPeerIds = currentPeerIds;
+      }
+    } else {
+      this._knownPeerIds = null;
+    }
+
     if (st.lastJoin && st.lastJoin.id !== this._lastJoinSeen) {
       this._lastJoinSeen = st.lastJoin.id;
       const names = Array.isArray(st.lastJoin.names) ? st.lastJoin.names : [];
@@ -596,6 +668,8 @@ export class RoomController {
 
     if (st.status === 'connected' && this._prevStatus !== 'connected') {
       this._acquireWakeLock();
+      this._resetHudTimer();
+      syncOneSignalRoomTag(this.initialRoomCode);
       this._elapsedStart = Date.now();
       this.elapsedSec = 0;
       if (this._elapsedIv) window.clearInterval(this._elapsedIv);
@@ -626,6 +700,11 @@ export class RoomController {
         window.clearInterval(this._elapsedIv);
         this._elapsedIv = null;
       }
+      if (this._hudTimer) {
+        window.clearTimeout(this._hudTimer);
+        this._hudTimer = null;
+      }
+      document.body.classList.remove('hud-off');
       this.studioOpen = false;
     }
     this._prevStatus = st.status;
@@ -756,12 +835,12 @@ export class RoomController {
             <div class="pre-top-status">
               <div class="perm-row">
                 <span class="perm-pill" id="pre-cam-pill"></span>
-                <span class="perm-pill lock" id="pre-mic-pill">Micro: Bloqueado (solo emisión)</span>
+                <span class="perm-pill" id="pre-mic-pill"></span>
               </div>
             </div>
             <div class="pre-bottom-card">
               <div class="pre-cam-bar">
-                <button type="button" class="orb sm rm ss-lock-btn" id="pre-mic-btn" aria-label="Micrófono bloqueado">${iconMic(true)}</button>
+                <button type="button" class="orb sm" id="pre-mic-btn" aria-label="Micrófono"></button>
                 <button type="button" class="orb sm" id="pre-cam-btn"></button>
               </div>
               <p class="perm-err" id="pre-err" hidden></p>
@@ -788,11 +867,14 @@ export class RoomController {
   _updatePreJoinDynamic() {
     if (!this._preJoinMounted) return;
     const isCamActive = this._isCamActiveForJoin();
+    const isMicActive = this._isMicActiveForJoin();
     const vid = this.prejoinSlot.querySelector('#pre-vid');
     const fb = this.prejoinSlot.querySelector('#pre-fallback');
     const av = this.prejoinSlot.querySelector('#pre-avatar');
     const camPill = this.prejoinSlot.querySelector('#pre-cam-pill');
+    const micPill = this.prejoinSlot.querySelector('#pre-mic-pill');
     const camBtn = this.prejoinSlot.querySelector('#pre-cam-btn');
+    const micBtn = this.prejoinSlot.querySelector('#pre-mic-btn');
     const errEl = this.prejoinSlot.querySelector('#pre-err');
     const permBtn = this.prejoinSlot.querySelector('#pre-perm-btn');
     const joinBtn = this.prejoinSlot.querySelector('#pre-join-btn');
@@ -809,13 +891,24 @@ export class RoomController {
 
     if (camPill) {
       camPill.className = `perm-pill ${isCamActive ? 'ok' : this.permError ? 'err' : ''}`;
-      camPill.textContent = `Cámara: ${isCamActive ? '120p · 12fps' : this.permState === 'checking' ? 'Verificando…' : 'Apagada'}`;
+      camPill.textContent = `Cámara: ${isCamActive ? 'Activa' : this.permState === 'checking' ? 'Verificando…' : 'Apagada'}`;
+    }
+
+    if (micPill) {
+      micPill.className = `perm-pill ${this.preMicOn ? 'ok' : ''}`;
+      micPill.textContent = `Micro: ${this.preMicOn ? 'Activo' : 'Silenciado'}`;
     }
 
     if (camBtn) {
       camBtn.className = `orb sm ${isCamActive ? 'active-mint' : 'rm'}`;
       camBtn.setAttribute('aria-label', isCamActive ? 'Apagar cámara' : 'Encender cámara');
       camBtn.innerHTML = iconCam(!isCamActive);
+    }
+
+    if (micBtn) {
+      micBtn.className = `orb sm ${this.preMicOn ? 'active-mint' : 'rm'}`;
+      micBtn.setAttribute('aria-label', this.preMicOn ? 'Silenciar micrófono' : 'Activar micrófono');
+      micBtn.innerHTML = iconMic(!this.preMicOn);
     }
 
     if (errEl) {
@@ -890,6 +983,21 @@ export class RoomController {
     const bSource = b.sourceType || 'none';
     const stream = isSelfEmitter ? st.broadcastStream : st.remoteBroadcastStream;
     const hasStream = Boolean(stream && stream.getTracks().length > 0);
+    const isScreenActive = (bStatus === 'live' || bStatus === 'preparing') && (hasStream || Boolean(emitterId));
+
+    this.workspaceEl.classList.toggle('has-screen', isScreenActive);
+
+    if (!isScreenActive) {
+      this._detachVideoEl(this.stageVidEl);
+      this.stageVidEl.hidden = true;
+      this.stageStandbyEl.hidden = true;
+      this.stageIdleEl.hidden = true;
+      this.stageHudEl.hidden = true;
+      this.stageEmitterBarEl.hidden = true;
+      this._stageAudioNeedsUnlock = false;
+      this.stageAudioUnlockBtn.hidden = true;
+      return;
+    }
 
     if (bStatus === 'preparing' || (bStatus === 'live' && !hasStream)) {
       this._detachVideoEl(this.stageVidEl);
@@ -897,12 +1005,9 @@ export class RoomController {
       this.stageIdleEl.hidden = true;
       this.stageStandbyEl.hidden = false;
       this.stageStandbyTitleEl.textContent = isSelfEmitter
-        ? 'Preparando transmisión privada…'
-        : `${b.emitterName || 'Emisor'} está preparando su señal…`;
-      this.stageStandbySubEl.textContent =
-        bSource === 'media'
-          ? 'Iniciando stream multimedia local a 720p.'
-          : 'Pantalla protegida en negro hasta capturar el primer cuadro.';
+        ? 'Preparando pantalla compartida…'
+        : `${b.emitterName || 'Participante'} está preparando su pantalla…`;
+      this.stageStandbySubEl.textContent = 'Recibiendo señal de video en alta definición…';
       this.stageAudioUnlockBtn.hidden = true;
     } else if (bStatus === 'live' && hasStream) {
       this.stageIdleEl.hidden = true;
@@ -922,7 +1027,7 @@ export class RoomController {
       this._detachVideoEl(this.stageVidEl);
       this.stageVidEl.hidden = true;
       this.stageStandbyEl.hidden = true;
-      this.stageIdleEl.hidden = false;
+      this.stageIdleEl.hidden = true;
       this._stageAudioNeedsUnlock = false;
       this.stageAudioUnlockBtn.hidden = true;
     }
@@ -930,9 +1035,9 @@ export class RoomController {
     const showHud = bStatus === 'live' || bStatus === 'preparing';
     this.stageHudEl.hidden = !showHud;
     if (showHud) {
-      const badgeTxt = bStatus === 'preparing' ? 'EN ESPERA' : 'EN VIVO';
-      const metaTxt = `${isSelfEmitter ? 'Tú' : b.emitterName || 'Emisor'} · ${
-        bSource === 'media' ? b.mediaTitle || 'Multimedia 720p' : 'Pantalla'
+      const badgeTxt = bStatus === 'preparing' ? 'EN ESPERA' : 'PANTALLA EN VIVO';
+      const metaTxt = `${isSelfEmitter ? 'Tú' : b.emitterName || 'Participante'} · ${
+        bSource === 'media' ? b.mediaTitle || 'Multimedia 720p' : 'Pantalla compartida'
       }`;
       const hudSig = `${badgeTxt}|${metaTxt}`;
       if (hudSig !== this._lastStageHudSig) {
@@ -957,7 +1062,7 @@ export class RoomController {
           `;
         } else {
           this.stageEmitterBarEl.innerHTML = `
-            <span class="ss-stage-bar-lbl">Emitiendo pantalla protegida</span>
+            <span class="ss-stage-bar-lbl">Compartiendo tu pantalla</span>
             <button type="button" class="ss-stage-stop-btn" data-stage-act="stop">Detener</button>
           `;
         }
@@ -988,11 +1093,30 @@ export class RoomController {
     return entry;
   }
 
+  _getGridDimensions(count, isLandscape) {
+    if (count <= 1) return { cols: 1, rows: 1 };
+    if (count === 2) return isLandscape ? { cols: 2, rows: 1 } : { cols: 1, rows: 2 };
+    if (count <= 4) return { cols: 2, rows: 2 };
+    if (count <= 6) return isLandscape ? { cols: 3, rows: 2 } : { cols: 2, rows: 3 };
+    if (count <= 9) return { cols: 3, rows: 3 };
+    if (count <= 12) return isLandscape ? { cols: 4, rows: 3 } : { cols: 3, rows: 4 };
+    if (count <= 16) return { cols: 4, rows: 4 };
+    return isLandscape ? { cols: 5, rows: 4 } : { cols: 4, rows: 5 };
+  }
+
   _renderCarouselWorkspace() {
     const st = this.engine.state;
     const selfId = st.self?.peerId;
-    const emitterId = st.meta?.emitterPeerId || null;
-    const ordered = this._getOrderedPeers().filter((p) => p.peerId !== emitterId);
+    const b = st.meta?.broadcast || { status: 'idle', sourceType: 'none' };
+    const emitterId = st.meta?.emitterPeerId || b.emitterPeerId || null;
+    const isSelfEmitter = Boolean(emitterId && emitterId === selfId);
+    const stream = isSelfEmitter ? st.broadcastStream : st.remoteBroadcastStream;
+    const hasStream = Boolean(stream && stream.getTracks().length > 0);
+    const isScreenActive = (b.status === 'live' || b.status === 'preparing') && (hasStream || Boolean(emitterId));
+
+    const ordered = isScreenActive
+      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 20)
+      : this._getOrderedPeers().slice(0, 20);
 
     // Clean up tiles for peers who disconnected
     const activePeerIds = new Set(st.peers.map((p) => p.peerId));
@@ -1006,10 +1130,9 @@ export class RoomController {
 
     if (ordered.length === 0) {
       this.carouselEmptyEl.hidden = false;
-      this.carouselEmptyEl.textContent =
-        emitterId === selfId
-          ? 'Modo Emisor activo · tu cámara permanece apagada para maximizar el video.'
-          : 'Sin cámaras de espectadores activas.';
+      this.carouselEmptyEl.textContent = isScreenActive
+        ? 'Sin cámaras de participantes activas.'
+        : 'Esperando participantes en la sala…';
       this.carouselTrackEl.hidden = true;
       this.carouselDotsEl.hidden = true;
       this.engine.setVisibleViewerPeerIds([]);
@@ -1018,73 +1141,72 @@ export class RoomController {
 
     this.carouselEmptyEl.hidden = true;
     this.carouselTrackEl.hidden = false;
+    this.carouselDotsEl.hidden = true;
 
-    const pageSize = this._getCarouselPageSize();
-    const chunks = [];
-    for (let i = 0; i < ordered.length; i += pageSize) {
-      chunks.push(ordered.slice(i, i + pageSize));
-    }
-    if (this.carouselPage >= chunks.length) {
-      this.carouselPage = Math.max(0, chunks.length - 1);
-    }
-
-    while (this.carouselTrackEl.children.length > chunks.length) {
+    // Single page container for auto-adjusting CSS Grid (when no screen shared) or horizontal strip (when screen shared)
+    while (this.carouselTrackEl.children.length > 1) {
       this.carouselTrackEl.lastElementChild.remove();
     }
-    while (this.carouselTrackEl.children.length < chunks.length) {
-      const pg = document.createElement('div');
-      pg.className = 'ss-carousel-page';
-      this.carouselTrackEl.appendChild(pg);
+    let pageEl = this.carouselTrackEl.firstElementChild;
+    if (!pageEl) {
+      pageEl = document.createElement('div');
+      pageEl.className = 'ss-carousel-page';
+      this.carouselTrackEl.appendChild(pageEl);
     }
 
-    chunks.forEach((pagePeers, pageIdx) => {
-      const pageEl = this.carouselTrackEl.children[pageIdx];
-      pageEl.style.gridTemplateColumns = `repeat(${pageSize}, minmax(0, 1fr))`;
+    if (isScreenActive) {
+      pageEl.style.display = 'flex';
+      pageEl.style.flexDirection = 'row';
+      pageEl.style.gridTemplateColumns = '';
+      pageEl.style.gridTemplateRows = '';
+    } else {
+      const isLandscape = this.viewport.w >= this.viewport.h;
+      const { cols, rows } = this._getGridDimensions(ordered.length, isLandscape);
+      pageEl.style.display = 'grid';
+      pageEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      pageEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    }
 
-      const entries = pagePeers.map((peer) => this._getOrCreateCarouselTile(peer));
-      const desiredBtns = entries.map((e) => e.btn);
-      Array.from(pageEl.children).forEach((child) => {
-        if (!desiredBtns.includes(child)) child.remove();
-      });
-      desiredBtns.forEach((btn, idx) => {
-        if (pageEl.children[idx] !== btn) {
-          pageEl.insertBefore(btn, pageEl.children[idx] || null);
-        }
-      });
-
-      const isPageVisible = pageIdx === this.carouselPage;
-      entries.forEach((entry, idx) => {
-        const peer = pagePeers[idx];
-        const isSelf = peer.peerId === selfId;
-        const stream = this._streamForPeer(peer);
-        const hasLive = this._hasLiveVideo(peer, stream);
-
-        entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${hasLive && isPageVisible ? 'is-live' : 'is-off'}`;
-        entry.btn.style.background = getPeerTint(peer.peerId);
-        entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
-        entry.av.textContent = peer.initial;
-        entry.name.textContent = isSelf ? 'Tú' : peer.name;
-
-        // Thermal throttling protection: pause & unbind off-screen video decoders immediately
-        if (!isPageVisible || !hasLive) {
-          this._detachVideoEl(entry.vid);
-        } else {
-          this._setVideoStream(entry.vid, stream, {
-            muted: true,
-            mirror: isSelf && st.facingMode !== 'environment',
-            filterId: isSelf ? this.localFilter : '',
-          });
-        }
-      });
+    const entries = ordered.map((peer) => this._getOrCreateCarouselTile(peer));
+    const desiredBtns = entries.map((e) => e.btn);
+    Array.from(pageEl.children).forEach((child) => {
+      if (!desiredBtns.includes(child)) child.remove();
+    });
+    desiredBtns.forEach((btn, idx) => {
+      if (pageEl.children[idx] !== btn) {
+        pageEl.insertBefore(btn, pageEl.children[idx] || null);
+      }
     });
 
-    const visiblePeers = chunks[this.carouselPage] || [];
-    const visibleRemoteIds = visiblePeers
-      .filter((p) => p.peerId !== selfId && p.camOn)
-      .map((p) => p.peerId);
-    this.engine.setVisibleViewerPeerIds(visibleRemoteIds);
+    const visibleRemoteIds = [];
+    entries.forEach((entry, idx) => {
+      const peer = ordered[idx];
+      const isSelf = peer.peerId === selfId;
+      const stream = this._streamForPeer(peer);
+      const hasLive = this._hasLiveVideo(peer, stream);
 
-    this._updateCarouselDots(chunks.length);
+      entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${hasLive ? 'is-live' : 'is-off'}`;
+      entry.btn.style.background = getPeerTint(peer.peerId);
+      entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
+      entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
+      entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)` : (peer.name || 'Invitado');
+
+      if (!hasLive) {
+        this._detachVideoEl(entry.vid);
+      } else {
+        this._setVideoStream(entry.vid, stream, {
+          muted: true,
+          mirror: isSelf && st.facingMode !== 'environment',
+          filterId: isSelf ? this.localFilter : '',
+        });
+      }
+
+      if (!isSelf && peer.camOn) {
+        visibleRemoteIds.push(peer.peerId);
+      }
+    });
+
+    this.engine.setVisibleViewerPeerIds(visibleRemoteIds);
   }
 
   _updateCarouselDots(total) {
@@ -1216,90 +1338,68 @@ export class RoomController {
     this.uiEl.hidden = !show;
     if (!show || !st.self) return;
 
-    const isRoomFull = st.peers.length >= st.roomCapacity;
-    const isAdminUser = this.user?.role === 'admin';
+    const isRoomFull = st.peers.length >= (st.roomCapacity || 20);
     const isHost = st.self.role === 'host';
     const emitterId = st.meta?.emitterPeerId || null;
     const isSelfEmitter = Boolean(emitterId && emitterId === st.self.peerId);
     const bStatus = st.meta?.broadcast?.status || 'idle';
-    const isBroadcastLive = bStatus === 'live' && Boolean(emitterId);
-    const isPreparing = bStatus === 'preparing' && Boolean(emitterId);
-    const hasQueuedMedia = (this.mediaBroadcaster?.items?.length || 0) > 0;
-    const studioActive = this.studioOpen || Boolean(st.self.handRaised);
-
-    if (this.broadcastHub) {
-      this.broadcastHub.setBroadcastState({
-        status: emitterId ? bStatus : 'idle',
-        isSelfEmitter,
-        sourceType: st.meta?.broadcast?.sourceType || 'none',
-      });
-    }
+    const isBroadcastLive = (bStatus === 'live' || bStatus === 'preparing') && Boolean(emitterId);
 
     const sig = [
       st.self.role,
       st.self.camOn,
       st.self.micOn,
       this.engine.isMicUnlocked(),
-      st.self.handRaised,
       st.peers.length,
       st.roomCapacity,
-      Boolean(st.meta?.locked),
-      st.waiting.length,
       emitterId || '',
       bStatus,
-      hasQueuedMedia,
-      this.silentMode,
-      this.studioOpen,
-      this.subtitlesActive,
       this.leaveArmed,
-      isAdminUser,
+      this.elapsedSec,
+      this.sheet,
     ].join('|');
 
     if (sig === this._lastUiSig) return;
     this._lastUiSig = sig;
 
     this.uiEl.innerHTML = `
-      <div class="top">
-        <button type="button" class="tlg-btn" id="room-logo-refresh" aria-label="Actualizar sala" title="Toca para sincronizar">
-          <img class="tlg ${this.logoRefreshing ? 'refreshing' : ''}" src="/assets/logo-icon.png" alt="SPACE SUITE" width="44" height="44" />
-        </button>
-        <div class="tt">
-          <h1>SPACE SUITE<span class="role">${isHost ? 'Anfitrión' : isSelfEmitter ? 'Emisor' : 'Espectador'}</span></h1>
-          <p>
-            ${st.meta?.locked ? `<span id="lk" title="Sala bloqueada">${iconLock(false)}</span>` : ''}
-            <i class="dot"></i>
-            <span id="online">${st.peers.length} / ${st.roomCapacity} en sala</span> · <span id="clock">${formatDuration(this.elapsedSec)}</span>
-          </p>
+      <div class="ss-hud-top">
+        <div class="ss-hud-counter">
+          <span class="ss-hud-dot"></span>
+          <span id="ss-hud-count">${st.peers.length}/20</span>
+          <span class="ss-hud-sep">·</span>
+          <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </div>
-        <div class="tops">
-          <button type="button" class="btn-superkey" data-dock="superkey" aria-label="SUPER KEY">${iconSuperKey()}<span>SUPER KEY</span></button>
-          <button type="button" class="orb sm pl" id="tPe" aria-label="Participantes">${iconUsers()}<span id="cnt">${st.peers.length}</span></button>
-          <button type="button" class="orb sm" id="tIn" ${isRoomFull ? 'disabled' : ''} aria-label="${isRoomFull ? 'Sala llena' : 'Invitar a la sala'}">${iconInvite()}</button>
-          <button type="button" class="orb sm" id="tMenu" aria-label="Suite y controles">${iconMenu()}${
+        <div class="ss-hud-actions">
+          <button type="button" class="ss-hud-invite-btn" id="tIn" ${isRoomFull ? 'disabled' : ''} aria-label="${isRoomFull ? 'Sala llena' : 'Invitar a la sala'}">
+            ${iconInvite()}
+            <span>INVITAR</span>
+          </button>
+          <button type="button" class="orb sm" id="tMenu" aria-label="Menú y herramientas">${iconMenu()}${
             isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''
           }</button>
         </div>
       </div>
-      <div class="ctl" id="dock">
-        <button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : isPreparing ? 'is-prep' : hasQueuedMedia ? 'has-media' : ''}" data-dock="broadcast" aria-label="Centro de Transmisión">
-          ${iconBroadcastPro(isBroadcastLive)}
-          <span class="lb">${isSelfEmitter ? (isPreparing ? 'Prep…' : 'En vivo') : 'Emitir'}</span>
+
+      <div class="ctl ss-hud-dock" id="dock">
+        <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}">
+          ${iconMic(!st.self.micOn)}
+          <span class="lb">${st.self.micOn ? 'Silenciar' : 'Activar'}</span>
         </button>
-        ${
-          this.engine.isMicUnlocked()
-            ? `<button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="Micrófono">${iconMic(!st.self.micOn)}<span class="lb">Mic</span></button>`
-            : `<button type="button" class="orb tg ss-mic-locked" data-dock="mic" aria-disabled="true" aria-pressed="false" aria-label="Micrófono bloqueado en esta sala">${iconMic(true)}<span class="lb">Bloq.</span></button>`
-        }
-        <button type="button" class="orb tg" data-dock="cam" aria-pressed="${st.self.camOn}" ${isSelfEmitter ? 'disabled' : ''} aria-label="Cámara">${iconCam(!st.self.camOn)}<span class="lb">Cámara</span></button>
-        <button type="button" class="orb btn-latido" data-dock="latido" aria-label="Latido 1:1">${iconReaction('heartbeat')}<span class="lb">Latido</span></button>
-        <button type="button" class="orb ${studioActive ? 'active-mint' : ''}" data-dock="studio" aria-pressed="${this.studioOpen}" aria-label="Estudio interactivo">${iconSparkles()}<span class="lb">Estudio</span></button>
-        <button type="button" class="orb" data-dock="view" aria-label="Escenario">${iconFit()}<span class="lb">Ajuste</span></button>
-        <button type="button" class="orb leave ${this.leaveArmed ? 'arm' : ''}" data-dock="leave" aria-label="Salir">${iconLeave()}<span class="lb">Salir</span></button>
+        <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
+          ${iconCam(!st.self.camOn)}
+          <span class="lb">${st.self.camOn ? 'Detener' : 'Cámara'}</span>
+        </button>
+        <button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener compartir pantalla' : 'Compartir pantalla'}">
+          ${iconScreenShare()}
+          <span class="lb">${isSelfEmitter ? 'Detener' : 'Compartir'}</span>
+        </button>
+        <button type="button" class="orb leave ${this.leaveArmed ? 'arm' : ''}" data-dock="leave" aria-label="Salir">
+          ${iconLeave()}
+          <span class="lb">${this.leaveArmed ? '¿Confirmar?' : 'Salir'}</span>
+        </button>
       </div>
     `;
-    if (this.broadcastHub) {
-      this.broadcastHub.syncBroadcastButtonLed(this.uiEl);
-    }
   }
 
   _renderSheetAndPeek() {
@@ -1745,6 +1845,23 @@ export class RoomController {
     this.rootEl.addEventListener('pointerdown', this._onUserGestureAudio, { passive: true });
     this.rootEl.addEventListener('keydown', this._onUserGestureAudio);
 
+    // Single tap on workspace toggles HUD visibility
+    this.workspaceEl.addEventListener('pointerup', (e) => {
+      if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile')) {
+        this._resetHudTimer();
+        return;
+      }
+      this._toggleHud();
+    });
+
+    this._onUserActivity = () => {
+      if (!document.body.classList.contains('hud-off')) {
+        this._resetHudTimer();
+      }
+    };
+    window.addEventListener('pointermove', this._onUserActivity, { passive: true });
+    window.addEventListener('keydown', this._onUserActivity, { passive: true });
+
     // Stage buttons & audio unlock
     this.stagePaneEl.addEventListener('click', (e) => {
       if (e.target.closest('#ss-stage-open-bc')) {
@@ -1820,7 +1937,13 @@ export class RoomController {
         this._stopPreviewStream();
         this.onExitHome();
       } else if (e.target.closest('#pre-mic-btn')) {
-        this.showToast('Micrófonos bloqueados · Solo suena la transmisión en vivo');
+        this.preMicOn = !this.preMicOn;
+        if (this.previewStream) {
+          this.previewStream.getAudioTracks().forEach((t) => {
+            t.enabled = this.preMicOn;
+          });
+        }
+        this._updatePreJoinDynamic();
       } else if (e.target.closest('#pre-cam-btn')) {
         if (!this.previewStream || this.previewStream.getVideoTracks().length === 0) {
           this.preCamOn = true;
@@ -1852,7 +1975,8 @@ export class RoomController {
         roomCode: this.initialRoomCode,
         pass: this.passInput.trim().toUpperCase() || undefined,
         name: cleanName,
-        micOn: false,
+        mode: 'normal',
+        micOn: this._isMicActiveForJoin(),
         camOn: this._isCamActiveForJoin(),
         wantHost: this.wantHost,
         precheckedStream: this.previewStream,
@@ -1887,15 +2011,25 @@ export class RoomController {
       const dockBtn = e.target.closest('[data-dock]');
       if (!dockBtn) return;
       const d = dockBtn.getAttribute('data-dock');
+      const st = this.engine.state;
       if (d === 'broadcast') {
-        this.studioOpen = false;
-        this._setSheet('broadcast');
-      } else if (d === 'mic') {
-        if (this.engine.isMicUnlocked()) {
-          this.engine.toggleMic();
+        const emitterId = st.meta?.emitterPeerId || null;
+        const isSelfEmitter = Boolean(emitterId && emitterId === st.self?.peerId);
+        if (isSelfEmitter) {
+          this.mediaBroadcaster.stopPlayback();
+          this.engine.stopBroadcast();
+          this.showToast('Pantalla compartida detenida');
+        } else if (emitterId) {
+          this.showToast('Alguien más ya está compartiendo pantalla');
         } else {
-          this.showToast('Micrófonos bloqueados · Solo suena la transmisión en vivo');
+          this.engine.startScreenBroadcast().then((ok) => {
+            if (ok) this.showToast('Compartiendo pantalla en alta definición');
+          }).catch(() => {
+            this.showToast('No se pudo compartir pantalla');
+          });
         }
+      } else if (d === 'mic') {
+        this.engine.toggleMic();
       } else if (d === 'cam') {
         this.engine.toggleCam();
       } else if (d === 'superkey') {
@@ -1932,6 +2066,7 @@ export class RoomController {
           this.engine.leaveRoom();
         }
       }
+      this._resetHudTimer();
     });
 
     this.interactiveStageEl.addEventListener('click', (e) => {
@@ -2320,7 +2455,8 @@ export class RoomController {
         roomCode: this.initialRoomCode,
         pass: this.passInput || this.initialPass || this.user?.suitePass,
         name: this.nameInput || this.user?.name || 'Invitado',
-        micOn: false,
+        mode: 'normal',
+        micOn: this.preMicOn,
         camOn: this.preCamOn,
         wantHost: this.wantHost,
         requireMedia: false,
@@ -2358,6 +2494,11 @@ export class RoomController {
   destroy() {
     this._destroyed = true;
     this._releaseWakeLock();
+    if (this._hudTimer) window.clearTimeout(this._hudTimer);
+    if (this._onUserActivity) {
+      window.removeEventListener('pointermove', this._onUserActivity);
+      window.removeEventListener('keydown', this._onUserActivity);
+    }
     if (this._unsubBroadcastHub) {
       this._unsubBroadcastHub();
       this._unsubBroadcastHub = null;
@@ -2389,6 +2530,7 @@ export class RoomController {
       'weak',
       'open',
       'peeking',
+      'hud-off',
       'mood-cosmos',
       'mood-emerald',
       'mood-amber',
