@@ -4826,42 +4826,13 @@ body:not(.fit) #ss-stage-vid {
   background: var(--green);
 }
 
-/* Embedded Instant WebSocket Chat (40% height) */
+/* Floating WebSocket Chat */
 .ss-chat-pane {
-  flex: 1 1 40%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 6px 8px;
-  background: rgba(6, 7, 13, 0.94);
+  display: none !important;
 }
 
 #room-chat-slot {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
-#chatp.is-embedded {
-  position: static;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  width: 100%;
-  max-width: none;
-  max-height: none;
-  height: 100%;
-  flex: 1;
-  min-height: 0;
-  padding: 8px 10px;
-  border-radius: 16px;
-  background: rgba(13, 14, 18, 0.72);
-  border: 1px solid var(--ln);
-  box-shadow: none;
-}
-
-#chatp.is-embedded .msgs {
-  min-height: 0;
+  display: contents;
 }
 
 /* Pro Broadcast SVG Button (Metallic Translucent + Animated Waves + Active LED) */

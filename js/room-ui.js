@@ -7,6 +7,7 @@ import {
   iconCam,
   iconCameraFlip,
   iconCards,
+  iconChat,
   iconClose,
   iconFit,
   iconHand,
@@ -127,6 +128,8 @@ export class RoomController {
     this.sheet = null;
     this.peekPeer = null;
 
+    this.chatOpen = false;
+    this._lastReadMsgCount = 0;
     this.chatTarget = null;
     this.chatSettings = loadChatSettings();
 
@@ -247,12 +250,9 @@ export class RoomController {
             <div id="ss-carousel-track" class="ss-carousel-track"></div>
             <div id="ss-carousel-dots" class="ss-carousel-dots" hidden></div>
           </section>
-
-          <section id="ss-chat-pane" class="ss-chat-pane" aria-label="Chat en vivo">
-            <div id="room-chat-slot"></div>
-          </section>
         </div>
 
+        <div id="room-chat-slot"></div>
         <div id="interactive-stage" aria-live="polite" hidden></div>
         <div class="pill" id="pill">${iconWifi()}<span>Conexión inestable</span></div>
         <div id="live-subtitles" class="live-subtitles-bar" aria-live="polite"></div>
@@ -320,10 +320,19 @@ export class RoomController {
     this.endEl = this.mountEl.querySelector('#end');
 
     this.chatHud = new ChatHudController(this.mountEl.querySelector('#room-chat-slot'), {
-      embedded: true,
+      embedded: false,
       onSend: (text, to) => this.engine.sendChat(text, to),
       onTyping: (t, to) => this.engine.notifyTyping(t, to),
-      onClose: () => {},
+      onClose: () => {
+        this.chatOpen = false;
+        this._renderChat();
+        this._renderUiAndDock();
+      },
+      onToggleMinimize: () => {
+        this.chatOpen = false;
+        this._renderChat();
+        this._renderUiAndDock();
+      },
       onChangeTarget: (id) => {
         this.chatTarget = id;
         this._renderChat();
@@ -1075,17 +1084,21 @@ export class RoomController {
   _getOrCreateCarouselTile(peer) {
     let entry = this.carouselTiles.get(peer.peerId);
     if (!entry) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ss-ctile';
-      btn.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><span class="ss-ctile-name"></span>`;
-      const vid = btn.querySelector('video');
-      const av = btn.querySelector('.ss-ctile-av');
-      const name = btn.querySelector('.ss-ctile-name');
-      entry = { btn, vid, av, name, peer };
-      btn.addEventListener('click', () => {
+      const tile = document.createElement('div');
+      tile.className = 'ss-ctile';
+      tile.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><button type="button" class="ss-ctile-name" aria-label="Opciones de participante"></button>`;
+      const vid = tile.querySelector('video');
+      const av = tile.querySelector('.ss-ctile-av');
+      const name = tile.querySelector('.ss-ctile-name');
+      entry = { btn: tile, vid, av, name, peer };
+      name.addEventListener('click', (e) => {
+        e.stopPropagation();
         this.peekPeer = entry.peer;
         this._renderSheetAndPeek();
+      });
+      tile.addEventListener('click', (e) => {
+        if (e.target.closest('.ss-ctile-name')) return;
+        this._toggleHud();
       });
       this.carouselTiles.set(peer.peerId, entry);
     }
@@ -1189,7 +1202,9 @@ export class RoomController {
       entry.btn.style.background = getPeerTint(peer.peerId);
       entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
       entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
-      entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)` : (peer.name || 'Invitado');
+      const micStatus = peer.micOn ? '' : '🔇 ';
+      const handStatus = peer.handRaised ? ' ✋' : '';
+      entry.name.textContent = isSelf ? `${micStatus}${peer.name || 'Tú'} (Tú)${handStatus}` : `${micStatus}${peer.name || 'Invitado'}${handStatus}`;
 
       if (!hasLive) {
         this._detachVideoEl(entry.vid);
@@ -1344,6 +1359,7 @@ export class RoomController {
     const isSelfEmitter = Boolean(emitterId && emitterId === st.self.peerId);
     const bStatus = st.meta?.broadcast?.status || 'idle';
     const isBroadcastLive = (bStatus === 'live' || bStatus === 'preparing') && Boolean(emitterId);
+    const unreadCount = this.chatOpen ? 0 : Math.max(0, (st.messages || []).length - (this._lastReadMsgCount || 0));
 
     const sig = [
       st.self.role,
@@ -1357,6 +1373,8 @@ export class RoomController {
       this.leaveArmed,
       this.elapsedSec,
       this.sheet,
+      this.chatOpen,
+      unreadCount,
     ].join('|');
 
     if (sig === this._lastUiSig) return;
@@ -1375,6 +1393,9 @@ export class RoomController {
             ${iconInvite()}
             <span>INVITAR</span>
           </button>
+          <button type="button" class="orb sm ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat" title="Chat">${iconChat()}${
+            unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''
+          }</button>
           <button type="button" class="orb sm" id="tMenu" aria-label="Menú y herramientas">${iconMenu()}${
             isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''
           }</button>
@@ -1713,8 +1734,11 @@ export class RoomController {
 
   _renderChat() {
     const st = this.engine.state;
+    if (this.chatOpen) {
+      this._lastReadMsgCount = (st.messages || []).length;
+    }
     this.chatHud.update({
-      open: true,
+      open: Boolean(this.chatOpen),
       selfPeerId: st.self?.peerId || null,
       peers: st.peers,
       messages: st.messages,
@@ -1847,7 +1871,7 @@ export class RoomController {
 
     // Single tap on workspace toggles HUD visibility
     this.workspaceEl.addEventListener('pointerup', (e) => {
-      if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile')) {
+      if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile-name, #chatp')) {
         this._resetHudTimer();
         return;
       }
@@ -2006,6 +2030,15 @@ export class RoomController {
       if (e.target.closest('#room-logo-refresh')) return this._handleSafeRefresh();
       if (e.target.closest('#tPe')) return this._setSheet('people');
       if (e.target.closest('#tIn')) return this._openInviteSafe();
+      if (e.target.closest('#tChat')) {
+        this.chatOpen = !this.chatOpen;
+        if (this.chatOpen) {
+          this._lastReadMsgCount = (this.engine.state.messages || []).length;
+        }
+        this._renderChat();
+        this._renderUiAndDock();
+        return;
+      }
       if (e.target.closest('#tMenu')) return this._setSheet('suite');
 
       const dockBtn = e.target.closest('[data-dock]');
@@ -2341,6 +2374,7 @@ export class RoomController {
       const dm = e.target.closest('[data-dm]')?.getAttribute('data-dm');
       if (dm) {
         this.chatTarget = dm;
+        this.chatOpen = true;
         this.sheet = null;
         return this._renderAll();
       }

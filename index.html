@@ -230,6 +230,10 @@
         display: none !important;
       }
 
+      #room-root #ss-chat-pane {
+        display: none !important;
+      }
+
       /* Cuando NO hay pantalla compartida: mosaico ocupa el 100% de la pantalla */
       #room-root #ss-workspace:not(.has-screen) #ss-stage-pane {
         display: none !important;
@@ -264,8 +268,8 @@
         width: 100% !important;
         height: 100% !important;
         display: grid !important;
-        gap: 6px !important;
-        padding: 6px !important;
+        gap: 8px !important;
+        padding: calc(64px + env(safe-area-inset-top, 0px)) 10px calc(88px + env(safe-area-inset-bottom, 0px)) 10px !important;
         box-sizing: border-box !important;
       }
 
@@ -281,6 +285,9 @@
         align-items: center !important;
         justify-content: center !important;
         overflow: hidden !important;
+        padding-top: calc(60px + env(safe-area-inset-top, 0px)) !important;
+        padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+        box-sizing: border-box !important;
       }
 
       #room-root #ss-workspace.has-screen #ss-stage-vid {
@@ -292,7 +299,7 @@
 
       #room-root #ss-workspace.has-screen #ss-carousel-pane {
         position: absolute !important;
-        top: 64px !important;
+        top: calc(64px + env(safe-area-inset-top, 0px)) !important;
         left: 14px !important;
         right: 14px !important;
         height: 96px !important;
@@ -354,8 +361,9 @@
         align-items: center !important;
         justify-content: center !important;
         background: radial-gradient(circle at 50% 50%, #101b42 0%, #04060b 100%) !important;
-        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
         box-sizing: border-box !important;
+        cursor: pointer !important;
       }
 
       #room-root #ss-workspace .ss-ctile.is-self {
@@ -370,15 +378,36 @@
         object-fit: cover !important;
       }
 
+      #room-root #ss-workspace .ss-ctile.is-off video {
+        display: none !important;
+      }
+
+      #room-root #ss-workspace .ss-ctile.is-live video {
+        display: block !important;
+      }
+
       #room-root #ss-workspace .ss-ctile.is-live .ss-ctile-av {
         display: none !important;
       }
 
+      #room-root #ss-workspace .ss-ctile.is-off .ss-ctile-av {
+        display: flex !important;
+      }
+
       #room-root #ss-workspace .ss-ctile-av {
-        font-size: 2.2rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 68px !important;
+        height: 68px !important;
+        border-radius: 50% !important;
+        background: radial-gradient(circle at 35% 35%, #254194 0%, #090f26 100%) !important;
+        border: 2px solid rgba(52, 211, 153, 0.5) !important;
+        font-size: 1.8rem !important;
         font-weight: 800 !important;
         color: #ffffff !important;
         text-shadow: 0 0 16px rgba(255, 255, 255, 0.6) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
       }
 
       #room-root #ss-workspace .ss-ctile-name {
@@ -387,7 +416,7 @@
         left: 8px !important;
         padding: 4px 10px !important;
         border-radius: 8px !important;
-        background: rgba(4, 6, 11, 0.72) !important;
+        background: rgba(4, 6, 11, 0.78) !important;
         -webkit-backdrop-filter: blur(8px) !important;
         backdrop-filter: blur(8px) !important;
         color: #ffffff !important;
@@ -397,7 +426,9 @@
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
-        pointer-events: none !important;
+        pointer-events: auto !important;
+        cursor: pointer !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
       }
 
       /* 4. HUD TÁCTIL OCULTABLE TRAS 3.8 SEGUNDOS */
@@ -417,9 +448,9 @@
 
       .ss-hud-top {
         position: absolute !important;
-        top: 16px !important;
-        left: 16px !important;
-        right: 16px !important;
+        top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+        left: 14px !important;
+        right: 14px !important;
         display: flex !important;
         justify-content: space-between !important;
         align-items: center !important;
@@ -465,6 +496,58 @@
         gap: 8px !important;
       }
 
+      .ss-hud-actions .orb {
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 10px !important;
+        background: rgba(4, 6, 11, 0.82) !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        backdrop-filter: blur(12px) !important;
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+        transition: transform 0.15s ease, background 0.15s ease !important;
+        position: relative !important;
+      }
+
+      .ss-hud-actions .orb:active {
+        transform: scale(0.95) !important;
+      }
+
+      .ss-hud-actions .orb.active-mint {
+        background: rgba(52, 211, 153, 0.22) !important;
+        border-color: #34d399 !important;
+        color: #34d399 !important;
+      }
+
+      .ss-hud-actions .orb svg {
+        width: 18px !important;
+        height: 18px !important;
+        color: currentColor !important;
+      }
+
+      .ss-hud-actions .orb .bdg {
+        position: absolute !important;
+        top: -4px !important;
+        right: -4px !important;
+        min-width: 16px !important;
+        height: 16px !important;
+        padding: 0 4px !important;
+        border-radius: 999px !important;
+        background-color: #dc143c !important;
+        color: #ffffff !important;
+        font-size: 0.65rem !important;
+        font-weight: 800 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 1.5px solid #04060b !important;
+      }
+
       .ss-hud-invite-btn {
         display: inline-flex !important;
         align-items: center !important;
@@ -496,7 +579,7 @@
 
       .ss-hud-dock {
         position: absolute !important;
-        bottom: 20px !important;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         display: flex !important;
@@ -513,9 +596,39 @@
         pointer-events: auto !important;
       }
 
+      /* Floating chat window modal */
+      #chatp:not(.is-embedded) {
+        position: fixed !important;
+        z-index: 75 !important;
+        left: 12px !important;
+        right: 12px !important;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+        max-height: min(56dvh, 440px) !important;
+        border-radius: 20px !important;
+        background: rgba(10, 14, 26, 0.94) !important;
+        border: 1px solid rgba(52, 211, 153, 0.3) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+        backdrop-filter: blur(16px) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85) !important;
+        pointer-events: auto !important;
+      }
+
+      #chatp[hidden] {
+        display: none !important;
+      }
+
+      @media (min-width: 700px) {
+        #chatp:not(.is-embedded) {
+          left: auto !important;
+          right: 20px !important;
+          width: 380px !important;
+          bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+        }
+      }
+
       /* Notificación flotante discreta en la parte superior */
       #room-root #toast {
-        top: 68px !important;
+        top: calc(68px + env(safe-area-inset-top, 0px)) !important;
         bottom: auto !important;
         z-index: 70 !important;
         background: rgba(4, 6, 11, 0.88) !important;
