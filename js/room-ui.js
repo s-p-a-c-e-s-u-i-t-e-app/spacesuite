@@ -782,17 +782,13 @@ export class RoomController {
     return stream.getVideoTracks().some((t) => t.readyState === 'live');
   }
 
-  _hasLiveVideo(p, stream, videoEl = null) {
+  _hasLiveVideo(p, stream) {
     if (!this._hasAttachableVideo(p, stream)) return false;
     const track = stream.getVideoTracks().find((t) => t.readyState === 'live');
     if (!track) return false;
     const isSelf = p.peerId === this.engine.state.self?.peerId;
     if (isSelf) return track.enabled;
-    if (track.muted) return false;
-    if (videoEl) {
-      return videoEl.readyState >= 2 && videoEl.videoWidth > 0;
-    }
-    return true;
+    return !track.muted;
   }
 
   _renderAll() {

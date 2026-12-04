@@ -993,13 +993,18 @@ h3 {
   color: #ff5a74;
 }
 
-.ctl .orb.active-mint {
-  background: rgba(0, 213, 137, 0.16);
-  color: var(--live);
+.ctl .orb.active-mint,
+.ctl .orb.tg[aria-pressed="true"] {
+  background: rgba(37, 99, 235, 0.32);
+  color: #60A5FA;
+  border: 2px solid #60A5FA;
+  box-shadow: 0 0 16px rgba(96, 165, 250, 0.55);
 }
 
-.ctl .orb.active-mint .lb {
-  color: var(--live);
+.ctl .orb.active-mint .lb,
+.ctl .orb.tg[aria-pressed="true"] .lb {
+  color: #60A5FA;
+  font-weight: 700;
 }
 
 .ctl .orb.leave {
@@ -2043,7 +2048,9 @@ body:not(.bars-hidden) #grid .gt.top-row .gb {
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  padding: 2px;
+  padding: 4px 2px;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
 }
 
 .chat-empty-hint {

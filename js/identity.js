@@ -266,15 +266,41 @@ export function saveChatSettings(settings) {
 export function loadPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    return raw ? JSON.parse(raw) : { snd: true, vib: true };
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      snd: typeof parsed.snd === 'boolean' ? parsed.snd : true,
+      vib: typeof parsed.vib === 'boolean' ? parsed.vib : true,
+      volume: typeof parsed.volume === 'number' ? Math.max(0, Math.min(100, parsed.volume)) : 80,
+      orientation: ['auto', 'landscape', 'portrait'].includes(parsed.orientation) ? parsed.orientation : 'auto',
+    };
   } catch {
-    return { snd: true, vib: true };
+    return { snd: true, vib: true, volume: 80, orientation: 'auto' };
   }
 }
 
 export function savePrefs(prefs) {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs, ntf: true }));
+  } catch {
+    // ignore
+  }
+}
+
+export function getStoredAvatar(fallback = '') {
+  try {
+    return localStorage.getItem('spacesuite_avatar') || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function setStoredAvatar(dataUrl) {
+  try {
+    if (dataUrl) {
+      localStorage.setItem('spacesuite_avatar', dataUrl);
+    } else {
+      localStorage.removeItem('spacesuite_avatar');
+    }
   } catch {
     // ignore
   }

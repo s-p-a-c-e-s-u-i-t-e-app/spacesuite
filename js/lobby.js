@@ -19,6 +19,7 @@ import {
   iconSuperKey,
   iconUsers,
   playSpatialHeartbeatSound,
+  playSound,
 } from './icons.js';
 import {
   activateShareTrial,
@@ -326,15 +327,10 @@ export class LobbyController {
     if (sc === 'welcome') {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
-          <div class="ss-crest-wrap">
-            <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="56" height="56" />
-          </div>
-          <div style="text-align:center;margin-bottom:1.15rem">
-            <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(37, 99, 235,0.12);border:1px solid rgba(37, 99, 235,0.3);color:#60A5FA;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">
-              Salas y Conexión
-            </span>
-            <h2 style="font-size:1.35rem;font-weight:800;color:#ffffff;margin:10px 0 4px">Elige cómo conectar</h2>
-            <p style="font-size:0.84rem;color:#94a3b8;margin:0">Crea tu sala privada o únete a una existente.</p>
+          <div style="text-align:center;margin-bottom:1rem">
+            <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="spaceSUITE" width="88" height="88" style="border-radius:24px;object-fit:cover;border:2px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.65);margin:0 auto 12px" />
+            <h2 style="font-size:1.5rem;font-weight:800;color:#ffffff;margin:0 0 4px">spaceSUITE Pro</h2>
+            <p style="font-size:0.85rem;color:#94a3b8;margin:0">Conexión en vivo de alta definición</p>
           </div>
 
           <div class="lb-tiles" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
@@ -693,15 +689,33 @@ export class LobbyController {
         <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
           <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
           <h2 id="sh">Sonidos y avisos</h2>
-          <p id="sp">Controla cómo te avisa la app.</p>
+          <p id="sp">Volumen, notificaciones y orientación de pantalla.</p>
           <div id="sf">
             <div class="row">
-              <span><b>Sonidos</b><small>Al tocar, entrar, salir y mensajes</small></span>
+              <span><b>Efectos de sonido</b><small>Tocar, entrar, salir y mensajes</small></span>
               <button type="button" class="orb sm ${this.prefs.snd ? 'active-mint' : ''}" data-pref="snd">${iconBell(!this.prefs.snd)}</button>
             </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <b>Volumen de alertas</b>
+                <small>${this.prefs.volume}%</small>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input type="range" min="0" max="100" step="5" value="${this.prefs.volume}" class="cs-slider" data-pref-vol style="flex:1" />
+                <button type="button" class="tr-g" data-act="test-sound" style="padding:6px 12px;font-size:0.78rem">Probar</button>
+              </div>
+            </div>
             <div class="row">
-              <span><b>Vibración</b><small>Al tocar botones y cuando llega alguien</small></span>
+              <span><b>Vibración háptica</b><small>Al tocar y notificaciones</small></span>
               <button type="button" class="orb sm ${this.prefs.vib ? 'active-mint' : ''}" data-pref="vib">${iconBell(!this.prefs.vib)}</button>
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <b>Orientación preferida de sala</b>
+              <select data-pref-orientation style="width:100%;padding:10px;border-radius:10px;background:var(--s2);border:1px solid var(--ln);color:#fff">
+                <option value="auto" ${this.prefs.orientation === 'auto' ? 'selected' : ''}>Automática (según dispositivo)</option>
+                <option value="landscape" ${this.prefs.orientation === 'landscape' ? 'selected' : ''}>Horizontal (Landscape)</option>
+                <option value="portrait" ${this.prefs.orientation === 'portrait' ? 'selected' : ''}>Vertical (Portrait)</option>
+              </select>
             </div>
           </div>
         </section>
@@ -852,6 +866,10 @@ export class LobbyController {
       else if (act === 'plan-connect') this.showToast('Plan Connect 30 días seleccionado');
       else if (act === 'plan-shield') this.showToast('Pase Escudo 14 días seleccionado');
       else if (act === 'resend') this._handleResendCode();
+      else if (act === 'test-sound') {
+        playSound('msg');
+        this.showToast('Prueba de sonido reproducida');
+      }
       else if (act === 'new-suite' && this.user) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let suffix = '';
@@ -920,6 +938,20 @@ export class LobbyController {
     this.sheetSlot.addEventListener('input', (e) => {
       if (e.target.id === 'lobby-draft-name') {
         this.draftName = e.target.value;
+      }
+      if (e.target.matches('[data-pref-vol]')) {
+        const vol = Number(e.target.value);
+        this.prefs = { ...this.prefs, volume: vol };
+        savePrefs(this.prefs);
+      }
+    });
+
+    this.sheetSlot.addEventListener('change', (e) => {
+      if (e.target.matches('[data-pref-orientation]')) {
+        const val = e.target.value;
+        this.prefs = { ...this.prefs, orientation: val };
+        savePrefs(this.prefs);
+        this.showToast('Orientación guardada');
       }
     });
 

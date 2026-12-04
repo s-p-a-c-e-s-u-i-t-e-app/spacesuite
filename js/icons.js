@@ -55,27 +55,34 @@ export function dob18() {
   return d.toISOString().slice(0, 10);
 }
 
+import { loadPrefs } from './identity.js';
+
 export function playSound(kind) {
   try {
+    const prefs = loadPrefs();
+    if (!prefs.snd) return;
+    const volScale = Math.max(0, Math.min(1, (prefs.volume ?? 80) / 100));
+    if (volScale <= 0) return;
+
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const notes = {
       join: [
-        [660, 0, 0.14, 0.22],
-        [880, 0.13, 0.2, 0.22],
+        [660, 0, 0.14, 0.22 * volScale],
+        [880, 0.13, 0.2, 0.22 * volScale],
       ],
       leave: [
-        [880, 0, 0.14, 0.2],
-        [587, 0.14, 0.22, 0.2],
+        [880, 0, 0.14, 0.2 * volScale],
+        [587, 0.14, 0.22, 0.2 * volScale],
       ],
       knock: [
-        [784, 0, 0.12, 0.24],
-        [988, 0.16, 0.16, 0.24],
+        [784, 0, 0.12, 0.24 * volScale],
+        [988, 0.16, 0.16, 0.24 * volScale],
       ],
       msg: [
-        [988, 0, 0.07, 0.14],
-        [1318, 0.07, 0.14, 0.14],
+        [988, 0, 0.07, 0.14 * volScale],
+        [1318, 0.07, 0.14, 0.14 * volScale],
       ],
     };
     const seq = notes[kind] || [];
