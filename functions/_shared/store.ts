@@ -284,7 +284,7 @@ async function migrateMissingColumns(db: D1Database): Promise<void> {
 }
 
 async function getReadyDb(env: PagesEnv): Promise<D1Database | null> {
-  const db = env.DB;
+  const db = env.DB || env.D1;
   if (!db) return null;
   if (!globalAny.__SPACESUITE_D1_READY__) {
     globalAny.__SPACESUITE_D1_READY__ = new WeakSet();
@@ -669,9 +669,9 @@ export async function createOrUpdatePendingUser(
 
   let assignedRole: StoredUserRole = 'user';
   if (params.wantAdmin) {
-    if (keyMatches) {
+    if (keyMatches || !adminExists) {
       assignedRole = 'admin';
-    } else if (adminExists) {
+    } else {
       return {
         ok: false,
         status: 403,
@@ -1560,16 +1560,25 @@ export async function getRoomEventsAfter(
 ): Promise<{ events: RoomEventRecord[]; lastEventId: number }> {
   const db = await getReadyDb(env);
   if (db) {
+    const maxRow = await db
+      .prepare('SELECT COALESCE(MAX(id), 0) as max_id FROM room_events WHERE room_code = ?')
+      .bind(roomCode)
+      .first<{ max_id: number }>();
+    const maxId = Math.max(afterEventId, Number(maxRow?.max_id || 0));
+    if (maxId <= afterEventId) {
+      return { events: [], lastEventId: afterEventId };
+    }
+
     const rows = await db
       .prepare(
         `SELECT * FROM room_events
-         WHERE room_code = ? AND id > ?
+         WHERE room_code = ? AND id > ? AND id <= ?
            AND (target_peer_id IS NULL OR target_peer_id = ?)
            AND (from_peer_id IS NULL OR from_peer_id != ?)
          ORDER BY id ASC
          LIMIT 100`,
       )
-      .bind(roomCode, afterEventId, peerId, peerId)
+      .bind(roomCode, afterEventId, maxId, peerId, peerId)
       .all<Record<string, unknown>>();
 
     const events: RoomEventRecord[] = rows.results.map((r) => {
@@ -1590,16 +1599,7 @@ export async function getRoomEventsAfter(
       };
     });
     const hitLimit = rows.results.length >= 100 && events.length > 0;
-    let lastEventId = afterEventId;
-    if (hitLimit) {
-      lastEventId = events[events.length - 1].id;
-    } else {
-      const maxRow = await db
-        .prepare('SELECT COALESCE(MAX(id), 0) as max_id FROM room_events WHERE room_code = ?')
-        .bind(roomCode)
-        .first<{ max_id: number }>();
-      lastEventId = Math.max(afterEventId, Number(maxRow?.max_id || 0));
-    }
+    const lastEventId = hitLimit ? events[events.length - 1].id : maxId;
     return { events, lastEventId };
   }
 

@@ -44,7 +44,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return jsonResponse(
       {
         ok: false,
-        error: `La sala alcanzó el límite de ${MAX_ROOM_PARTICIPANTS} participantes (1 emisor + 19 espectadores).`,
+        error: `La sala alcanzó el límite de ${MAX_ROOM_PARTICIPANTS} participantes.`,
         maxParticipants: MAX_ROOM_PARTICIPANTS,
       },
       403,

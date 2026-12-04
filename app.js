@@ -10,6 +10,12 @@ import { RoomController } from './js/room-ui.js';
 
 initOneSignalAdapter();
 
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 const rootEl = document.getElementById('root');
 
 /**

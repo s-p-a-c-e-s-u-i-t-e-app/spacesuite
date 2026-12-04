@@ -7,7 +7,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     ok: true,
     status: 'ok',
     runtime: 'cloudflare-pages',
-    storage: context.env.DB ? 'd1' : 'memory',
+    storage: (context.env.DB || context.env.D1) ? 'd1' : 'memory',
     activeRooms,
     maxParticipants: MAX_ROOM_PARTICIPANTS,
     timestamp: Date.now(),

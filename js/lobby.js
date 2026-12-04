@@ -21,10 +21,12 @@ import {
   playSpatialHeartbeatSound,
 } from './icons.js';
 import {
+  activateShareTrial,
   addLatidos,
   buildRoomInviteUrl,
   clearSuiteUser,
   getLatidosBalance,
+  getShareTrialState,
   getStoredName,
   loadPrefs,
   savePrefs,
@@ -38,6 +40,7 @@ import {
   renderMiniTiendaHtml,
   renderShareSheetHtml,
 } from './sheets.js';
+import { signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
 
 export class LobbyController {
   constructor(mountEl, { user, deferredPrompt, onUserChange, onEnterRoom }) {
@@ -93,6 +96,11 @@ export class LobbyController {
     this._bindGlobalEvents();
     this._validateSession();
     this._fetchServerStatus();
+
+    this._onOpenInstall = () => {
+      this._setSheet('install');
+    };
+    window.addEventListener('spacesuite:open_install', this._onOpenInstall);
   }
 
   _fetchServerStatus() {
@@ -196,14 +204,41 @@ export class LobbyController {
   }
 
   _handleShareSuiteBonus() {
-    addLatidos(3);
-    playSpatialHeartbeatSound();
-    this.showToast('¡7 días de Suite privada y +3 Latidos otorgados!');
     if (this.user) {
       this._setSheet('invite');
     } else {
       this._setSheet('shareapp');
     }
+  }
+
+  _completeShareBonus(channel) {
+    const res = activateShareTrial(channel);
+    if (res.granted) {
+      if (this.user && this.user.role !== 'admin' && (!this.user.plan || this.user.plan === 'Prueba gratis')) {
+        this.user = { ...this.user, plan: 'Suite Privada · 7 días' };
+        saveSuiteUser(this.user);
+        this.onUserChange(this.user);
+      }
+      playSpatialHeartbeatSound();
+      this.showToast('¡Compartido! 7 días de Suite privada y +3 Latidos activados');
+      this._renderTour();
+    } else if (res.alreadyClaimed) {
+      this.showToast('Invitación lista · tu prueba de 7 días ya está activa');
+    }
+  }
+
+  _renderShareSuiteBtn(withBottomMargin = false) {
+    const trial = getShareTrialState();
+    const badgeText = trial.claimed
+      ? trial.active
+        ? `Activa · ${trial.daysLeft}d`
+        : 'Beneficio usado'
+      : '7 días + 3 Latidos';
+    return `<button type="button" class="inst ss-share-btn ${trial.active ? 'is-active' : ''}" data-act="share-suite-bonus"${withBottomMargin ? ' style="margin:0 auto 14px"' : ''}>
+      ${iconShare()}
+      <span>Compartir SUITE</span>
+      <small>${trial.active ? '<i class="ss-share-dot" aria-hidden="true"></i>' : ''}${badgeText}</small>
+    </button>`;
   }
 
   _handleEnterSuite() {
@@ -280,21 +315,20 @@ export class LobbyController {
     const showShareSuite = isStandalone || Boolean(u);
 
     const pwaBtnHtml = showShareSuite
-      ? `<button type="button" class="inst" data-act="share-suite-bonus" style="border-color:rgba(217,4,41,0.45);background:rgba(217,4,41,0.12);margin:0 auto 14px">
-          ${iconReaction('heartbeat')}
-          <span style="color:#fff;font-weight:700">COMPARTIR SUITE</span>
-          <small style="color:#ff5e79">7 días de Suite privada + 3 Latidos</small>
-        </button>`
+      ? this._renderShareSuiteBtn(true)
       : `<button type="button" class="inst" data-act="install" style="margin:0 auto 14px">
           ${iconDownload()}
-          <span style="font-weight:700">INSTALAR APP</span>
-          <small>Un toque directo</small>
+          <span>Instalar App</span>
+          <small>Acceso directo</small>
         </button>`;
 
     let body = '';
     if (sc === 'welcome') {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
+          <div class="ss-crest-wrap">
+            <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="56" height="56" />
+          </div>
           <div style="text-align:center;margin-bottom:1.15rem">
             <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(37, 99, 235,0.12);border:1px solid rgba(37, 99, 235,0.3);color:#60A5FA;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">
               Salas y Conexión
@@ -347,6 +381,9 @@ export class LobbyController {
       body = `
         <form id="lobby-reg-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
+            <div class="ss-crest-wrap">
+              <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="52" height="52" />
+            </div>
             <h2>Crea tu cuenta</h2>
             <p>Tu cuenta te da una Suite privada con código y clave propios.</p>
             <input type="text" maxlength="24" placeholder="Nombre o alias" data-field="regName" value="${esc(f.regName)}" autocomplete="nickname" />
@@ -370,6 +407,7 @@ export class LobbyController {
           </div>
           <div class="tr-bar">
             <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Creando…' : 'Crear mi cuenta'}</button>
+            <button type="button" class="tr-g" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>Continuar con Google</button>
             <button type="button" class="tr-g" data-go="welcome">Volver</button>
           </div>
         </form>
@@ -398,8 +436,11 @@ export class LobbyController {
       body = `
         <form id="lobby-login-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
+            <div class="ss-crest-wrap">
+              <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="52" height="52" />
+            </div>
             <h2>Entrar a tu cuenta</h2>
-            <p>Con el correo verificado y la contraseña de tu registro.</p>
+            <p>Con el correo verificado y tu contraseña, o directo con Google.</p>
             <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="logEmail" value="${esc(f.logEmail)}" autocomplete="email" />
             <div class="pw-wrap">
               <input type="${f.showLogPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña" data-field="logPass" value="${esc(f.logPass)}" autocomplete="current-password" />
@@ -409,6 +450,7 @@ export class LobbyController {
           </div>
           <div class="tr-bar">
             <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Validando…' : 'Entrar'}</button>
+            <button type="button" class="tr-g" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>Continuar con Google</button>
             <button type="button" class="tr-g" data-go="welcome">Volver</button>
           </div>
         </form>
@@ -418,7 +460,7 @@ export class LobbyController {
         <div class="tr-body">
           <div class="lb-h">
             <button type="button" class="tlg-btn" data-act="refresh" aria-label="Actualizar inicio">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="/assets/logo-icon.png" alt="SPACE SUITE" width="60" height="60" />
+              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1px solid rgba(147,197,253,0.3);box-shadow:0 8px 20px rgba(0,0,0,0.55)" />
             </button>
             <div>
               <b>Hola, ${esc(u.name)}</b>
@@ -441,26 +483,28 @@ export class LobbyController {
             <button type="button" class="lb-t" data-sheet="invite">${iconSendPlane()}<span>Invitar</span></button>
             ${
               u.role === 'admin'
-                ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Panel Admin</span></button>`
+                ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Panel Admin</span></button>
+                   <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
                 : `<button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
             }
           </div>
 
           <div class="lb-card">
-            <span>Mi SUITE · siempre la misma</span>
-            <b>${esc(u.suiteCode)}</b>
-            <small>Clave ${esc(u.suitePass)}</small>
+            <div style="display:flex;align-items:center;gap:12px;width:100%">
+              <img src="/assets/aistudio/1796387806774_3f7820e4.jpg" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                <span>Mi SUITE · siempre la misma</span>
+                <b>${esc(u.suiteCode)}</b>
+                <small>Clave ${esc(u.suitePass)}</small>
+              </div>
+            </div>
             <div class="lb-card-actions">
               <button type="button" data-act="copy-own">Copiar código y clave</button>
               <button type="button" data-sheet="invite">Compartir</button>
             </div>
           </div>
 
-          <button type="button" class="inst" data-act="share-suite-bonus" style="border-color:rgba(217,4,41,0.45);background:rgba(217,4,41,0.12)">
-            ${iconReaction('heartbeat')}
-            <span style="color:#fff;font-weight:700">COMPARTIR SUITE</span>
-            <small style="color:#ff5e79">7 días de Suite privada + 3 Latidos al invitar</small>
-          </button>
+          ${this._renderShareSuiteBtn(false)}
         </div>
         <div class="tr-bar">
           <div class="tr-row2">
@@ -496,7 +540,7 @@ export class LobbyController {
                 <span class="plan-name">VIP Ilimitado</span>
                 <span class="plan-price">$20.30 USD <small>/ sem</small></span>
               </div>
-              <div class="plan-line-2">Salas de hasta 8 personas sin límite de tiempo.</div>
+              <div class="plan-line-2">Salas de hasta 50 personas sin límite de tiempo.</div>
               <div class="plan-line-3"><span class="badge-crimson">10 Latidos incluidos</span> · Auras exclusivas y audio espacial total.</div>
             </div>
 
@@ -563,11 +607,13 @@ export class LobbyController {
     }
 
     if (sh === 'invite' && u) {
+      const trial = getShareTrialState();
       this.sheetSlot.innerHTML = renderShareSheetHtml({
         mode: 'invite',
         code: u.suiteCode,
         pass: u.suitePass,
         link: buildRoomInviteUrl(u.suiteCode, u.suitePass),
+        trialOffer: !trial.claimed,
         hasSwitchApp: true,
         hasOpenInstall: true,
       });
@@ -580,18 +626,25 @@ export class LobbyController {
         onToast: (m) => this.showToast(m),
         onSwitchToAppShare: () => this._setSheet('shareapp'),
         onOpenInstall: () => this._setSheet('install'),
+        onShareCompleted: (ch) => this._completeShareBonus(ch),
       });
       return;
     }
 
     if (sh === 'shareapp') {
       const link = typeof window !== 'undefined' ? window.location.origin + '/' : '';
-      this.sheetSlot.innerHTML = renderShareSheetHtml({ mode: 'shareapp', link });
+      const trial = getShareTrialState();
+      this.sheetSlot.innerHTML = renderShareSheetHtml({
+        mode: 'shareapp',
+        link,
+        trialOffer: !trial.claimed,
+      });
       bindShareSheetEvents(this.sheetSlot, {
         mode: 'shareapp',
         link,
         onClose: () => this._setSheet(null),
         onToast: (m) => this.showToast(m),
+        onShareCompleted: (ch) => this._completeShareBonus(ch),
       });
       return;
     }
@@ -657,12 +710,23 @@ export class LobbyController {
     }
 
     if (sh === 'install') {
+      const canNativePrompt = Boolean(this.deferredPrompt);
       this.sheetSlot.innerHTML = `
         <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
           <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
-          <h2 id="sh">Instalar spaceSUITE</h2>
-          <p id="sp">Se instala en un momento y queda como una app más en tu pantalla de inicio.</p>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+            <img src="/assets/icon-180.png" alt="spaceSUITE" width="48" height="48" referrerpolicy="no-referrer" style="border-radius:13px;border:1px solid rgba(147,197,253,0.34);box-shadow:0 6px 18px rgba(0,0,0,0.55)" />
+            <div>
+              <h2 id="sh" style="margin:0">Instalar spaceSUITE</h2>
+              <p id="sp" style="margin:2px 0 0">Se instala en tu pantalla de inicio con el icono oficial S.</p>
+            </div>
+          </div>
           <div id="sf">
+            ${
+              canNativePrompt
+                ? `<button type="button" class="tr-b" data-lsh="prompt-install" style="width:100%;margin-bottom:10px">Instalar app ahora</button>`
+                : ''
+            }
             ${
               this.isIOS
                 ? `<div class="kv st"><span>1</span><b>Toca Compartir (cuadro con flecha)</b></div>
@@ -805,6 +869,8 @@ export class LobbyController {
           ?.writeText(`Código: ${this.user.suiteCode}\nClave: ${this.user.suitePass}`)
           .then(() => this.showToast('Copiado'))
           .catch(() => this.showToast('No se pudo copiar'));
+      } else if (act === 'google-signin') {
+        this._handleGoogleSignIn();
       } else if (act === 'logout') {
         this._logout();
       }
@@ -837,6 +903,8 @@ export class LobbyController {
           this._renderSheet();
         } else if (lsh === 'logout') {
           this._logout();
+        } else if (lsh === 'prompt-install') {
+          this._handleInstall();
         }
         return;
       }
@@ -889,12 +957,37 @@ export class LobbyController {
   }
 
   _logout() {
+    signOutFirebase();
     clearSuiteUser();
     this.user = null;
     this.onUserChange(null);
     this._setSheet(null);
     this._setScreen('welcome');
     this.showToast('Sesión cerrada');
+  }
+
+  async _handleGoogleSignIn() {
+    if (this.submitting) return;
+    this.submitting = true;
+    this._renderTour();
+    try {
+      const user = await signInWithGooglePopup();
+      saveSuiteUser(user);
+      this.user = user;
+      this.form.joinName = user.name;
+      this.onUserChange(user);
+      this.submitting = false;
+      this._setScreen('home');
+      this.showToast('Bienvenido a spaceSUITE');
+      return;
+    } catch (err) {
+      this.showToast(err?.message || 'No se pudo iniciar sesión con Google');
+    } finally {
+      if (this.submitting) {
+        this.submitting = false;
+        this._renderTour();
+      }
+    }
   }
 
   async _handleRegister() {
@@ -1074,6 +1167,7 @@ export class LobbyController {
 
   destroy() {
     this._destroyed = true;
+    if (this._onOpenInstall) window.removeEventListener('spacesuite:open_install', this._onOpenInstall);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     if (this.adminCtrl) this.adminCtrl.destroy();
     this.mountEl.innerHTML = '';

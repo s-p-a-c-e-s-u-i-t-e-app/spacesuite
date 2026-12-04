@@ -9,6 +9,7 @@ import {
   iconChat,
   iconCheck,
   iconClose,
+  iconDownload,
   iconExpand,
   iconFit,
   iconGrid,
@@ -66,6 +67,11 @@ const SHARE_TARGETS = [
 export function renderShareSheetHtml(opts) {
   const isApp = opts.mode === 'shareapp';
   const hostDisplay = typeof window !== 'undefined' ? window.location.host : opts.link;
+  const sub = opts.trialOffer
+    ? 'Comparte por WhatsApp, Telegram, X o copia el enlace para activar 7 días y +3 Latidos.'
+    : isApp
+      ? 'Manda el enlace de la app a quien quieras.'
+      : 'Cada persona espera tu aprobación para entrar.';
 
   return `
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
@@ -73,7 +79,7 @@ export function renderShareSheetHtml(opts) {
         ${iconClose()}
       </button>
       <h2 id="sh">${isApp ? 'Compartir spaceSUITE' : 'Invitar a tu SUITE'}</h2>
-      <p id="sp">${isApp ? 'Manda el enlace de la app a quien quieras.' : 'Cada persona espera tu aprobación para entrar.'}</p>
+      <p id="sp">${sub}</p>
       <div id="sf">
         ${
           isApp
@@ -119,8 +125,10 @@ export function bindShareSheetEvents(container, opts) {
     try {
       await navigator.clipboard.writeText(text);
       opts.onToast('Copiado');
+      return true;
     } catch {
       opts.onToast('No se pudo copiar');
+      return false;
     }
   };
 
@@ -143,34 +151,42 @@ export function bindShareSheetEvents(container, opts) {
       if (key === 'native') {
         if (navigator.share) {
           try {
-            await navigator.share({ title: 'spaceSUITE', text: msg });
+            await navigator.share({ title: 'spaceSUITE', text: msg, url: opts.link });
+            opts.onShareCompleted?.('native');
             return;
-          } catch {
-            // cancelled
+          } catch (err) {
+            if (err?.name === 'AbortError') return;
           }
         }
-        await copyText(msg);
+        const ok = await copyText(msg);
+        if (ok) opts.onShareCompleted?.('copy');
       } else if (key === 'wa') {
         openExternal('https://wa.me/?text=' + E(msg));
+        opts.onShareCompleted?.('wa');
       } else if (key === 'tg') {
         const tgText = isApp
           ? 'Instala spaceSUITE'
           : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}`;
         openExternal(`https://t.me/share/url?url=${E(opts.link)}&text=${E(tgText)}`);
+        opts.onShareCompleted?.('tg');
       } else if (key === 'x') {
         openExternal(
           `https://twitter.com/intent/tweet?text=${E(
             `${isApp ? 'Instala spaceSUITE' : 'Te invito a mi SUITE en spaceSUITE'} ${opts.link}`,
           )}`,
         );
+        opts.onShareCompleted?.('x');
       } else if (key === 'gm') {
         openExternal(
           `https://mail.google.com/mail/?view=cm&fs=1&su=${E('Te invito a mi SUITE')}&body=${E(msg)}`,
         );
+        opts.onShareCompleted?.('gm');
       } else if (key === 'mail') {
         window.location.href = `mailto:?subject=${E('Te invito a mi SUITE')}&body=${E(msg)}`;
+        opts.onShareCompleted?.('mail');
       } else if (key === 'sms') {
         window.location.href = `sms:?&body=${E(msg)}`;
+        opts.onShareCompleted?.('sms');
       }
       return;
     }
@@ -179,9 +195,13 @@ export function bindShareSheetEvents(container, opts) {
     if (!actBtn) return;
     const act = actBtn.getAttribute('data-act');
     if (act === 'close') opts.onClose();
-    else if (act === 'copy-link') copyText(opts.link);
-    else if (act === 'copy-cred') copyText(`Código: ${opts.code}\nClave: ${opts.pass || '—'}`);
-    else if (act === 'switch-app') opts.onSwitchToAppShare?.();
+    else if (act === 'copy-link') {
+      const ok = await copyText(opts.link);
+      if (ok) opts.onShareCompleted?.('copy-link');
+    } else if (act === 'copy-cred') {
+      const ok = await copyText(`Código: ${opts.code}\nClave: ${opts.pass || '—'}`);
+      if (ok) opts.onShareCompleted?.('copy-cred');
+    } else if (act === 'switch-app') opts.onSwitchToAppShare?.();
     else if (act === 'open-install') opts.onOpenInstall?.();
   });
 }
@@ -365,8 +385,13 @@ export class AdminPanelController {
     this.mountEl.innerHTML = `
       <section class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-adm="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Panel Admin Pro</h2>
-        <p id="sp">Métricas en vivo · Cloudflare Pages Edge</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">
+          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(147,197,253,0.3)" />
+          <div>
+            <h2 id="sh" style="margin:0">Panel Admin Pro</h2>
+            <p id="sp" style="margin:2px 0 0">Métricas en vivo · spaceSUITE Pro</p>
+          </div>
+        </div>
         <div id="admin-kpis"></div>
         <div class="admin-tabs" role="tablist" id="admin-tabs"></div>
         <div id="sf"></div>
@@ -400,12 +425,77 @@ export class AdminPanelController {
       <button type="button" class="admin-tab ${this.tab === 'rooms' ? 'on' : ''}" data-adm-tab="rooms">Salas (${d?.rooms?.length ?? 0})</button>
       <button type="button" class="admin-tab ${this.tab === 'users' ? 'on' : ''}" data-adm-tab="users">Usuarios (${d?.users?.length ?? 0})</button>
       <button type="button" class="admin-tab ${this.tab === 'audit' ? 'on' : ''}" data-adm-tab="audit">Auditoría</button>
+      <button type="button" class="admin-tab ${this.tab === 'brand' ? 'on' : ''}" data-adm-tab="brand">Marca y Redes</button>
     `;
 
     const prevScroll = bodyEl.scrollTop;
     const dis = this.busyKey !== null ? 'disabled' : '';
 
-    if (this.loading) {
+    if (this.tab === 'brand') {
+      const brandAssets = [
+        {
+          title: 'Icono App Teléfono (S)',
+          spec: '512×512 PNG · Pantalla de inicio iOS y Android',
+          src: '/assets/icon-512.png',
+          file: 'spacesuite-app-icono-512x512.png',
+        },
+        {
+          title: 'Icono Adaptable Android (S)',
+          spec: '512×512 PNG · Zona segura circular/squircle',
+          src: '/assets/icon-maskable-512.png',
+          file: 'spacesuite-android-maskable-512x512.png',
+        },
+        {
+          title: 'Perfil Redes (X · WhatsApp · Telegram)',
+          spec: '1080×1080 JPG · Encuadre circular seguro con S',
+          src: '/assets/brand/spacesuite-perfil-1080x1080.jpg',
+          file: 'spacesuite-perfil-1080x1080.jpg',
+        },
+        {
+          title: 'Banner Compartir Enlace (OG)',
+          spec: '1200×630 PNG · WhatsApp, Telegram, Discord y LinkedIn',
+          src: '/assets/og-preview.png',
+          file: 'spacesuite-enlace-og-1200x630.png',
+        },
+        {
+          title: 'Banner Cabecera X / LinkedIn',
+          spec: '1500×500 JPG · Panorámico 3:1 con emblema SUITE',
+          src: '/assets/brand/spacesuite-x-banner-1500x500.jpg',
+          file: 'spacesuite-x-banner-1500x500.jpg',
+        },
+        {
+          title: 'Tarjeta Post X (Twitter Card)',
+          spec: '1200×675 JPG · 16:9 para publicaciones y enlaces en X',
+          src: '/assets/brand/spacesuite-x-card-1200x675.jpg',
+          file: 'spacesuite-x-card-1200x675.jpg',
+        },
+        {
+          title: 'Portada Canal Telegram / WhatsApp',
+          spec: '1600×900 JPG · 16:9 con SUITE y ondas espaciales',
+          src: '/assets/brand/spacesuite-suite-portada-1600x900.jpg',
+          file: 'spacesuite-suite-portada-1600x900.jpg',
+        },
+        {
+          title: 'Estado WhatsApp / Story / Reels',
+          spec: '1080×1920 JPG · Vertical 9:16 con SPACE SUITE + SUITE',
+          src: '/assets/brand/spacesuite-story-1080x1920.jpg',
+          file: 'spacesuite-story-1080x1920.jpg',
+        },
+      ];
+      bodyEl.innerHTML = brandAssets
+        .map(
+          (a) => `
+          <div class="admin-card" style="display:flex;align-items:center;gap:12px">
+            <img src="${a.src}" alt="${esc(a.title)}" referrerpolicy="no-referrer" style="width:68px;height:48px;border-radius:10px;object-fit:cover;border:1px solid rgba(147,197,253,0.28);background:#03050c;flex:none" />
+            <div style="min-width:0;flex:1">
+              <b style="display:block;font-size:13px">${esc(a.title)}</b>
+              <small style="display:block;opacity:0.75">${esc(a.spec)}</small>
+            </div>
+            <a href="${a.src}" download="${esc(a.file)}" class="orb sm" title="Descargar ${esc(a.file)}" aria-label="Descargar ${esc(a.title)}" style="text-decoration:none;flex:none">${iconDownload()}</a>
+          </div>`,
+        )
+        .join('');
+    } else if (this.loading) {
       bodyEl.innerHTML = `<p>Cargando métricas en vivo…</p>`;
     } else if (this.error) {
       bodyEl.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
@@ -1209,7 +1299,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Escenario y Sala</h2>
-        <p id="sp">Hasta 8 personas con cámara.</p>
+        <p id="sp">Hasta 50 personas con cámara.</p>
         <div id="sf">
           <div class="row">
             <span><b>Ajuste de video</b><small>${fitContain ? 'Recortar para llenar' : 'Imagen completa sin recortes'}</small></span>
@@ -1308,7 +1398,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
   }
 
   if (sheet === 'suite') {
-    const { self, user, silentMode, waitingCount, isRoomFull } = ctx;
+    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
     return `
@@ -1320,6 +1410,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="row">
             <span><b>Invitar a la sala</b><small>${isRoomFull ? 'Capacidad máxima alcanzada' : 'Comparte enlace, código o clave'}</small></span>
             <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite">${iconShare()}</button>
+          </div>
+          <div class="row">
+            <span><b>Subtítulos en vivo</b><small>${subtitlesActive ? 'Transcribiendo tu voz en la sala' : 'Transcripción limpia para todos'}</small></span>
+            <button type="button" class="orb sm ${subtitlesActive ? 'active-mint' : ''}" data-act="toggle-subtitles">${iconSubtitles()}</button>
           </div>
           <div class="row">
             <span><b>Sonidos y avisos</b><small>${silentMode ? 'Silenciados en esta sala' : 'Activados'}</small></span>

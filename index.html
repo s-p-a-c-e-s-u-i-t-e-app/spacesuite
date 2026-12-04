@@ -4,29 +4,54 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="referrer" content="no-referrer" />
-    <title>SPACE SUITE - Salas de video privadas</title>
-    <meta name="description" content="Entra a tu Suite privada sin barreras." />
+    <title>SPACE SUITE – Salas de video privadas y grupales</title>
+    <meta name="description" content="Entra a tu Suite privada cara a cara al instante. Videollamadas grupales HD, audio espacial y salas protegidas sin descargas obligatorias." />
+    <link rel="canonical" href="https://spacesuite.pages.dev/" />
 
-    <!-- Open Graph / Social -->
-    <meta property="og:title" content="SPACE SUITE - Salas de video privadas" />
-    <meta property="og:description" content="Entra a tu Suite privada sin barreras." />
+    <!-- Open Graph / WhatsApp / Telegram / LinkedIn -->
+    <meta property="og:title" content="SPACE SUITE – Salas de video privadas y grupales" />
+    <meta property="og:description" content="Entra a tu Suite privada cara a cara al instante. Videollamadas grupales HD, audio espacial y salas protegidas sin descargas obligatorias." />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
     <meta property="og:site_name" content="SPACE SUITE" />
-    <meta property="og:url" content="https://spacesuite.pages.dev" />
+    <meta property="og:url" content="https://spacesuite.pages.dev/" />
     <meta property="og:image" content="https://spacesuite.pages.dev/assets/og-preview.png" />
+    <meta property="og:image:secure_url" content="https://spacesuite.pages.dev/assets/og-preview.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="SPACE SUITE - Salas de video privadas" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="SPACE SUITE - Salas de video privadas" />
-    <meta name="twitter:description" content="Entra a tu Suite privada sin barreras." />
-    <meta name="twitter:image" content="https://spacesuite.pages.dev/assets/og-preview.png" />
+    <meta property="og:image:alt" content="SPACE SUITE – Salas de video privadas y grupales" />
 
-    <!-- PWA & Icons -->
+    <!-- X / Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SPACE SUITE – Salas de video privadas y grupales" />
+    <meta name="twitter:description" content="Entra a tu Suite privada cara a cara al instante. Videollamadas grupales HD, audio espacial y salas protegidas sin descargas obligatorias." />
+    <meta name="twitter:image" content="https://spacesuite.pages.dev/assets/brand/spacesuite-x-card-1200x675.jpg" />
+    <meta name="twitter:image:alt" content="SPACE SUITE – Salas de video privadas y grupales" />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SPACE SUITE",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "All",
+        "description": "Salas de video privadas y grupales cara a cara con audio espacial y Estudio Pro.",
+        "image": "https://spacesuite.pages.dev/assets/og-preview.png",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <!-- PWA & Phone Home Screen Icons -->
     <meta name="theme-color" content="#03050C" />
-    <link rel="icon" href="/assets/icon-192.png" />
-    <link rel="apple-touch-icon" href="/assets/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="spaceSUITE" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -69,6 +94,7 @@
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        display: none !important;
       }
 
       #landing-screen .brand-icon {
@@ -76,66 +102,63 @@
         width: 146px;
         height: 146px;
         border-radius: 34px;
-        background: linear-gradient(145deg, #254194 0%, #101b42 55%, #090f26 100%);
+        background: #03050c;
         border: 1.5px solid rgba(147, 197, 253, 0.35);
         box-shadow:
           0 20px 50px rgba(0, 0, 0, 0.85),
-          0 0 45px rgba(37, 99, 235, 0.25),
-          inset 0 2px 3px rgba(255, 255, 255, 0.25);
+          0 0 45px rgba(37, 99, 235, 0.28),
+          inset 0 2px 3px rgba(255, 255, 255, 0.2);
         display: flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 1.75rem;
+        overflow: hidden;
+      }
+
+      #landing-screen .brand-icon-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-radius: inherit;
       }
 
       #landing-screen .brand-icon::after {
         content: "";
         position: absolute;
-        top: 16px;
-        right: 16px;
+        top: 15px;
+        right: 15px;
         width: 10px;
         height: 10px;
         border-radius: 50%;
         background-color: #00D589;
         box-shadow: 0 0 10px #00D589;
+        z-index: 2;
       }
 
-      #landing-screen .lens-ring {
-        position: relative;
-        width: 104px;
-        height: 104px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 50% 50%, #071224 45%, #030712 100%);
-        border: 3px solid #1e293b;
-        box-shadow: inset 0 0 18px rgba(37, 99, 235, 0.28);
+      .ss-crest-wrap {
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
+        margin: 0 auto 12px;
       }
 
-      #landing-screen .lens-vortex {
-        position: absolute;
-        inset: 6px;
-        border-radius: 50%;
-        border: 2px solid transparent;
-        border-top-color: rgba(37, 99, 235, 0.45);
-        border-bottom-color: rgba(56, 189, 248, 0.35);
-        filter: blur(1.5px);
-        transform: rotate(-25deg);
+      .ss-crest-img {
+        width: 56px;
+        height: 56px;
+        border-radius: 15px;
+        object-fit: cover;
+        border: 1px solid rgba(147, 197, 253, 0.32);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 20px rgba(37, 99, 235, 0.22);
       }
 
-      #landing-screen .lens-s {
-        position: relative;
-        z-index: 2;
-        font-size: 4rem;
-        font-weight: 800;
-        line-height: 1;
-        color: #ffffff;
-        text-shadow:
-          0 0 12px rgba(255, 255, 255, 0.95),
-          0 0 26px rgba(255, 255, 255, 0.65),
-          0 0 42px rgba(37, 99, 235, 0.45);
+      .ss-hud-s-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        object-fit: cover;
+        flex: none;
+        border: 1px solid rgba(147, 197, 253, 0.3);
       }
 
       #landing-screen .brand-title {
@@ -164,7 +187,7 @@
       }
 
       #landing-screen .brand-subtitle .crimson {
-        color: #dc143c;
+        color: #60A5FA;
         font-weight: 700;
       }
 
@@ -368,6 +391,11 @@
 
       #room-root #ss-workspace .ss-ctile.is-self {
         border-color: rgba(37, 99, 235, 0.45) !important;
+      }
+
+      #room-root #ss-workspace .ss-ctile.is-speaking {
+        border-color: #00D589 !important;
+        box-shadow: 0 0 0 2px rgba(0, 213, 137, 0.38), 0 8px 26px rgba(0, 0, 0, 0.7) !important;
       }
 
       #room-root #ss-workspace .ss-ctile video {
@@ -581,6 +609,11 @@
         position: absolute !important;
         bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
         left: 50% !important;
+        right: auto !important;
+        width: max-content !important;
+        max-width: calc(100vw - 16px) !important;
+        height: auto !important;
+        box-sizing: border-box !important;
         transform: translateX(-50%) !important;
         display: flex !important;
         align-items: center !important;
@@ -651,10 +684,7 @@
     <!-- PORTADA PRINCIPAL -->
     <main id="landing-screen" aria-label="Inicio de SPACE SUITE">
       <div class="brand-icon" aria-hidden="true">
-        <div class="lens-ring">
-          <div class="lens-vortex"></div>
-          <span class="lens-s">S</span>
-        </div>
+        <img class="brand-icon-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="146" height="146" referrerpolicy="no-referrer" />
       </div>
 
       <h1 class="brand-title">
@@ -708,7 +738,8 @@
             await deferredPrompt.userChoice;
             deferredPrompt = null;
           } else {
-            alert('Abre el menú de tu navegador y toca "Instalar aplicación".');
+            landing.classList.add('hidden');
+            window.dispatchEvent(new CustomEvent('spacesuite:open_install'));
           }
         });
       })();

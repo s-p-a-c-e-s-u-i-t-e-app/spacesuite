@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { LocalRoomWsHub } from './functions/_shared/local-ws-hub.ts';
+import { createPgD1Adapter } from './src/db/pg-d1-adapter.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
@@ -16,6 +17,7 @@ const ALLOWED_ROOT_FILES = new Set([
   '/styles.css',
   '/app.js',
   '/manifest.webmanifest',
+  '/sw.js',
   '/favicon.ico',
 ]);
 const ALLOWED_PREFIXES = ['/js/', '/assets/'];
@@ -103,7 +105,10 @@ function createNodeSqliteD1(dbFilePath) {
   };
 }
 
-const localDb = createNodeSqliteD1(path.join(ROOT_DIR, '.data', 'spacesuite.sqlite'));
+const useCloudSql = Boolean(process.env.SQL_HOST && process.env.SQL_USER && process.env.SQL_DB_NAME);
+const localDb = useCloudSql
+  ? createPgD1Adapter()
+  : createNodeSqliteD1(path.join(ROOT_DIR, '.data', 'spacesuite.sqlite'));
 const wsHub = new LocalRoomWsHub();
 const runtimeEnv = {
   ...process.env,
@@ -121,7 +126,7 @@ const runtimeEnv = {
               ok: true,
               code,
               participants: wsHub.getRoomCount(code),
-              maxParticipants: 20,
+              maxParticipants: 50,
             }),
             { headers: { 'Content-Type': 'application/json; charset=utf-8' } },
           );
@@ -160,6 +165,7 @@ const STATIC_API_ROUTES = {
   '/api/auth/verify-email': 'api/auth/verify-email.ts',
   '/api/auth/resend-code': 'api/auth/resend-code.ts',
   '/api/auth/login': 'api/auth/login.ts',
+  '/api/auth/firebase': 'api/auth/firebase.ts',
   '/api/auth/me': 'api/auth/me.ts',
   '/api/auth/update-name': 'api/auth/update-name.ts',
   '/api/admin/metrics': 'api/admin/metrics.ts',
@@ -304,6 +310,17 @@ async function handleStatic(req, res, pathname) {
   }
 
   let stat = isAllowed ? await fs.stat(fileToServe).catch(() => null) : null;
+  if ((!stat || stat.isDirectory()) && cleanPath.startsWith('/assets/')) {
+    const publicDir = path.join(STATIC_DIR, 'public');
+    const publicCandidate = path.resolve(publicDir, '.' + cleanPath);
+    if (publicCandidate.startsWith(publicDir)) {
+      const publicStat = await fs.stat(publicCandidate).catch(() => null);
+      if (publicStat && !publicStat.isDirectory()) {
+        fileToServe = publicCandidate;
+        stat = publicStat;
+      }
+    }
+  }
   if (!stat || stat.isDirectory()) {
     const hasFileExt = /\.[a-z0-9]{1,12}$/i.test(cleanPath);
     if (hasFileExt) {

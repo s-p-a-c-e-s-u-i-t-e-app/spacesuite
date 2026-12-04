@@ -378,3 +378,65 @@ export function unlockPerk(perkId) {
   return { ok: true, perk };
 }
 
+const SHARE_TRIAL_KEY = 'spacesuite_share_trial_v1';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getShareTrialState() {
+  try {
+    const raw = localStorage.getItem(SHARE_TRIAL_KEY);
+    if (!raw) {
+      return { claimed: false, active: false, daysLeft: 0, claimedAt: null, expiresAt: null, channel: null };
+    }
+    const parsed = JSON.parse(raw);
+    const claimedAt = Number(parsed?.claimedAt || 0) || null;
+    const expiresAt = Number(parsed?.expiresAt || 0) || null;
+    const now = Date.now();
+    const active = Boolean(claimedAt && expiresAt && expiresAt > now);
+    const daysLeft = active ? Math.max(1, Math.ceil((expiresAt - now) / (24 * 60 * 60 * 1000))) : 0;
+    return {
+      claimed: Boolean(claimedAt),
+      active,
+      daysLeft,
+      claimedAt,
+      expiresAt,
+      channel: typeof parsed?.channel === 'string' ? parsed.channel : null,
+    };
+  } catch {
+    return { claimed: false, active: false, daysLeft: 0, claimedAt: null, expiresAt: null, channel: null };
+  }
+}
+
+export function activateShareTrial(channel = 'share') {
+  const current = getShareTrialState();
+  if (current.claimed) {
+    return { granted: false, alreadyClaimed: true, ...current };
+  }
+  const now = Date.now();
+  const next = {
+    claimedAt: now,
+    expiresAt: now + SEVEN_DAYS_MS,
+    channel: String(channel || 'share').slice(0, 24),
+  };
+  try {
+    localStorage.setItem(SHARE_TRIAL_KEY, JSON.stringify(next));
+    const userRaw = localStorage.getItem(USER_KEY);
+    if (userRaw) {
+      const parsedUser = JSON.parse(userRaw);
+      if (parsedUser && typeof parsedUser === 'object' && parsedUser.role !== 'admin') {
+        if (!parsedUser.plan || parsedUser.plan === 'Prueba gratis') {
+          parsedUser.plan = 'Suite Privada · 7 días';
+          localStorage.setItem(USER_KEY, JSON.stringify(parsedUser));
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  addLatidos(3);
+  const state = getShareTrialState();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('spacesuite:trial_activated', { detail: state }));
+  }
+  return { granted: true, alreadyClaimed: false, ...state };
+}
+

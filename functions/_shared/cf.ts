@@ -32,6 +32,7 @@ export interface DurableObjectNamespace {
 
 export interface PagesEnv {
   DB?: D1Database;
+  D1?: D1Database;
   ROOM_DO?: DurableObjectNamespace;
   CLOUDFLARE_CALLS_APP_ID?: string;
   CLOUDFLARE_CALLS_APP_SECRET?: string;
@@ -51,7 +52,7 @@ export interface PagesContext<Params = Record<string, string>> {
   next: () => Promise<Response>;
 }
 
-export const MAX_ROOM_PARTICIPANTS = 8;
+export const MAX_ROOM_PARTICIPANTS = 50;
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

@@ -272,7 +272,7 @@ export class RoomController {
         <div id="back-shield" aria-hidden="true" hidden></div>
         <button type="button" class="back-pill" id="back-pill" aria-label="Atrás" hidden>${iconBack()}Atrás</button>
         <div class="end" id="end" hidden>
-          <img src="/assets/logo-icon.png" alt="SPACE SUITE" width="76" height="76" style="border-radius:18px" />
+          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
           <h2 id="end-title">Hasta pronto</h2>
           <p id="dur">Duración · 00:00</p>
           <div class="bs">
@@ -367,10 +367,10 @@ export class RoomController {
     }
     if (document.body.classList.contains('hud-off')) return;
     this._hudTimer = window.setTimeout(() => {
-      if (this.engine.state.status === 'connected' && !this.sheet && !this.peekPeer) {
+      if (this.engine.state.status === 'connected' && !this.sheet && !this.peekPeer && !this.chatOpen && !this.studioOpen) {
         document.body.classList.add('hud-off');
       }
-    }, 3800);
+    }, 15000);
   }
 
   _toggleHud(forceVisible = null) {
@@ -395,7 +395,10 @@ export class RoomController {
     for (const f of VIDEO_FILTERS) {
       videoEl.classList.toggle(`vf-${f.id}`, Boolean(filterId && filterId === f.id));
     }
-    if (videoEl.srcObject !== (stream || null)) {
+    const trackId = stream?.getVideoTracks?.()[0]?.id || '';
+    const needsBind = videoEl.srcObject !== (stream || null) || (trackId && videoEl._boundTrackId !== trackId);
+    if (needsBind) {
+      videoEl._boundTrackId = trackId;
       videoEl.srcObject = stream || null;
       if (stream) {
         videoEl.play().catch((err) => {
@@ -413,6 +416,7 @@ export class RoomController {
 
   _detachVideoEl(videoEl) {
     if (!videoEl) return;
+    videoEl._boundTrackId = '';
     if (videoEl.srcObject) {
       try {
         videoEl.pause();
@@ -773,10 +777,22 @@ export class RoomController {
     return p.peerId === st.self?.peerId ? st.localStream : st.remoteStreams[p.peerId] || null;
   }
 
-  _hasLiveVideo(p, stream) {
-    return Boolean(
-      stream && stream.getVideoTracks().some((t) => t.readyState === 'live') && p.camOn,
-    );
+  _hasAttachableVideo(p, stream) {
+    if (!p?.camOn || !stream) return false;
+    return stream.getVideoTracks().some((t) => t.readyState === 'live');
+  }
+
+  _hasLiveVideo(p, stream, videoEl = null) {
+    if (!this._hasAttachableVideo(p, stream)) return false;
+    const track = stream.getVideoTracks().find((t) => t.readyState === 'live');
+    if (!track) return false;
+    const isSelf = p.peerId === this.engine.state.self?.peerId;
+    if (isSelf) return track.enabled;
+    if (track.muted) return false;
+    if (videoEl) {
+      return videoEl.readyState >= 2 && videoEl.videoWidth > 0;
+    }
+    return true;
   }
 
   _renderAll() {
@@ -973,7 +989,7 @@ export class RoomController {
     } else if (st.status === 'rejected') {
       this.waitSlot.innerHTML = `
         <div id="wait" role="alertdialog" aria-live="polite">
-          <img src="/assets/logo-icon.png" alt="SPACE SUITE" width="76" height="76" style="border-radius:18px" />
+          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
           <p>${esc(st.rejectionMessage || 'No pudiste entrar a la sala.')}</p>
           <div class="bs"><button type="button" class="p" data-exit-home>Ir al inicio</button></div>
         </div>
@@ -1081,24 +1097,38 @@ export class RoomController {
     }
   }
 
+  _syncTileVisualState(entry) {
+    if (!entry || this._destroyed) return;
+    const st = this.engine.state;
+    const peer = entry.peer;
+    const isSelf = peer.peerId === st.self?.peerId;
+    const stream = this._streamForPeer(peer);
+    const shouldAttach = this._hasAttachableVideo(peer, stream);
+    const hasLive = this._hasLiveVideo(peer, stream, entry.vid);
+    const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
+    const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
+    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''}`;
+  }
+
   _getOrCreateCarouselTile(peer) {
     let entry = this.carouselTiles.get(peer.peerId);
     if (!entry) {
       const tile = document.createElement('div');
       tile.className = 'ss-ctile';
-      tile.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><button type="button" class="ss-ctile-name" aria-label="Opciones de participante"></button>`;
+      tile.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><span class="ss-ctile-name"></span>`;
       const vid = tile.querySelector('video');
       const av = tile.querySelector('.ss-ctile-av');
       const name = tile.querySelector('.ss-ctile-name');
       entry = { btn: tile, vid, av, name, peer };
+      const refreshState = () => this._syncTileVisualState(entry);
+      vid.addEventListener('loadeddata', refreshState);
+      vid.addEventListener('playing', refreshState);
+      vid.addEventListener('resize', refreshState);
+      vid.addEventListener('emptied', refreshState);
       name.addEventListener('click', (e) => {
         e.stopPropagation();
         this.peekPeer = entry.peer;
         this._renderSheetAndPeek();
-      });
-      tile.addEventListener('click', (e) => {
-        if (e.target.closest('.ss-ctile-name')) return;
-        this._toggleHud();
       });
       this.carouselTiles.set(peer.peerId, entry);
     }
@@ -1114,7 +1144,13 @@ export class RoomController {
     if (count <= 9) return { cols: 3, rows: 3 };
     if (count <= 12) return isLandscape ? { cols: 4, rows: 3 } : { cols: 3, rows: 4 };
     if (count <= 16) return { cols: 4, rows: 4 };
-    return isLandscape ? { cols: 5, rows: 4 } : { cols: 4, rows: 5 };
+    if (count <= 20) return isLandscape ? { cols: 5, rows: 4 } : { cols: 4, rows: 5 };
+    if (count <= 25) return { cols: 5, rows: 5 };
+    if (count <= 30) return isLandscape ? { cols: 6, rows: 5 } : { cols: 5, rows: 6 };
+    if (count <= 36) return { cols: 6, rows: 6 };
+    if (count <= 42) return isLandscape ? { cols: 7, rows: 6 } : { cols: 6, rows: 7 };
+    if (count <= 49) return { cols: 7, rows: 7 };
+    return isLandscape ? { cols: 8, rows: 7 } : { cols: 7, rows: 8 };
   }
 
   _renderCarouselWorkspace() {
@@ -1128,8 +1164,8 @@ export class RoomController {
     const isScreenActive = (b.status === 'live' || b.status === 'preparing') && (hasStream || Boolean(emitterId));
 
     const ordered = isScreenActive
-      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 20)
-      : this._getOrderedPeers().slice(0, 20);
+      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 50)
+      : this._getOrderedPeers().slice(0, 50);
 
     // Clean up tiles for peers who disconnected
     const activePeerIds = new Set(st.peers.map((p) => p.peerId));
@@ -1196,9 +1232,8 @@ export class RoomController {
       const peer = ordered[idx];
       const isSelf = peer.peerId === selfId;
       const stream = this._streamForPeer(peer);
-      const hasLive = this._hasLiveVideo(peer, stream);
+      const shouldAttach = this._hasAttachableVideo(peer, stream);
 
-      entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${hasLive ? 'is-live' : 'is-off'}`;
       entry.btn.style.background = getPeerTint(peer.peerId);
       entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
       entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
@@ -1206,7 +1241,7 @@ export class RoomController {
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
       entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
 
-      if (!hasLive) {
+      if (!shouldAttach) {
         this._detachVideoEl(entry.vid);
       } else {
         this._setVideoStream(entry.vid, stream, {
@@ -1215,6 +1250,7 @@ export class RoomController {
           filterId: isSelf ? this.localFilter : '',
         });
       }
+      this._syncTileVisualState(entry);
 
       if (!isSelf && peer.camOn) {
         visibleRemoteIds.push(peer.peerId);
@@ -1371,9 +1407,9 @@ export class RoomController {
       emitterId || '',
       bStatus,
       this.leaveArmed,
-      this.elapsedSec,
       this.sheet,
       this.chatOpen,
+      this.studioOpen,
       unreadCount,
     ].join('|');
 
@@ -1382,12 +1418,13 @@ export class RoomController {
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
-        <div class="ss-hud-counter">
+        <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes" style="cursor:pointer">
+          <img class="ss-hud-s-icon" src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="" width="20" height="20" />
           <span class="ss-hud-dot"></span>
           <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
           <span class="ss-hud-sep">·</span>
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
-        </div>
+        </button>
         <div class="ss-hud-actions">
           <button type="button" class="ss-hud-invite-btn" id="tIn" ${isRoomFull ? 'disabled' : ''} aria-label="${isRoomFull ? 'Sala llena' : 'Invitar a la sala'}">
             ${iconInvite()}
@@ -1414,6 +1451,10 @@ export class RoomController {
         <button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener compartir pantalla' : 'Compartir pantalla'}">
           ${iconScreenShare()}
           <span class="lb">${isSelfEmitter ? 'Detener' : 'Compartir'}</span>
+        </button>
+        <button type="button" class="orb tg ${this.studioOpen ? 'active-mint' : ''}" data-dock="studio" aria-pressed="${this.studioOpen}" aria-label="Estudio Pro">
+          ${iconSparkles()}
+          <span class="lb">Estudio</span>
         </button>
         <button type="button" class="orb leave ${this.leaveArmed ? 'arm' : ''}" data-dock="leave" aria-label="Salir">
           ${iconLeave()}
@@ -1455,7 +1496,7 @@ export class RoomController {
     } else if (this.sheet === 'acct') {
       sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}`;
     } else if (this.sheet === 'suite') {
-      sheetSig += `|${this.silentMode}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     }
@@ -1531,6 +1572,7 @@ export class RoomController {
           editingName: this.editingName,
           draftName: this.draftName,
           silentMode: this.silentMode,
+          subtitlesActive: this.subtitlesActive,
           waitingCount: st.waiting.length,
           broadcastSnapshot,
           streamActive: Boolean(st.broadcastStream),
@@ -1566,19 +1608,35 @@ export class RoomController {
         pv.appendChild(sp);
         this._peekVideoEl = v;
         this._peekSpanEl = sp;
+        const syncPeekVis = () => {
+          if (!this.peekPeer || this._peekVideoEl !== v) return;
+          const p = this.engine.state.peers.find((x) => x.peerId === this.peekPeer.peerId) || this.peekPeer;
+          const s = this._streamForPeer(p);
+          const live = this._hasLiveVideo(p, s, v);
+          v.style.opacity = live ? '1' : '0';
+          sp.style.display = live ? 'none' : '';
+        };
+        v.addEventListener('loadeddata', syncPeekVis);
+        v.addEventListener('playing', syncPeekVis);
+        v.addEventListener('resize', syncPeekVis);
       }
     }
     if (this.peekPeer && this._peekVideoEl) {
       const p = st.peers.find((x) => x.peerId === this.peekPeer.peerId) || this.peekPeer;
       const stream = this._streamForPeer(p);
-      const hasLive = this._hasLiveVideo(p, stream);
+      const shouldAttach = this._hasAttachableVideo(p, stream);
+      if (!shouldAttach) {
+        this._detachVideoEl(this._peekVideoEl);
+      } else {
+        this._setVideoStream(this._peekVideoEl, stream, {
+          muted: true,
+          mirror: p.peerId === st.self?.peerId && st.facingMode !== 'environment',
+          filterId: p.peerId === st.self?.peerId ? this.localFilter : '',
+        });
+      }
+      const hasLive = this._hasLiveVideo(p, stream, this._peekVideoEl);
       this._peekVideoEl.style.opacity = hasLive ? '1' : '0';
       this._peekSpanEl.style.display = hasLive ? 'none' : '';
-      this._setVideoStream(this._peekVideoEl, stream, {
-        muted: true,
-        mirror: p.peerId === st.self?.peerId && st.facingMode !== 'environment',
-        filterId: p.peerId === st.self?.peerId ? this.localFilter : '',
-      });
     }
   }
 
@@ -1654,6 +1712,7 @@ export class RoomController {
             <button type="button" class="studio-chip" data-st-act="flip" ${isSelfEmitter ? 'disabled' : ''}>${iconCameraFlip()}<span>Cámara: ${
               st.facingMode === 'environment' ? 'Trasera' : 'Frontal'
             }</span></button>
+            <button type="button" class="studio-chip ${this.subtitlesActive ? 'on' : ''}" data-st-act="subtitles">${iconSubtitles()}<span>Subtítulos</span></button>
             <button type="button" class="studio-chip ${isSelfEmitter ? 'on' : ''}" data-st-act="broadcast">${iconBroadcastPro(isSelfEmitter)}<span>Centro de Transmisión</span></button>
           </div>
         </div>
@@ -1850,6 +1909,15 @@ export class RoomController {
     this._onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && this.engine.state.status === 'connected') {
         this._acquireWakeLock();
+        this.engine.onAppForeground();
+        for (const entry of this.carouselTiles.values()) {
+          if (entry.vid?.srcObject && entry.vid.paused) {
+            entry.vid.play().catch(() => {});
+          }
+        }
+        if (this.stageVidEl?.srcObject && this.stageVidEl.paused) {
+          this.stageVidEl.play().catch(() => {});
+        }
       }
     };
     document.addEventListener('visibilitychange', this._onVisibilityChange);
@@ -2204,6 +2272,8 @@ export class RoomController {
         this.engine.toggleHand();
       } else if (stAct === 'flip') {
         this.engine.flipCamera();
+      } else if (stAct === 'subtitles') {
+        this._toggleSubtitles();
       } else if (stAct === 'broadcast') {
         this.studioOpen = false;
         this._setSheet('broadcast');
@@ -2266,6 +2336,10 @@ export class RoomController {
       if (act === 'switch-app') return this._setSheet('shareapp');
       if (act === 'open-superkey') return this._setSheet('superkey');
       if (act === 'open-tienda') return this._setSheet('tienda');
+      if (act === 'toggle-subtitles') {
+        this._toggleSubtitles();
+        return this._renderAll();
+      }
       if (act === 'toggle-silent') {
         this.silentMode = !this.silentMode;
         this.showToast(this.silentMode ? 'Modo silencio' : 'Sonidos y avisos activados');
@@ -2525,8 +2599,73 @@ export class RoomController {
     }, 4500);
   }
 
+  _toggleSubtitles() {
+    if (this.subtitlesActive) {
+      this.subtitlesActive = false;
+      if (this.speechRecognizer) {
+        try {
+          this.speechRecognizer.onend = null;
+          this.speechRecognizer.stop();
+        } catch {
+          // ignore
+        }
+        this.speechRecognizer = null;
+      }
+      const el = this.mountEl.querySelector('#live-subtitles');
+      if (el) el.textContent = '';
+      this.showToast('Subtítulos desactivados');
+      this._renderAll();
+      return;
+    }
+
+    this.subtitlesActive = true;
+    const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.lang = 'es-MX';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.onresult = (evt) => {
+          if (!this.subtitlesActive || this._destroyed) return;
+          const res = evt.results[evt.results.length - 1];
+          const text = res?.[0]?.transcript?.trim();
+          if (!text) return;
+          this._displaySubtitle('Tú', text);
+          if (res.isFinal) {
+            this.engine.broadcastSubtitle(text);
+          }
+        };
+        rec.onend = () => {
+          if (this.subtitlesActive && !this._destroyed && this.engine.state.status === 'connected') {
+            try {
+              rec.start();
+            } catch {
+              // ignore restart limit
+            }
+          }
+        };
+        rec.start();
+        this.speechRecognizer = rec;
+      } catch {
+        this.speechRecognizer = null;
+      }
+    }
+    this.showToast('Subtítulos en vivo activados');
+    this._renderAll();
+  }
+
   destroy() {
     this._destroyed = true;
+    if (this.speechRecognizer) {
+      try {
+        this.speechRecognizer.onend = null;
+        this.speechRecognizer.stop();
+      } catch {
+        // ignore
+      }
+      this.speechRecognizer = null;
+    }
     this._releaseWakeLock();
     if (this._hudTimer) window.clearTimeout(this._hudTimer);
     if (this._onUserActivity) {

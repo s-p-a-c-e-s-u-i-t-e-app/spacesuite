@@ -6,12 +6,19 @@
   "scripts": {
     "dev": "node --experimental-strip-types dev-server.mjs",
     "start": "node --experimental-strip-types dev-server.mjs",
-    "build": "node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/lobby.js && node --check js/room-ui.js",
+    "build": "node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/firebase-client.js && node --check js/lobby.js && node --check js/room-ui.js",
     "preview": "node --experimental-strip-types dev-server.mjs",
-    "lint": "node --check dev-server.mjs && node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/lobby.js && node --check js/room-ui.js"
+    "lint": "node --check dev-server.mjs && node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/firebase-client.js && node --check js/lobby.js && node --check js/room-ui.js"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
+    "pg": "^8.23.1",
     "ws": "^8.23.0"
   }
 }

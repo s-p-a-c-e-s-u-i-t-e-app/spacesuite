@@ -7,9 +7,13 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     ok: true,
     status: 'ok',
     runtime: 'cloudflare-pages',
-    storage: context.env.DB ? 'd1' : 'memory',
+    storage: (context.env.DB || context.env.D1) ? 'd1' : 'memory',
     activeRooms,
-    turn: Boolean(context.env.TURN_USERNAME && context.env.TURN_CREDENTIAL),
+    turn: Boolean(
+      (context.env.TURN_USERNAME && context.env.TURN_CREDENTIAL) ||
+      (context.env.CLOUDFLARE_TURN_TOKEN_ID && context.env.CLOUDFLARE_TURN_API_TOKEN) ||
+      (context.env.METERED_DOMAIN && (context.env.METERED_SECRET_KEY || (context.env as any).METERED_SECRET))
+    ),
     maxParticipants: MAX_ROOM_PARTICIPANTS,
     timestamp: Date.now(),
   });

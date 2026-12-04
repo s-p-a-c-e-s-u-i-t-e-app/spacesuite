@@ -257,6 +257,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       joinedAt: alreadyActive?.joinedAt ?? Date.now(),
     };
 
+    const { lastEventId } = await getRoomEventsAfter(context.env, code, info.peerId, 0);
     await saveRoomMetaAndLists(context.env, code, state.meta, {
       admittedClientIds: state.admittedClientIds,
       ended: false,
@@ -265,7 +266,6 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
 
     const updated = await getRoomParticipants(context.env, code);
     const messages = await getVisibleRoomMessages(context.env, code, info.peerId);
-    const { lastEventId } = await getRoomEventsAfter(context.env, code, info.peerId, 0);
     await addAuditEvent(context.env, 'room', cleanName, `Entró a ${code} (${role})`);
 
     return jsonResponse({

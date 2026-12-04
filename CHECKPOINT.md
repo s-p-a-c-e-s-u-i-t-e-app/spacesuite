@@ -15,9 +15,9 @@ Versión: JavaScript (applet 8d2241a9). La versión React (24ae8a3a) NO se tocó
 - Paleta azul cobalto.
 
 ## Estado
-- Hasta 8 personas por sala (conexión directa). Para 16-20 se necesita un servidor de video (SFU).
+- Hasta 50 personas por sala con codificación adaptativa inteligente y cuadrícula autoajustable.
 - Ya no se usa Cloudflare Calls ni hace falta crear un Durable Object.
-- Compartir pantalla: solo desde computadora.
+- Compartir pantalla: compatible con computadoras y navegadores con soporte de captura.
 
 ## Probado (navegador simulado, mismo equipo)
 3 y 8 participantes: video, audio, micrófono, cámara, chat, salir, reconectar, sala llena,
