@@ -41,6 +41,11 @@ function idleBroadcast(): RoomBroadcastState {
   };
 }
 
+// El clientId funciona como llave de sesión: nunca se comparte con los demás
+function publicPeer<T extends { clientId: string }>(peer: T): T {
+  return { ...peer, clientId: '' };
+}
+
 export async function onRequestGet(context: PagesContext<{ code?: string }>): Promise<Response> {
   const code = normalizeRoomCode(context.params.code || '');
   const url = new URL(context.request.url);
@@ -74,8 +79,13 @@ export async function onRequestGet(context: PagesContext<{ code?: string }>): Pr
     });
   }
 
-  await touchParticipant(context.env, code, peerId);
   const { active, waiting } = await getRoomParticipants(context.env, code);
+  const cid = (url.searchParams.get('cid') || '').trim();
+  const mine = [...active, ...waiting].find((p) => p.peerId === peerId);
+  if (mine && mine.clientId !== cid) {
+    return jsonResponse({ ok: false, error: 'Sesión no válida.' }, 403);
+  }
+  if (mine) await touchParticipant(context.env, code, peerId);
   const selfActive = active.find((p) => p.peerId === peerId) || null;
   const selfWaiting = waiting.find((w) => w.peerId === peerId) || null;
   const { events, lastEventId } = await getRoomEventsAfter(context.env, code, peerId, afterEventId);
@@ -100,16 +110,13 @@ export async function onRequestGet(context: PagesContext<{ code?: string }>): Pr
     });
   }
 
-  const messages = selfActive ? await getVisibleRoomMessages(context.env, code, peerId) : [];
-
   return jsonResponse({
     ok: true,
     inRoom: true,
     status: selfActive ? 'connected' : 'waiting',
     self: selfActive,
-    peers: active,
-    waiting: selfActive?.role === 'host' ? waiting : [],
-    messages,
+    peers: active.map(publicPeer),
+    waiting: selfActive?.role === 'host' ? waiting.map(publicPeer) : [],
     meta: state.meta,
     events,
     lastEventId,
@@ -142,6 +149,9 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
     }
 
     const alreadyActive = active.find((p) => p.peerId === peerId);
+    if (alreadyActive && alreadyActive.clientId !== clientId) {
+      return jsonResponse({ ok: true, type: 'room:rejected', reason: 'session', message: 'Sesión no válida.' });
+    }
     const shouldBeHost =
       !state.meta.hostId ||
       (active.length === 0 && wantHost) ||
@@ -172,7 +182,6 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
     if (
       !shouldBeHost &&
       state.meta.pass &&
-      cleanPass &&
       cleanPass !== state.meta.pass &&
       !state.admittedClientIds.includes(clientId)
     ) {
@@ -263,8 +272,8 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       ok: true,
       type: 'room:joined',
       self: info,
-      peers: updated.active,
-      waiting: role === 'host' ? updated.waiting : [],
+      peers: updated.active.map(publicPeer),
+      waiting: role === 'host' ? updated.waiting.map(publicPeer) : [],
       messages,
       meta: state.meta,
       lastEventId,
@@ -276,6 +285,11 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
   }
 
   if (signalType === 'room:leave') {
+    const everyone = await getRoomParticipants(context.env, code);
+    const leaving = [...everyone.active, ...everyone.waiting].find((p) => p.peerId === peerId);
+    if (leaving && leaving.clientId !== (typeof body.clientId === 'string' ? body.clientId.trim() : '')) {
+      return jsonResponse({ ok: false, error: 'Sesión no válida.' }, 403);
+    }
     const state = await getOrCreateRoomState(context.env, code);
     if (state.meta.emitterPeerId === peerId) {
       state.meta.emitterPeerId = null;
@@ -294,6 +308,9 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
   if (!sender) {
     return jsonResponse({ ok: false, error: 'Participante no activo en la sala.' }, 404);
   }
+  if (sender.clientId !== (typeof body.clientId === 'string' ? body.clientId.trim() : '')) {
+    return jsonResponse({ ok: false, error: 'Sesión no válida.' }, 403);
+  }
 
   await touchParticipant(context.env, code, peerId);
 
@@ -303,11 +320,21 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       ok: true,
       type: 'room:synced',
       self: sender,
-      peers: active,
-      waiting: sender.role === 'host' ? waiting : [],
+      peers: active.map(publicPeer),
+      waiting: sender.role === 'host' ? waiting.map(publicPeer) : [],
       messages,
       meta: state.meta,
     });
+  }
+
+  if (signalType === 'webrtc:signal') {
+    const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
+    const data = body.data && typeof body.data === 'object' ? body.data : null;
+    if (!data || !active.some((p) => p.peerId === target) || JSON.stringify(data).length > 60_000) {
+      return jsonResponse({ ok: false, error: 'Señal no válida.' }, 400);
+    }
+    await pushRoomEvent(context.env, code, 'webrtc:signal', { fromPeerId: peerId, data }, target, peerId);
+    return jsonResponse({ ok: true });
   }
 
   if (signalType === 'peer:state') {
@@ -368,7 +395,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
     });
     await saveRoomMetaAndLists(context.env, code, state.meta);
     const updatedAfterClaim = await getRoomParticipants(context.env, code);
-    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterClaim.active });
+    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterClaim.active.map(publicPeer) });
   }
 
   if (signalType === 'broadcast:state') {
@@ -396,7 +423,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
     }
     await saveRoomMetaAndLists(context.env, code, state.meta);
     const updatedAfterBroadcast = await getRoomParticipants(context.env, code);
-    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterBroadcast.active });
+    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterBroadcast.active.map(publicPeer) });
   }
 
   if (signalType === 'emitter:release') {
@@ -410,7 +437,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       await saveRoomMetaAndLists(context.env, code, state.meta);
     }
     const updatedAfterRelease = await getRoomParticipants(context.env, code);
-    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterRelease.active });
+    return jsonResponse({ ok: true, meta: state.meta, peers: updatedAfterRelease.active.map(publicPeer) });
   }
 
   if (signalType === 'chat:send') {
@@ -427,6 +454,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       timestamp: Date.now(),
     };
     await addRoomMessage(context.env, chatMsg);
+    await pushRoomEvent(context.env, code, 'chat:message', { message: chatMsg }, toPeerId, peerId);
     return jsonResponse({ ok: true, type: 'chat:message', message: chatMsg });
   }
 
@@ -728,8 +756,8 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
     return jsonResponse({
       ok: true,
       meta: state.meta,
-      peers: updatedAfter.active,
-      waiting: updatedAfter.waiting,
+      peers: updatedAfter.active.map(publicPeer),
+      waiting: sender.role === 'host' ? updatedAfter.waiting.map(publicPeer) : [],
     });
   }
 

@@ -1,6 +1,7 @@
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
+import { onRequestGet as turnHandler } from '../functions/api/turn.ts';
 import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
 import { onRequestPost as authRegisterHandler } from '../functions/api/auth/register.ts';
@@ -56,6 +57,7 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
   return apiMiddleware(
     makeCtx({}, async () => {
       if (path === '/api/health') return healthHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      if (path === '/api/turn' && method === 'GET') return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       if (path === '/api/salud') return saludHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
 
       if (path === '/api/auth/status' && method === 'GET') {
@@ -143,7 +145,7 @@ export default {
     // Serve static asset, with SPA fallback to index.html for deep room links (/sala/...)
     let assetRes = await env.ASSETS.fetch(request);
     if (assetRes.status === 404 && !url.pathname.includes('.')) {
-      const indexUrl = new URL('/index.html', url.origin);
+      const indexUrl = new URL('/', url.origin);
       assetRes = await env.ASSETS.fetch(new Request(indexUrl.toString(), request));
     }
 

@@ -151,6 +151,7 @@ const MIME_TYPES = {
 const STATIC_API_ROUTES = {
   '/api/health': 'api/health.ts',
   '/api/salud': 'api/salud.ts',
+  '/api/turn': 'api/turn.ts',
   '/api/calls/session': 'api/calls/session.ts',
   '/api/calls/tracks': 'api/calls/tracks.ts',
   '/api/calls/renegotiate': 'api/calls/renegotiate.ts',

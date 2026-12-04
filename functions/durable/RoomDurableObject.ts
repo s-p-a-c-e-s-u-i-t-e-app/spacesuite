@@ -49,14 +49,35 @@ interface DurableObjectState {
   getWebSockets(tag?: string): WebSocket[];
 }
 
+// El clientId es la llave de sesión de cada persona: no se envía a nadie
+const hideKeys = (key: string, value: unknown) => (key === 'clientId' ? '' : value);
+
+type SocketMeta = { peerId: string; status: 'active' | 'waiting' };
+
+type HibernatableSocket = WebSocket & {
+  serializeAttachment(value: unknown): void;
+  deserializeAttachment(): unknown;
+};
+
 export class RoomDurableObject {
   private ctx: DurableObjectState;
   private state: StoredRoomSnapshot | null = null;
-  private socketsByPeer = new Map<string, Set<WebSocket>>();
-  private peerBySocket = new WeakMap<WebSocket, { peerId: string; status: 'active' | 'waiting' }>();
 
   constructor(ctx: DurableObjectState) {
     this.ctx = ctx;
+  }
+
+  // La identidad vive en el propio socket para sobrevivir a la hibernación
+  private metaOf(ws: WebSocket): SocketMeta | undefined {
+    return ((ws as HibernatableSocket).deserializeAttachment() as SocketMeta | null) || undefined;
+  }
+
+  private setMeta(ws: WebSocket, meta: SocketMeta): void {
+    (ws as HibernatableSocket).serializeAttachment(meta);
+  }
+
+  private socketsOf(peerId: string): WebSocket[] {
+    return this.ctx.getWebSockets().filter((ws) => this.metaOf(ws)?.peerId === peerId);
   }
 
   private async loadState(roomCode = 'ORBIT6'): Promise<StoredRoomSnapshot> {
@@ -95,17 +116,17 @@ export class RoomDurableObject {
 
   private sendWs(ws: WebSocket, payload: unknown): void {
     try {
-      ws.send(JSON.stringify(payload));
+      ws.send(JSON.stringify(payload, hideKeys));
     } catch {
       // ignore closed socket
     }
   }
 
   private broadcastAll(payload: unknown, onlyPeerIds?: Set<string>): void {
-    const raw = JSON.stringify(payload);
+    const raw = JSON.stringify(payload, hideKeys);
     const allSockets = this.ctx.getWebSockets();
     for (const ws of allSockets) {
-      const meta = this.peerBySocket.get(ws);
+      const meta = this.metaOf(ws);
       if (!meta || meta.status !== 'active') continue;
       if (onlyPeerIds && !onlyPeerIds.has(meta.peerId)) continue;
       try {
@@ -123,17 +144,17 @@ export class RoomDurableObject {
       type: 'room:state',
       peers,
       meta,
-    });
+    }, hideKeys);
     const allSockets = this.ctx.getWebSockets();
     for (const ws of allSockets) {
-      const info = this.peerBySocket.get(ws);
+      const info = this.metaOf(ws);
       if (!info) continue;
       if (info.status === 'active') {
         try {
           ws.send(activePayload);
           const peerObj = peers.find((p) => p.peerId === info.peerId);
           if (peerObj?.role === 'host') {
-            ws.send(JSON.stringify({ type: 'room:waiting_list', waiting }));
+            ws.send(JSON.stringify({ type: 'room:waiting_list', waiting }, hideKeys));
           }
         } catch {
           // ignore
@@ -214,11 +235,15 @@ export class RoomDurableObject {
       }
 
       const existing = room.peers.find((p) => p.peerId === peerId);
+      if (existing && existing.clientId !== clientId) {
+        this.sendWs(ws, { type: 'room:rejected', reason: 'session', message: 'Sesión no válida.' });
+        return;
+      }
       if (!existing && room.peers.length >= MAX_ROOM_PARTICIPANTS) {
         this.sendWs(ws, {
           type: 'room:rejected',
           reason: 'full',
-          message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes (1 emisor + 19 espectadores).`,
+          message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes.`,
         });
         return;
       }
@@ -244,7 +269,6 @@ export class RoomDurableObject {
       if (
         !shouldBeHost &&
         room.meta.pass &&
-        cleanPass &&
         cleanPass !== room.meta.pass &&
         !room.admittedClientIds.includes(clientId)
       ) {
@@ -256,15 +280,9 @@ export class RoomDurableObject {
         return;
       }
 
-      let sockSet = this.socketsByPeer.get(peerId);
-      if (!sockSet) {
-        sockSet = new Set();
-        this.socketsByPeer.set(peerId, sockSet);
-      }
-      sockSet.add(ws);
 
       if (room.meta.waitingRoom && !shouldBeHost && !room.admittedClientIds.includes(clientId)) {
-        this.peerBySocket.set(ws, { peerId, status: 'waiting' });
+        this.setMeta(ws, { peerId, status: 'waiting' });
         if (!room.waiting.some((w) => w.peerId === peerId)) {
           room.waiting.push({
             peerId,
@@ -317,7 +335,7 @@ export class RoomDurableObject {
       if (idx >= 0) room.peers[idx] = peerInfo;
       else room.peers.push(peerInfo);
 
-      this.peerBySocket.set(ws, { peerId, status: 'active' });
+      this.setMeta(ws, { peerId, status: 'active' });
       await this.saveState();
 
       const visibleMessages = room.messages.filter(
@@ -335,8 +353,8 @@ export class RoomDurableObject {
       return;
     }
 
-    const sockMeta = this.peerBySocket.get(ws);
-    const peerId = (typeof body.peerId === 'string' ? body.peerId.trim() : '') || sockMeta?.peerId || '';
+    const sockMeta = this.metaOf(ws);
+    const peerId = sockMeta?.peerId || '';
     if (!peerId) return;
 
     if (signalType === 'room:leave') {
@@ -346,6 +364,14 @@ export class RoomDurableObject {
 
     const sender = room.peers.find((p) => p.peerId === peerId);
     if (!sender) return;
+
+    if (signalType === 'webrtc:signal') {
+      const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
+      if (target && target !== peerId && body.data && typeof body.data === 'object') {
+        this.broadcastAll({ type: 'webrtc:signal', fromPeerId: peerId, data: body.data }, new Set([target]));
+      }
+      return;
+    }
 
     if (signalType === 'peer:state') {
       const rawPatch = (body.patch && typeof body.patch === 'object' ? body.patch : {}) as Partial<PeerInfo>;
@@ -626,7 +652,7 @@ export class RoomDurableObject {
         if (wIdx >= 0) {
           const waitGuest = room.waiting[wIdx];
           room.waiting.splice(wIdx, 1);
-          const socks = this.socketsByPeer.get(targetPeerId);
+          const socks = this.socketsOf(targetPeerId);
           if (room.peers.length >= MAX_ROOM_PARTICIPANTS) {
             if (socks) {
               for (const s of socks) {
@@ -659,7 +685,7 @@ export class RoomDurableObject {
             room.peers.push(info);
             if (socks) {
               for (const s of socks) {
-                this.peerBySocket.set(s, { peerId: targetPeerId, status: 'active' });
+                this.setMeta(s, { peerId: targetPeerId, status: 'active' });
                 this.sendWs(s, {
                   type: 'room:joined',
                   self: info,
@@ -680,7 +706,7 @@ export class RoomDurableObject {
           if (body.block && !room.blockedClientIds.includes(waitGuest.clientId)) {
             room.blockedClientIds.push(waitGuest.clientId);
           }
-          const socks = this.socketsByPeer.get(targetPeerId);
+          const socks = this.socketsOf(targetPeerId);
           if (socks) {
             for (const s of socks) {
               this.sendWs(s, {
@@ -703,7 +729,7 @@ export class RoomDurableObject {
           if (body.block && !room.blockedClientIds.includes(target.clientId)) {
             room.blockedClientIds.push(target.clientId);
           }
-          const socks = this.socketsByPeer.get(targetPeerId);
+          const socks = this.socketsOf(targetPeerId);
           if (socks) {
             for (const s of socks) {
               this.sendWs(s, {
@@ -760,15 +786,12 @@ export class RoomDurableObject {
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
-    const meta = this.peerBySocket.get(ws);
+    const meta = this.metaOf(ws);
     if (!meta) return;
-    const set = this.socketsByPeer.get(meta.peerId);
-    if (set) {
-      set.delete(ws);
-      if (set.size === 0) {
-        this.socketsByPeer.delete(meta.peerId);
-        await this.removePeerAndBroadcast(meta.peerId);
-      }
+    const others = this.socketsOf(meta.peerId).filter((s) => s !== ws);
+    if (others.length === 0) {
+      await this.loadState();
+      await this.removePeerAndBroadcast(meta.peerId);
     }
   }
 

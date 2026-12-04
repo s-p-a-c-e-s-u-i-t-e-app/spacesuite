@@ -86,7 +86,7 @@ interface MemStore {
   events: RoomEventRecord[];
 }
 
-const STALE_PEER_MS = 45_000;
+const STALE_PEER_MS = 60_000;
 const EVENT_TTL_MS = 120_000;
 
 const DDL_STATEMENTS = [
@@ -392,8 +392,8 @@ function rowToPeerInfo(row: Record<string, unknown>): PeerInfo {
     name: String(row.name),
     initial: String(row.initial),
     role: row.role === 'host' ? 'host' : 'guest',
-    micOn: false,
-    micLocked: true,
+    micOn: Number(row.mic_on) === 1,
+    micLocked: false,
     camOn: Number(row.cam_on) === 1,
     isEmitter: Number(row.is_emitter) === 1,
     handRaised: Number(row.hand_raised) === 1,
@@ -668,9 +668,7 @@ export async function createOrUpdatePendingUser(
   const keyMatches = Boolean(configuredKey && providedKey && providedKey === configuredKey);
 
   let assignedRole: StoredUserRole = 'user';
-  if (!adminExists && params.wantAdmin !== false) {
-    assignedRole = 'admin';
-  } else if (params.wantAdmin) {
+  if (params.wantAdmin) {
     if (keyMatches) {
       assignedRole = 'admin';
     } else if (adminExists) {
@@ -1355,7 +1353,7 @@ export async function upsertRoomParticipant(
           initial = excluded.initial,
           role = excluded.role,
           status = excluded.status,
-          mic_on = 0,
+          mic_on = excluded.mic_on,
           cam_on = excluded.cam_on,
           is_emitter = excluded.is_emitter,
           hand_raised = excluded.hand_raised,
@@ -1373,7 +1371,7 @@ export async function upsertRoomParticipant(
         info.initial,
         info.role,
         status,
-        0,
+        info.micOn ? 1 : 0,
         info.camOn ? 1 : 0,
         info.isEmitter ? 1 : 0,
         info.handRaised ? 1 : 0,
@@ -1391,7 +1389,7 @@ export async function upsertRoomParticipant(
   const room = getMem().rooms.get(roomCode);
   if (room) {
     room.participants.set(info.peerId, {
-      info: { ...info, micOn: false, micLocked: true, speaking: false },
+      info: { ...info, speaking: false },
       status,
       lastSeenAt: now,
     });
@@ -1404,8 +1402,8 @@ export async function touchParticipant(env: PagesEnv, roomCode: string, peerId: 
   const db = await getReadyDb(env);
   if (db) {
     await db
-      .prepare('UPDATE room_participants SET last_seen_at = ? WHERE room_code = ? AND peer_id = ?')
-      .bind(now, roomCode, peerId)
+      .prepare('UPDATE room_participants SET last_seen_at = ? WHERE room_code = ? AND peer_id = ? AND last_seen_at < ?')
+      .bind(now, roomCode, peerId, now - 10_000)
       .run();
     return;
   }
@@ -1436,7 +1434,7 @@ export async function patchParticipantState(
     await db
       .prepare(
         `UPDATE room_participants
-         SET name = ?, initial = ?, role = ?, mic_on = 0, cam_on = ?, is_emitter = ?, hand_raised = ?,
+         SET name = ?, initial = ?, role = ?, mic_on = ?, cam_on = ?, is_emitter = ?, hand_raised = ?,
              screen_sharing = ?, speaking = 0, calls_session_id = ?, cam_track_name = ?, last_seen_at = ?
          WHERE room_code = ? AND peer_id = ?`,
       )
@@ -1444,6 +1442,7 @@ export async function patchParticipantState(
         nextName,
         getInitial(nextName),
         patch.role || current.role,
+        (typeof patch.micOn === 'boolean' ? patch.micOn : current.micOn) ? 1 : 0,
         (typeof patch.camOn === 'boolean' ? patch.camOn : current.camOn) ? 1 : 0,
         (typeof patch.isEmitter === 'boolean' ? patch.isEmitter : current.isEmitter) ? 1 : 0,
         (typeof patch.handRaised === 'boolean' ? patch.handRaised : current.handRaised) ? 1 : 0,
@@ -1463,7 +1462,7 @@ export async function patchParticipantState(
   const room = getMem().rooms.get(roomCode);
   const entry = room?.participants.get(peerId);
   if (!entry) return;
-  Object.assign(entry.info, patch, { micOn: false, micLocked: true, speaking: false });
+  Object.assign(entry.info, patch, { speaking: false });
   if (patch.name) {
     entry.info.name = patch.name.trim().slice(0, 32);
     entry.info.initial = getInitial(entry.info.name);

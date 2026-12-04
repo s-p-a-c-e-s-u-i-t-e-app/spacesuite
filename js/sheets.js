@@ -1209,7 +1209,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Escenario y Sala</h2>
-        <p id="sp">1 emisor + hasta 19 cámaras paginadas.</p>
+        <p id="sp">Hasta 8 personas con cámara.</p>
         <div id="sf">
           <div class="row">
             <span><b>Ajuste de video</b><small>${fitContain ? 'Recortar para llenar' : 'Imagen completa sin recortes'}</small></span>

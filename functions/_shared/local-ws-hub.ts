@@ -219,7 +219,7 @@ export class LocalRoomWsHub {
         this.sendWs(ws, {
           type: 'room:rejected',
           reason: 'full',
-          message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes (1 emisor + 19 espectadores).`,
+          message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes.`,
         });
         return;
       }
@@ -245,7 +245,6 @@ export class LocalRoomWsHub {
       if (
         !shouldBeHost &&
         room.meta.pass &&
-        cleanPass &&
         cleanPass !== room.meta.pass &&
         !room.admittedClientIds.includes(clientId)
       ) {
@@ -344,6 +343,14 @@ export class LocalRoomWsHub {
 
     const sender = room.peers.find((p) => p.peerId === peerId);
     if (!sender) return;
+
+    if (signalType === 'webrtc:signal') {
+      const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
+      if (target && target !== peerId && body.data && typeof body.data === 'object') {
+        this.broadcastRoom(room, { type: 'webrtc:signal', fromPeerId: peerId, data: body.data }, new Set([target]));
+      }
+      return;
+    }
 
     if (signalType === 'peer:state') {
       const rawPatch = (body.patch && typeof body.patch === 'object' ? body.patch : {}) as Partial<PeerInfo>;

@@ -365,9 +365,9 @@ export function renderBrandIsotipoHtml({ size = 'lg', live = true, idPrefix = 's
         <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#${safeId}-ssBody)" stroke="#3B66C4" stroke-opacity="0.45" stroke-width="2" />
         <rect x="10" y="10" width="100" height="100" rx="22" stroke="#030814" stroke-width="2" />
         <circle cx="60" cy="60" r="36" fill="url(#${safeId}-ssLens)" stroke="#1E3A7A" stroke-width="2.5" />
-        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(-24 60 60)" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.6" filter="url(#${safeId}-mintGlow)" />
-        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(32 60 60)" stroke="#10B981" stroke-opacity="0.4" stroke-width="1.4" />
-        <circle cx="93" cy="25" r="3.6" fill="#34D399" filter="url(#${safeId}-mintGlow)" />
+        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(-24 60 60)" stroke="#60A5FA" stroke-opacity="0.55" stroke-width="1.6" filter="url(#${safeId}-mintGlow)" />
+        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(32 60 60)" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="1.4" />
+        <circle cx="93" cy="25" r="3.6" fill="#60A5FA" filter="url(#${safeId}-mintGlow)" />
         <text x="60" y="72" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="36">S</text>
       </svg>
     </div>

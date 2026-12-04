@@ -231,7 +231,7 @@ export class RoomController {
             <div id="ss-stage-idle" class="ss-stage-idle">
               <div class="ss-stage-idle-badge"><i class="ss-led"></i><span>Escenario en espera</span></div>
               <b id="ss-stage-idle-title">Sin transmisión activa</b>
-              <small id="ss-stage-idle-sub">1 emisor exclusivo · hasta 19 espectadores con cámara</small>
+              <small id="ss-stage-idle-sub">Una persona comparte pantalla a la vez</small>
               <button type="button" class="ss-stage-cta" id="ss-stage-open-bc">
                 ${iconBroadcastPro(false)}
                 <span>Abrir Centro de Transmisión</span>
@@ -584,7 +584,7 @@ export class RoomController {
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText =
       'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;margin:0;padding:6px 8px;' +
-      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#34D399;background:rgba(2,3,10,.88);' +
+      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#60A5FA;background:rgba(2,3,10,.88);' +
       'border:1px solid rgba(16,185,129,.35);border-radius:8px;white-space:pre-wrap;pointer-events:none;';
     document.body.appendChild(el);
     this._debugEl = el;
@@ -657,7 +657,7 @@ export class RoomController {
         }
         this._triggerHeartbeatVignette();
         addLatidos(1);
-        this.showToast(`❤️ Latido 1:1 de ${st.lastReaction.name} (+1 Latido ganado)`);
+        this.showToast(`Latido 1:1 de ${st.lastReaction.name} (+1 Latido ganado)`);
       } else {
         this._spawnReactionFloat(st.lastReaction);
         if (!this.silentMode) playSound('msg');
@@ -854,7 +854,7 @@ export class RoomController {
               </div>
               <p class="perm-err" id="pre-err" hidden></p>
               <h2>Antes de entrar</h2>
-              <p class="pre-sub">Sala ${esc(this.initialRoomCode)} · Hasta 20 en vivo</p>
+              <p class="pre-sub">Sala ${esc(this.initialRoomCode)} · Hasta ${this.engine.state.roomCapacity} personas</p>
               <input id="pre-name" type="text" maxlength="24" placeholder="Tu nombre en la sala" value="${esc(this.nameInput)}" />
               ${
                 !this.initialPass && !this.wantHost
@@ -1202,9 +1202,9 @@ export class RoomController {
       entry.btn.style.background = getPeerTint(peer.peerId);
       entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
       entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
-      const micStatus = peer.micOn ? '' : '🔇 ';
-      const handStatus = peer.handRaised ? ' ✋' : '';
-      entry.name.textContent = isSelf ? `${micStatus}${peer.name || 'Tú'} (Tú)${handStatus}` : `${micStatus}${peer.name || 'Invitado'}${handStatus}`;
+      const micStatus = peer.micOn ? '' : ' · sin mic';
+      const handStatus = peer.handRaised ? ' · mano arriba' : '';
+      entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
 
       if (!hasLive) {
         this._detachVideoEl(entry.vid);
@@ -1384,7 +1384,7 @@ export class RoomController {
       <div class="ss-hud-top">
         <div class="ss-hud-counter">
           <span class="ss-hud-dot"></span>
-          <span id="ss-hud-count">${st.peers.length}/20</span>
+          <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
           <span class="ss-hud-sep">·</span>
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </div>
@@ -2074,7 +2074,7 @@ export class RoomController {
         }
         this.engine.sendReaction('heartbeat');
         this._triggerHeartbeatVignette();
-        this.showToast('❤️ Latido 1:1 enviado con pulso háptico');
+        this.showToast('Latido 1:1 enviado con pulso háptico');
       } else if (d === 'studio') {
         this.studioOpen = !this.studioOpen;
         if (this.studioOpen) {

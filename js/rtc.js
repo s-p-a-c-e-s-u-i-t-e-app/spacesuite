@@ -1,9 +1,9 @@
-export const ROOM_CAPACITY = 20;
+export const ROOM_CAPACITY = 8;
 
 export const VIEWER_CAM_CONSTRAINTS = {
-  width: { ideal: 160, max: 160 },
-  height: { ideal: 120, max: 120 },
-  frameRate: { ideal: 12, max: 12 },
+  width: { ideal: 640 },
+  height: { ideal: 480 },
+  frameRate: { ideal: 24, max: 30 },
 };
 
 export const SCREEN_CONSTRAINTS = {
@@ -12,7 +12,16 @@ export const SCREEN_CONSTRAINTS = {
   frameRate: { ideal: 30, max: 30 },
 };
 
-const CF_ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
+const DEFAULT_ICE_SERVERS = [
+  { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
+];
+
+// Orden fijo de canales en cada conexión: nunca hay que renegociar al encender o apagar algo.
+const SLOT_MIC = 0;
+const SLOT_CAM = 1;
+const SLOT_SCREEN = 2;
+const SLOT_SCREEN_AUDIO = 3;
+const SLOT_KINDS = ['audio', 'video', 'video', 'audio'];
 
 function getPersistentClientId() {
   const key = 'spacesuite_client_id';
@@ -33,9 +42,9 @@ export class RoomEngine {
 
     this.state = {
       status: 'idle',
-      sfuMode: 'cloudflare-calls',
-      callsConfigured: false,
-      videoQuality: '120p-12fps',
+      sfuMode: 'p2p',
+      turnReady: false,
+      videoQuality: 'adaptable',
       roomCapacity: ROOM_CAPACITY,
       rejectionMessage: '',
       self: null,
@@ -81,17 +90,12 @@ export class RoomEngine {
     this.lastEventId = 0;
     this._pendingEmitterClaim = null;
 
-    // Cloudflare Calls SFU state (1 PeerConnection)
-    this.callsSessionId = null;
-    this.sfuPc = null;
-    this._sfuQueue = Promise.resolve();
-    this._publishedCam = null; // { trackName, mid, trackId, transceiver }
-    this._publishedBroadcast = []; // [{ kind, trackName, mid, trackId, transceiver }]
-    this._subscribedRemote = new Map(); // subKey -> { kind, ownerKey, remoteSessionId, trackName, mid }
-    this._remoteMidOwner = new Map(); // mid -> ownerKey ('__broadcast__' or peerId)
-    this._remoteBroadcastMediaStream = null;
-    this._visibleViewerPeerIds = new Set();
-    this.p2pConnections = new Map();
+    // Conexiones directas (una por participante)
+    this.p2pConnections = new Map(); // peerId -> link
+    this.iceServers = DEFAULT_ICE_SERVERS;
+    this._audioEls = new Map();
+    this._unlockAudio = null;
+    this._lastPollSignature = '';
 
     this._destroyed = false;
     this._typingPruneInterval = window.setInterval(() => this._pruneTyping(), 600);
@@ -126,12 +130,13 @@ export class RoomEngine {
   }
 
   getDiagnostics() {
-    const subs = Array.from(this._subscribedRemote.keys()).join(', ') || 'ninguna';
+    const links = Array.from(this.p2pConnections.entries())
+      .map(([id, l]) => `${id.slice(0, 6)}:${l.pc.connectionState}`)
+      .join(', ');
     return [
       `sala=${this.roomCode || '-'} | estado=${this.state.status} | ws=${this.state.wsConnected}`,
-      `sfu=${this.callsSessionId ? this.callsSessionId.slice(0, 8) : 'off'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
-      `emisor=${this.state.meta?.emitterPeerId ? this.state.meta.emitterPeerId.slice(0, 8) : 'libre'} | camLocal=${Boolean(this._publishedCam)}`,
-      `subs(${this._subscribedRemote.size}): ${subs}`,
+      `turn=${this.state.turnReady ? 'sí' : 'no'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
+      `enlaces: ${links || 'ninguno'}`,
     ].join('\n');
   }
 
@@ -182,681 +187,349 @@ export class RoomEngine {
     this._emit({ typingPeers: next });
   }
 
-  // Serialized SFU queue so local/remote negotiations never race
-  _enqueueSfu(fn) {
-    const run = this._sfuQueue.then(() => fn()).catch((err) => {
-      console.warn('CF Calls SFU step error:', err);
-    });
-    this._sfuQueue = run;
-    return run;
-  }
+  // ───────── Conexiones directas entre participantes ─────────
 
-  _ensureSfuPc() {
-    if (this.sfuPc) return this.sfuPc;
-    const pc = new RTCPeerConnection({
-      iceServers: CF_ICE_SERVERS,
-      bundlePolicy: 'max-bundle',
-    });
-
-    pc.oniceconnectionstatechange = () => {
-      const st = pc.iceConnectionState;
-      const weak = st === 'disconnected' || st === 'failed';
-      if (weak !== this.state.weakConnection) {
-        this._emit({ weakConnection: weak });
+  async _loadIceServers() {
+    try {
+      const res = await fetch('/api/turn');
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.iceServers) && json.iceServers.length > 0) {
+        this.iceServers = json.iceServers;
+        this._emit({ turnReady: Boolean(json.turn) });
       }
-      if (st === 'failed') {
-        try {
-          pc.restartIce();
-        } catch {
-          // ignore
-        }
-      }
-    };
-
-    pc.ontrack = (ev) => {
-      const track = ev.track;
-      const mid = ev.transceiver?.mid;
-      if (!track || !mid) return;
-      const ownerKey = this._remoteMidOwner.get(String(mid));
-      if (!ownerKey) return;
-
-      const emitStream = () => {
-        if (this._destroyed) return;
-        if (ownerKey === '__broadcast__') {
-          if (!this._remoteBroadcastMediaStream) {
-            this._remoteBroadcastMediaStream = new MediaStream();
-          }
-          const bs = this._remoteBroadcastMediaStream;
-          if (!bs.getTracks().some((t) => t.id === track.id)) {
-            bs.getTracks()
-              .filter((t) => t.kind === track.kind)
-              .forEach((old) => bs.removeTrack(old));
-            bs.addTrack(track);
-          }
-          this._emit({ remoteBroadcastStream: new MediaStream(bs.getTracks()) });
-        } else {
-          const prev = this.state.remoteStreams[ownerKey] || new MediaStream();
-          if (!prev.getTracks().some((t) => t.id === track.id)) {
-            prev
-              .getTracks()
-              .filter((t) => t.kind === track.kind)
-              .forEach((old) => prev.removeTrack(old));
-            prev.addTrack(track);
-          }
-          this._emit({
-            remoteStreams: {
-              ...this.state.remoteStreams,
-              [ownerKey]: new MediaStream(prev.getTracks()),
-            },
-          });
-        }
-      };
-
-      track.onunmute = emitStream;
-      track.onended = () => {
-        if (ownerKey === '__broadcast__' && this._remoteBroadcastMediaStream) {
-          this._remoteBroadcastMediaStream.removeTrack(track);
-          const rem = this._remoteBroadcastMediaStream.getTracks();
-          this._emit({ remoteBroadcastStream: rem.length > 0 ? new MediaStream(rem) : null });
-        } else if (this.state.remoteStreams[ownerKey]) {
-          const cur = this.state.remoteStreams[ownerKey];
-          cur.removeTrack(track);
-          const next = { ...this.state.remoteStreams };
-          if (cur.getTracks().length > 0) next[ownerKey] = new MediaStream(cur.getTracks());
-          else delete next[ownerKey];
-          this._emit({ remoteStreams: next });
-        }
-      };
-
-      emitStream();
-    };
-
-    this.sfuPc = pc;
-    return pc;
+    } catch {
+      // se usa STUN público
+    }
   }
 
-  async _waitIceGatheringComplete(pc, timeoutMs = 1800) {
-    if (pc.iceGatheringState === 'complete') return;
-    await new Promise((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        pc.removeEventListener('icegatheringstatechange', onState);
-        window.clearTimeout(timer);
-        resolve();
-      };
-      const onState = () => {
-        if (pc.iceGatheringState === 'complete') done();
-      };
-      const timer = window.setTimeout(done, timeoutMs);
-      pc.addEventListener('icegatheringstatechange', onState);
-    });
+  _localTrackForSlot(slot) {
+    const local = this.state.localStream;
+    const shared = this.state.broadcastStream;
+    const live = (list) => list?.find((t) => t.readyState === 'live') || null;
+    if (slot === SLOT_MIC) {
+      const t = live(local?.getAudioTracks());
+      return t && t.enabled ? t : null;
+    }
+    if (slot === SLOT_CAM) {
+      if (this.state.meta?.emitterPeerId === this.peerId) return null;
+      const t = live(local?.getVideoTracks());
+      return t && t.enabled ? t : null;
+    }
+    if (slot === SLOT_SCREEN) return live(shared?.getVideoTracks());
+    return live(shared?.getAudioTracks());
   }
 
-  async _applyTransceiverBitrate(sender, maxBitrate, maxFramerate, preference = 'maintain-framerate') {
-    if (!sender || sender.track?.kind !== 'video' || typeof sender.getParameters !== 'function') return;
+  async _tuneSender(sender, slot) {
+    if (!sender?.track || typeof sender.getParameters !== 'function') return;
+    if (slot !== SLOT_CAM && slot !== SLOT_SCREEN) return;
     try {
       const params = sender.getParameters();
-      if (!params) return;
-      if (!Array.isArray(params.encodings) || params.encodings.length === 0) {
-        params.encodings = [{}];
-      }
-      params.encodings[0].maxBitrate = maxBitrate;
-      params.encodings[0].maxFramerate = maxFramerate;
-      if ('degradationPreference' in params) {
-        params.degradationPreference = preference;
+      if (!params.encodings?.length) return;
+      const others = Math.max(1, this.p2pConnections.size);
+      const enc = params.encodings[0];
+      if (slot === SLOT_SCREEN) {
+        enc.maxBitrate = others <= 2 ? 1_500_000 : others <= 4 ? 800_000 : 450_000;
+        enc.scaleResolutionDownBy = 1;
+      } else {
+        enc.maxBitrate = others <= 1 ? 900_000 : others <= 3 ? 400_000 : 200_000;
+        enc.scaleResolutionDownBy = others <= 1 ? 1 : others <= 3 ? 1.5 : 2;
       }
       await sender.setParameters(params);
     } catch {
-      // ignore unsupported encoder parameter fields
+      // el navegador no permite ajustar el codificador
     }
   }
 
-  async _closePublishedSfuTracks(entries) {
-    if (!this.callsSessionId || !this.sfuPc || !Array.isArray(entries) || entries.length === 0) return;
-    const toClose = [];
-    for (const item of entries) {
-      const resolvedMid = item?.mid ?? item?.transceiver?.mid;
-      if (resolvedMid) toClose.push({ mid: String(resolvedMid) });
-      if (item?.transceiver) {
-        try {
-          await item.transceiver.sender?.replaceTrack(null);
-          item.transceiver.direction = 'inactive';
-        } catch {
-          // ignore
-        }
-      }
-    }
-    if (toClose.length === 0) return;
-    try {
-      await fetch('/api/calls/tracks', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: this.callsSessionId,
-          tracks: toClose,
-          force: true,
-        }),
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  async publishLocalCamTrack() {
-    if (!this.callsSessionId || this._destroyed || this.state.status !== 'connected') return;
-    if (this.state.meta?.emitterPeerId === this.peerId) return;
-    const camTrack = this.state.localStream?.getVideoTracks().find((t) => t.readyState === 'live' && t.enabled);
-    if (!camTrack) return;
-
-    return this._enqueueSfu(async () => {
-      if (!this.callsSessionId || this._destroyed) return;
-      if (this.state.meta?.emitterPeerId === this.peerId) return;
-
-      const pc = this._ensureSfuPc();
-      if (this._publishedCam?.transceiver) {
-        const sender = this._publishedCam.transceiver.sender;
-        if (this._publishedCam.trackId === camTrack.id) {
-          await this._applyTransceiverBitrate(sender, 90_000, 12, 'maintain-framerate');
-          return;
-        }
-        await sender.replaceTrack(camTrack);
-        this._publishedCam.trackId = camTrack.id;
-        await this._applyTransceiverBitrate(sender, 90_000, 12, 'maintain-framerate');
-        return;
-      }
-
-      const trackName = `cam-${this.peerId.slice(0, 8)}-${Date.now()}`;
-      const transceiver = pc.addTransceiver(camTrack, {
-        direction: 'sendonly',
-        streams: [this.state.localStream],
-        sendEncodings: [{ maxBitrate: 90_000, maxFramerate: 12 }],
-      });
-      await this._applyTransceiverBitrate(transceiver.sender, 90_000, 12, 'maintain-framerate');
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await this._waitIceGatheringComplete(pc, 1500);
-
-      const res = await fetch('/api/calls/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: this.callsSessionId,
-          sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
-          tracks: [{ location: 'local', mid: String(transceiver.mid), trackName }],
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.sessionDescription) {
-        transceiver.direction = 'inactive';
-        return;
-      }
-      await pc.setRemoteDescription(json.sessionDescription);
-      this._publishedCam = {
-        trackName,
-        mid: String(transceiver.mid),
-        trackId: camTrack.id,
-        transceiver,
-      };
-      this._sendSignal({
-        type: 'peer:state',
-        patch: {
-          callsSessionId: this.callsSessionId,
-          camTrackName: trackName,
-        },
-      });
-    });
-  }
-
-  async unpublishLocalCamTrack() {
-    const prev = this._publishedCam;
-    this._publishedCam = null;
-    if (prev) {
-      await this._enqueueSfu(() => this._closePublishedSfuTracks([prev]));
-    }
-    this._sendSignal({
-      type: 'peer:state',
-      patch: { camTrackName: null },
-    });
-  }
-
-  async _publishBroadcastTracks(stream) {
-    if (!this.callsSessionId || !stream || this._destroyed) {
-      return { videoTrackName: null, audioTrackName: null };
-    }
-    return this._enqueueSfu(async () => {
-      if (this._publishedBroadcast.length > 0) {
-        await this._closePublishedSfuTracks(this._publishedBroadcast);
-        this._publishedBroadcast = [];
-      }
-      const pc = this._ensureSfuPc();
-      const pendingEntries = [];
-
-      const vTrack = stream.getVideoTracks().find((t) => t.readyState === 'live');
-      if (vTrack) {
-        if ('contentHint' in vTrack) vTrack.contentHint = 'motion';
-        const vName = `tx-vid-${this.peerId.slice(0, 8)}-${Date.now()}`;
-        const vTr = pc.addTransceiver(vTrack, {
-          direction: 'sendonly',
-          streams: [stream],
-          sendEncodings: [{ maxBitrate: 800_000, maxFramerate: 30 }],
-        });
-        await this._applyTransceiverBitrate(vTr.sender, 800_000, 30, 'maintain-resolution');
-        pendingEntries.push({ kind: 'video', trackName: vName, transceiver: vTr, trackId: vTrack.id });
-      }
-
-      const aTrack = stream.getAudioTracks().find((t) => t.readyState === 'live');
-      if (aTrack) {
-        const aName = `tx-aud-${this.peerId.slice(0, 8)}-${Date.now()}`;
-        const aTr = pc.addTransceiver(aTrack, {
-          direction: 'sendonly',
-          streams: [stream],
-        });
-        pendingEntries.push({ kind: 'audio', trackName: aName, transceiver: aTr, trackId: aTrack.id });
-      }
-
-      if (pendingEntries.length === 0) return { videoTrackName: null, audioTrackName: null };
-
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await this._waitIceGatheringComplete(pc, 1500);
-
-      const tracksMeta = pendingEntries
-        .filter((e) => e.transceiver?.mid)
-        .map((e) => ({
-          location: 'local',
-          mid: String(e.transceiver.mid),
-          trackName: e.trackName,
-        }));
-
-      if (tracksMeta.length === 0) return { videoTrackName: null, audioTrackName: null };
-
-      const res = await fetch('/api/calls/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: this.callsSessionId,
-          sessionDescription: { type: 'offer', sdp: pc.localDescription.sdp },
-          tracks: tracksMeta,
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.sessionDescription) {
-        for (const e of pendingEntries) {
-          try {
-            await e.transceiver.sender?.replaceTrack(null);
-            e.transceiver.direction = 'inactive';
-          } catch {
-            // ignore
-          }
-        }
-        return { videoTrackName: null, audioTrackName: null };
-      }
-      await pc.setRemoteDescription(json.sessionDescription);
-      this._publishedBroadcast = pendingEntries.map((e) => ({
-        ...e,
-        mid: String(e.transceiver.mid),
-      }));
-      return {
-        videoTrackName: pendingEntries.find((e) => e.kind === 'video')?.trackName || null,
-        audioTrackName: pendingEntries.find((e) => e.kind === 'audio')?.trackName || null,
-      };
-    }).then((res) => res || { videoTrackName: null, audioTrackName: null });
-  }
-
-  /**
-   * Mantiene sincronizadas las cámaras de los espectadores visibles sin cerrar
-   * cámaras activas de la sala al entrar o encenderse otro participante.
-   */
-  setVisibleViewerPeerIds(peerIds) {
-    const next = new Set(Array.isArray(peerIds) ? peerIds : []);
-    let changed = next.size !== this._visibleViewerPeerIds.size;
-    if (!changed) {
-      for (const id of next) {
-        if (!this._visibleViewerPeerIds.has(id)) {
-          changed = true;
-          break;
-        }
-      }
-    }
-    if (!changed) return;
-    this._visibleViewerPeerIds = next;
-    if (this.callsSessionId && this.state.status === 'connected') {
-      this._syncRemoteSubscriptions();
-    }
-  }
-
-  _syncRemoteSubscriptions() {
-    if (!this.callsSessionId || this._destroyed || this.state.status !== 'connected') return;
-
-    return this._enqueueSfu(async () => {
-      if (!this.callsSessionId || this._destroyed || this.state.status !== 'connected') return;
-
-      const desired = new Map(); // subKey -> { kind, ownerKey, remoteSessionId, trackName }
-      const b = this.state.meta?.broadcast;
-      if (b?.status === 'live' && b.emitterPeerId && b.emitterPeerId !== this.peerId && b.callsSessionId) {
-        if (b.videoTrackName) {
-          desired.set(`b-vid:${b.videoTrackName}`, {
-            kind: 'video',
-            ownerKey: '__broadcast__',
-            remoteSessionId: b.callsSessionId,
-            trackName: b.videoTrackName,
-          });
-        }
-        if (b.audioTrackName) {
-          desired.set(`b-aud:${b.audioTrackName}`, {
-            kind: 'audio',
-            ownerKey: '__broadcast__',
-            remoteSessionId: b.callsSessionId,
-            trackName: b.audioTrackName,
-          });
-        }
-      }
-
-      // Incluir todas las cámaras activas de la sala (hasta 19 espectadores)
-      // para evitar cierres accidentales cuando room-ui re-renderiza el carrusel
-      for (const peer of this.state.peers) {
-        if (peer.peerId === this.peerId) continue;
-        if (peer.peerId === b?.emitterPeerId) continue;
-        if (!peer.camOn || !peer.callsSessionId || !peer.camTrackName) continue;
-        desired.set(`cam:${peer.peerId}:${peer.camTrackName}`, {
-          kind: 'video',
-          ownerKey: peer.peerId,
-          remoteSessionId: peer.callsSessionId,
-          trackName: peer.camTrackName,
-        });
-      }
-
-      // Cerrar únicamente tracks que realmente dejaron de existir o se apagaron
-      const toClose = [];
-      for (const [subKey, sub] of this._subscribedRemote.entries()) {
-        if (!desired.has(subKey)) {
-          toClose.push({ subKey, sub });
-        }
-      }
-      if (toClose.length > 0) {
-        const pcNow = this.sfuPc;
-        try {
-          await fetch('/api/calls/tracks', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              sessionId: this.callsSessionId,
-              tracks: toClose.map((x) => ({ mid: String(x.sub.mid) })),
-              force: true,
-            }),
-          });
-        } catch {
-          // ignore
-        }
-        for (const item of toClose) {
-          if (pcNow) {
-            const tr = pcNow.getTransceivers().find((t) => String(t.mid) === String(item.sub.mid));
-            if (tr) {
-              try {
-                tr.direction = 'inactive';
-              } catch {
-                // ignore
-              }
-            }
-          }
-          this._subscribedRemote.delete(item.subKey);
-          this._remoteMidOwner.delete(String(item.sub.mid));
-          if (item.sub.ownerKey === '__broadcast__') {
-            this._remoteBroadcastMediaStream = null;
-            this._emit({ remoteBroadcastStream: null });
-          } else if (this.state.remoteStreams[item.sub.ownerKey]) {
-            const nextStreams = { ...this.state.remoteStreams };
-            delete nextStreams[item.sub.ownerKey];
-            this._emit({ remoteStreams: nextStreams });
-          }
-        }
-      }
-
-      // Abrir suscripciones nuevas sin afectar las existentes
-      const toOpen = [];
-      for (const [subKey, req] of desired.entries()) {
-        if (!this._subscribedRemote.has(subKey)) {
-          toOpen.push({ subKey, ...req });
-        }
-      }
-      if (toOpen.length === 0) return;
-
-      const pc = this._ensureSfuPc();
-      const res = await fetch('/api/calls/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: this.callsSessionId,
-          tracks: toOpen.map((x) => ({
-            location: 'remote',
-            sessionId: x.remoteSessionId,
-            trackName: x.trackName,
-          })),
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !Array.isArray(json.tracks)) return;
-
-      json.tracks.forEach((respTrack, idx) => {
-        const meta = toOpen[idx];
-        if (!meta || !respTrack?.mid) return;
-        const midStr = String(respTrack.mid);
-        this._remoteMidOwner.set(midStr, meta.ownerKey);
-        this._subscribedRemote.set(meta.subKey, {
-          ...meta,
-          mid: midStr,
-        });
-      });
-
-      if (json.requiresImmediateRenegotiation && json.sessionDescription) {
-        await pc.setRemoteDescription(json.sessionDescription);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await fetch('/api/calls/renegotiate', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sessionId: this.callsSessionId,
-            sessionDescription: { type: 'answer', sdp: pc.localDescription.sdp },
-          }),
-        });
-      }
-    });
-  }
-
-  _closeSfuConnection() {
-    this._closeAllP2P();
-    if (this.sfuPc) {
-      this.sfuPc.ontrack = null;
-      this.sfuPc.oniceconnectionstatechange = null;
+  async _syncLinkSenders(link) {
+    if (!link || link.pc.signalingState === 'closed') return;
+    const transceivers = link.pc.getTransceivers();
+    for (let slot = 0; slot < transceivers.length && slot < SLOT_KINDS.length; slot += 1) {
+      const sender = transceivers[slot].sender;
+      const want = this._localTrackForSlot(slot);
       try {
-        this.sfuPc.close();
+        if (sender.track !== want) await sender.replaceTrack(want);
+        await this._tuneSender(sender, slot);
       } catch {
-        // ignore
+        // la conexión se está cerrando
       }
-      this.sfuPc = null;
     }
-    this._publishedCam = null;
-    this._publishedBroadcast = [];
-    this._subscribedRemote.clear();
-    this._remoteMidOwner.clear();
-    this._remoteBroadcastMediaStream = null;
-    this.callsSessionId = null;
-    this._emit({ remoteStreams: {}, remoteBroadcastStream: null, weakConnection: false });
+  }
+
+  _syncLocalTracks() {
+    for (const link of this.p2pConnections.values()) this._syncLinkSenders(link);
+  }
+
+  _sendRtc(targetPeerId, data) {
+    return this._sendSignal({ type: 'webrtc:signal', targetPeerId, data });
+  }
+
+  _queueCandidate(link, candidate) {
+    link.outCandidates.push(candidate);
+    if (link.candidateTimer) return;
+    link.candidateTimer = window.setTimeout(() => {
+      link.candidateTimer = null;
+      const candidates = link.outCandidates.splice(0);
+      if (candidates.length) this._sendRtc(link.peerId, { sid: link.sid, candidates });
+    }, 350);
+  }
+
+  _createLink(remotePeerId, sid, initiator) {
+    this._closeLink(remotePeerId);
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, bundlePolicy: 'max-bundle' });
+    const link = {
+      peerId: remotePeerId,
+      sid,
+      initiator,
+      pc,
+      tracks: [null, null, null, null],
+      outCandidates: [],
+      inCandidates: [],
+      candidateTimer: null,
+      retryTimer: null,
+      chain: Promise.resolve(),
+      createdAt: Date.now(),
+    };
+    this.p2pConnections.set(remotePeerId, link);
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate) this._queueCandidate(link, e.candidate.toJSON());
+    };
+    pc.ontrack = (e) => {
+      const slot = pc.getTransceivers().indexOf(e.transceiver);
+      if (slot < 0) return;
+      link.tracks[slot] = e.track;
+      e.track.onunmute = () => this._publishRemoteMedia();
+      this._publishRemoteMedia();
+    };
+    pc.onconnectionstatechange = () => {
+      if (this.p2pConnections.get(remotePeerId) !== link) return;
+      const state = pc.connectionState;
+      window.clearTimeout(link.retryTimer);
+      if (state === 'failed') this._recoverLink(link);
+      else if (state === 'disconnected') {
+        link.retryTimer = window.setTimeout(() => this._recoverLink(link), 4000);
+      } else if (state === 'connected') {
+        this._syncLinkSenders(link);
+      }
+      this._updateWeakFlag();
+    };
+
+    if (initiator) {
+      for (const kind of SLOT_KINDS) pc.addTransceiver(kind, { direction: 'sendrecv' });
+      this._syncLinkSenders(link).then(() => this._makeOffer(link));
+      link.retryTimer = window.setTimeout(() => this._recoverLink(link), 15000);
+    }
+    return link;
+  }
+
+  async _makeOffer(link, iceRestart = false) {
+    if (this.p2pConnections.get(link.peerId) !== link) return;
+    try {
+      const offer = await link.pc.createOffer({ iceRestart });
+      await link.pc.setLocalDescription(offer);
+      this._sendRtc(link.peerId, { sid: link.sid, sdp: { type: 'offer', sdp: link.pc.localDescription.sdp } });
+    } catch (err) {
+      console.warn('No se pudo crear la oferta', err);
+    }
+  }
+
+  _recoverLink(link) {
+    if (this._destroyed || this.p2pConnections.get(link.peerId) !== link) return;
+    if (link.pc.connectionState === 'connected') return;
+    if (!link.initiator) {
+      this._sendRtc(link.peerId, { sid: link.sid, restart: true });
+      return;
+    }
+    // Conexión nueva desde cero: más fiable que reparar una a medias en redes móviles
+    this._createLink(link.peerId, crypto.randomUUID(), true);
+  }
+
+  _handlePeerSignal(fromPeerId, data) {
+    if (!data || !fromPeerId || !this.roomCode) return;
+    let link = this.p2pConnections.get(fromPeerId);
+
+    if (data.restart) {
+      if (link?.initiator && Date.now() - link.createdAt > 5000) {
+        this._createLink(fromPeerId, crypto.randomUUID(), true);
+      }
+      return;
+    }
+
+    if (data.sdp?.type === 'offer' && (!link || link.sid !== data.sid)) {
+      const early = this._earlyCandidates?.get(data.sid) || [];
+      link = this._createLink(fromPeerId, data.sid, false);
+      link.inCandidates.push(...early);
+      this._earlyCandidates?.delete(data.sid);
+    }
+
+    if (!link || link.sid !== data.sid) {
+      if (Array.isArray(data.candidates)) {
+        // Los candidatos pueden llegar antes que la oferta
+        this._earlyCandidates = this._earlyCandidates || new Map();
+        const list = this._earlyCandidates.get(data.sid) || [];
+        list.push(...data.candidates);
+        this._earlyCandidates.set(data.sid, list);
+        if (this._earlyCandidates.size > 40) this._earlyCandidates.clear();
+      }
+      return;
+    }
+
+    const current = link;
+    current.chain = current.chain.then(async () => {
+      const pc = current.pc;
+      if (pc.signalingState === 'closed') return;
+      if (data.sdp?.type === 'offer') {
+        await pc.setRemoteDescription(data.sdp);
+        pc.getTransceivers().forEach((t) => {
+          t.direction = 'sendrecv';
+        });
+        await this._syncLinkSenders(current);
+        await pc.setLocalDescription(await pc.createAnswer());
+        this._sendRtc(fromPeerId, { sid: current.sid, sdp: { type: 'answer', sdp: pc.localDescription.sdp } });
+        await this._flushCandidates(current);
+      } else if (data.sdp?.type === 'answer') {
+        if (pc.signalingState !== 'have-local-offer') return;
+        await pc.setRemoteDescription(data.sdp);
+        await this._flushCandidates(current);
+        await this._syncLinkSenders(current);
+      } else if (Array.isArray(data.candidates)) {
+        current.inCandidates.push(...data.candidates);
+        await this._flushCandidates(current);
+      }
+    }).catch((err) => console.warn('Señal descartada', err));
+  }
+
+  async _flushCandidates(link) {
+    if (!link.pc.remoteDescription) return;
+    for (const c of link.inCandidates.splice(0)) {
+      await link.pc.addIceCandidate(c).catch(() => {});
+    }
+  }
+
+  _closeLink(remotePeerId) {
+    const link = this.p2pConnections.get(remotePeerId);
+    if (!link) return;
+    this.p2pConnections.delete(remotePeerId);
+    window.clearTimeout(link.retryTimer);
+    window.clearTimeout(link.candidateTimer);
+    link.pc.onicecandidate = null;
+    link.pc.ontrack = null;
+    link.pc.onconnectionstatechange = null;
+    try {
+      link.pc.close();
+    } catch {
+      // ya cerrada
+    }
   }
 
   _closeAllP2P() {
-    for (const [, pc] of this.p2pConnections.entries()) {
-      try {
-        pc.close();
-      } catch {
-        // ignore
-      }
+    for (const id of Array.from(this.p2pConnections.keys())) this._closeLink(id);
+    this._earlyCandidates?.clear();
+    for (const el of this._audioEls.values()) {
+      el.srcObject = null;
+      el.remove();
     }
-    this.p2pConnections.clear();
-  }
-
-  _getOrCreateP2p(remotePeerId) {
-    if (this.p2pConnections.has(remotePeerId)) {
-      return this.p2pConnections.get(remotePeerId);
+    this._audioEls.clear();
+    if (this._unlockAudio) {
+      document.removeEventListener('pointerdown', this._unlockAudio, true);
+      this._unlockAudio = null;
     }
-    const pc = new RTCPeerConnection({ iceServers: CF_ICE_SERVERS });
-    this.p2pConnections.set(remotePeerId, pc);
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate) {
-        this._sendSignal({
-          type: 'webrtc:signal',
-          targetPeerId: remotePeerId,
-          data: { candidate: e.candidate },
-        });
-      }
-    };
-
-    pc.ontrack = (e) => {
-      // Si Cloudflare Calls SFU está activo, no mezclar tracks P2P para evitar que se sobreescriban
-      if (this.callsSessionId && this.state.callsConfigured) return;
-
-      const incomingStream = e.streams[0] || new MediaStream([e.track]);
-      const isEmitterPeer = remotePeerId === this.state.meta?.emitterPeerId;
-      if (isEmitterPeer && (e.track.kind === 'video' || e.track.kind === 'audio')) {
-        this._emit({ remoteBroadcastStream: incomingStream });
-      }
-      const curr = this.state.remoteStreams[remotePeerId];
-      if (curr) {
-        if (!curr.getTracks().some((t) => t.id === e.track.id)) {
-          curr.addTrack(e.track);
-        }
-      } else {
-        const next = { ...this.state.remoteStreams, [remotePeerId]: incomingStream };
-        this._emit({ remoteStreams: next });
-      }
-    };
-
-    if (!this.callsSessionId || !this.state.callsConfigured) {
-      if (this.state.localStream) {
-        this.state.localStream.getTracks().forEach((track) => {
-          try { pc.addTrack(track, this.state.localStream); } catch {}
-        });
-      }
-      if (this.state.broadcastStream) {
-        this.state.broadcastStream.getTracks().forEach((track) => {
-          try { pc.addTrack(track, this.state.broadcastStream); } catch {}
-        });
-      }
-    }
-
-    return pc;
-  }
-
-  async _negotiateP2P(remotePeerId) {
-    if (this.callsSessionId && this.state.callsConfigured) return;
-    const pc = this._getOrCreateP2p(remotePeerId);
-    try {
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      this._sendSignal({
-        type: 'webrtc:signal',
-        targetPeerId: remotePeerId,
-        data: { sdp: pc.localDescription },
-      });
-    } catch {
-      // ignore
-    }
-  }
-
-  async _handlePeerSignal(fromPeerId, data) {
-    if (this.callsSessionId && this.state.callsConfigured) return;
-    if (!data || !fromPeerId) return;
-    const pc = this._getOrCreateP2p(fromPeerId);
-    try {
-      if (data.sdp) {
-        if (data.sdp.type === 'offer') {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          this._sendSignal({
-            type: 'webrtc:signal',
-            targetPeerId: fromPeerId,
-            data: { sdp: pc.localDescription },
-          });
-        } else if (data.sdp.type === 'answer') {
-          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        }
-      } else if (data.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
-      }
-    } catch {
-      // ignore
-    }
+    this._remoteScreen = null;
+    this._emit({ remoteStreams: {}, remoteBroadcastStream: null, weakConnection: false });
   }
 
   _syncP2PWithRoomPeers() {
-    if (this.callsSessionId && this.state.callsConfigured) {
-      if (this.p2pConnections.size > 0) this._closeAllP2P();
-      return;
+    if (this.state.status !== 'connected') return;
+    const ids = new Set(this.state.peers.map((p) => p.peerId));
+    ids.delete(this.peerId);
+    for (const id of Array.from(this.p2pConnections.keys())) {
+      if (!ids.has(id)) this._closeLink(id);
     }
-    const activePeerIds = new Set(this.state.peers.map((p) => p.peerId));
-    for (const [pid, pc] of this.p2pConnections.entries()) {
-      if (!activePeerIds.has(pid)) {
-        try { pc.close(); } catch {}
-        this.p2pConnections.delete(pid);
-        const remCopy = { ...this.state.remoteStreams };
-        delete remCopy[pid];
-        this._emit({ remoteStreams: remCopy });
+    for (const id of ids) {
+      // El identificador menor inicia la llamada: así nunca chocan dos ofertas
+      if (!this.p2pConnections.has(id) && this.peerId < id) {
+        this._createLink(id, crypto.randomUUID(), true);
       }
     }
-    for (const peer of this.state.peers) {
-      if (peer.peerId === this.peerId) continue;
-      if (!this.p2pConnections.has(peer.peerId)) {
-        this._getOrCreateP2p(peer.peerId);
-        if (this.peerId < peer.peerId) {
-          this._negotiateP2P(peer.peerId).catch(() => {});
-        }
+    this._syncLocalTracks();
+    this._publishRemoteMedia();
+  }
+
+  _publishRemoteMedia() {
+    if (this._destroyed) return;
+    const emitterId = this.state.meta?.emitterPeerId || null;
+    const prev = this.state.remoteStreams;
+    const next = {};
+    let screenTrack = null;
+    const wantedAudio = new Map();
+    for (const [id, link] of this.p2pConnections.entries()) {
+      const cam = link.tracks[SLOT_CAM];
+      if (cam && cam.readyState === 'live') {
+        next[id] = prev[id]?.getTracks()[0] === cam ? prev[id] : new MediaStream([cam]);
       }
+      if (id === emitterId && link.tracks[SLOT_SCREEN]?.readyState === 'live') {
+        screenTrack = link.tracks[SLOT_SCREEN];
+      }
+      for (const slot of [SLOT_MIC, SLOT_SCREEN_AUDIO]) {
+        const t = link.tracks[slot];
+        if (t && t.readyState === 'live') wantedAudio.set(`${id}:${slot}`, t);
+      }
+    }
+    this._syncAudioElements(wantedAudio);
+
+    if (!screenTrack) this._remoteScreen = null;
+    else if (this._remoteScreen?.getTracks()[0] !== screenTrack) this._remoteScreen = new MediaStream([screenTrack]);
+
+    const sameStreams =
+      Object.keys(next).length === Object.keys(prev).length &&
+      Object.keys(next).every((id) => prev[id] === next[id]);
+    const screen = this._remoteScreen || null;
+    if (!sameStreams || screen !== this.state.remoteBroadcastStream) {
+      this._emit({ remoteStreams: next, remoteBroadcastStream: screen });
     }
   }
 
-  _broadcastStreamToP2P(stream) {
-    if (this.callsSessionId && this.state.callsConfigured) return;
-    if (!stream) return;
-    for (const [pid, pc] of this.p2pConnections.entries()) {
-      stream.getTracks().forEach((track) => {
-        try {
-          const senders = pc.getSenders();
-          const existing = senders.find((s) => s.track && s.track.kind === track.kind);
-          if (existing) {
-            existing.replaceTrack(track).catch(() => {});
-          } else {
-            pc.addTrack(track, stream);
-          }
-        } catch {}
-      });
-      if (this.peerId < pid) {
-        this._negotiateP2P(pid).catch(() => {});
+  _syncAudioElements(wanted) {
+    for (const [key, el] of this._audioEls.entries()) {
+      if (el.srcObject?.getTracks()[0] !== wanted.get(key)) {
+        el.srcObject = null;
+        el.remove();
+        this._audioEls.delete(key);
       }
+    }
+    for (const [key, track] of wanted.entries()) {
+      if (this._audioEls.has(key)) continue;
+      const el = document.createElement('audio');
+      el.autoplay = true;
+      el.setAttribute('playsinline', '');
+      el.dataset.remoteAudio = key;
+      el.srcObject = new MediaStream([track]);
+      document.body.appendChild(el);
+      this._audioEls.set(key, el);
+      el.play().catch(() => this._armAudioUnlock());
     }
   }
 
-  _removeBroadcastStreamFromP2P() {
-    if (this.callsSessionId && this.state.callsConfigured) return;
-    for (const [pid, pc] of this.p2pConnections.entries()) {
-      const senders = pc.getSenders();
-      senders.forEach((s) => {
-        if (s.track && this.state.localStream && !this.state.localStream.getTracks().includes(s.track)) {
-          try {
-            s.replaceTrack(null).catch(() => {});
-          } catch {}
-        }
-      });
-      if (this.peerId < pid) {
-        this._negotiateP2P(pid).catch(() => {});
-      }
-    }
+  _armAudioUnlock() {
+    if (this._unlockAudio) return;
+    this._emit({ mediaNotice: 'Toca la pantalla para activar el sonido.' });
+    this._unlockAudio = () => {
+      document.removeEventListener('pointerdown', this._unlockAudio, true);
+      this._unlockAudio = null;
+      for (const el of this._audioEls.values()) el.play().catch(() => {});
+    };
+    document.addEventListener('pointerdown', this._unlockAudio, true);
   }
+
+  _updateWeakFlag() {
+    const weak = Array.from(this.p2pConnections.values()).some((l) =>
+      ['failed', 'disconnected'].includes(l.pc.connectionState),
+    );
+    if (weak !== this.state.weakConnection) this._emit({ weakConnection: weak });
+  }
+
+  /** Se conserva por compatibilidad con la vista: en conexión directa llegan todas las cámaras. */
+  setVisibleViewerPeerIds() {}
 
   async _acquireLocalMedia(wantCam, wantMic = false) {
     const isUnlocked = this.isMicUnlocked();
@@ -987,26 +660,29 @@ export class RoomEngine {
     if (nextEmitter === this.peerId && prevEmitter !== this.peerId) {
       this._disableLocalCamForEmitter();
     }
-
-    if (this.callsSessionId && this.state.status === 'connected') {
-      this._syncRemoteSubscriptions();
-    }
     if (this.state.status === 'connected') {
       this._syncP2PWithRoomPeers();
     }
   }
 
+  _dropLocalVideo() {
+    const local = this.state.localStream;
+    if (!local) return;
+    local.getVideoTracks().forEach((t) => t.stop());
+    const audio = local.getAudioTracks();
+    this._emit({ localStream: audio.length ? new MediaStream(audio) : null });
+  }
+
+  _replaceLocalVideo(track) {
+    const local = this.state.localStream;
+    local?.getVideoTracks().forEach((t) => t.stop());
+    const audio = local?.getAudioTracks() || [];
+    this._emit({ localStream: new MediaStream([track, ...audio]) });
+    this._syncLocalTracks();
+  }
+
   _disableLocalCamForEmitter() {
-    if (this.state.localStream) {
-      this.state.localStream.getVideoTracks().forEach((t) => {
-        t.enabled = false;
-        t.stop();
-      });
-      this._emit({ localStream: null });
-    }
-    if (this._publishedCam) {
-      this.unpublishLocalCamTrack().catch(() => {});
-    }
+    this._dropLocalVideo();
     if (this.state.self?.camOn) {
       this._emit({
         self: { ...this.state.self, camOn: false, isEmitter: true, screenSharing: true },
@@ -1014,7 +690,9 @@ export class RoomEngine {
           p.peerId === this.peerId ? { ...p, camOn: false, isEmitter: true, screenSharing: true } : p,
         ),
       });
+      this._sendSignal({ type: 'peer:state', patch: { camOn: false } });
     }
+    this._syncLocalTracks();
   }
 
   _handleWsPayload(msg) {
@@ -1025,8 +703,10 @@ export class RoomEngine {
       this.manualLeave = true;
       this._stopSocket();
       this._stopPolling();
-      this._closeSfuConnection();
+      this._closeAllP2P();
+      this.state.localStream?.getTracks().forEach((t) => t.stop());
       this._emit({
+        localStream: null,
         rejectionMessage: String(msg.message || 'No pudiste entrar a la sala.'),
         status: 'rejected',
       });
@@ -1039,8 +719,8 @@ export class RoomEngine {
     }
 
     if (msg.type === 'room:joined' && msg.self) {
-      const wasWaiting = this.state.status === 'waiting';
       this.reconnectAttempts = 0;
+      this._closeAllP2P();
       const incomingPeers = Array.isArray(msg.peers) ? msg.peers : [msg.self];
       if (msg.meta?.mode) this.roomMode = msg.meta.mode;
       this._applyRoomStatePatch({
@@ -1051,9 +731,6 @@ export class RoomEngine {
         meta: msg.meta || null,
         status: 'connected',
       });
-      if (this.callsSessionId && (msg.self.camOn || wasWaiting)) {
-        this.publishLocalCamTrack().catch(() => {});
-      }
       return;
     }
 
@@ -1175,7 +852,6 @@ export class RoomEngine {
             micOn: Boolean(joinPayload.micOn),
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
-            callsSessionId: this.callsSessionId,
           }),
         );
 
@@ -1245,7 +921,6 @@ export class RoomEngine {
           micOn: Boolean(joinPayload.micOn),
           camOn: Boolean(joinPayload.camOn),
           wantHost: Boolean(joinPayload.wantHost),
-          callsSessionId: this.callsSessionId,
         }),
       });
       const msg = await res.json();
@@ -1256,7 +931,9 @@ export class RoomEngine {
         this._scheduleFallbackPoll(joinPayload.roomCode);
       }
     } catch {
-      // retry next tick
+      if (!this.manualLeave && !this._destroyed && this.roomCode === joinPayload.roomCode) {
+        this.reconnectTimer = window.setTimeout(() => this._fallbackJoinViaRest(joinPayload), 3000);
+      }
     }
   }
 
@@ -1268,7 +945,7 @@ export class RoomEngine {
         this.pollInFlight = true;
         try {
           const res = await fetch(
-            `/api/room/${encodeURIComponent(code)}?poll=1&peerId=${encodeURIComponent(this.peerId)}&afterEventId=${this.lastEventId}`,
+            `/api/room/${encodeURIComponent(code)}?poll=1&peerId=${encodeURIComponent(this.peerId)}&cid=${encodeURIComponent(this.clientId)}&afterEventId=${this.lastEventId}`,
           );
           if (res.ok) {
             const data = await res.json();
@@ -1287,7 +964,19 @@ export class RoomEngine {
                 this._handleWsPayload({ type: ev.eventType, ...ev.payload });
               }
             }
-            if (data.inRoom) {
+            if (data.inRoom === false && this.joinConfig && this.state.status === 'connected') {
+              // El teléfono estuvo en segundo plano y el servidor nos dio de baja: volver a entrar
+              this.pollInFlight = false;
+              this._stopPolling();
+              this._fallbackJoinViaRest({ ...this.joinConfig, camOn: this.state.self?.camOn ?? false, micOn: this.state.self?.micOn ?? false });
+              return;
+            }
+            const signature = data.inRoom ? JSON.stringify([data.status, data.self, data.meta, data.waiting, data.peers]) : '';
+            if (data.inRoom && Array.isArray(data.messages)) {
+              for (const m of data.messages) this._appendMessageUnique(m);
+            }
+            if (data.inRoom && signature !== this._lastPollSignature) {
+              this._lastPollSignature = signature;
               this._applyRoomStatePatch({
                 status: data.status || 'connected',
                 self: data.self || this.state.self,
@@ -1295,9 +984,6 @@ export class RoomEngine {
                 waiting: Array.isArray(data.waiting) ? data.waiting : [],
                 peers: Array.isArray(data.peers) ? data.peers : this.state.peers,
               });
-              if (Array.isArray(data.messages)) {
-                for (const m of data.messages) this._appendMessageUnique(m);
-              }
             }
           }
         } catch {
@@ -1307,7 +993,14 @@ export class RoomEngine {
         }
       }
       this._scheduleFallbackPoll(code);
-    }, 1500);
+    }, this._pollDelay());
+  }
+
+  _pollDelay() {
+    const links = Array.from(this.p2pConnections.values());
+    const negotiating = links.some((l) => l.pc.connectionState !== 'connected');
+    if (document.visibilityState !== 'visible') return 4000;
+    return negotiating ? 800 : 2000;
   }
 
   async joinRoom(opts) {
@@ -1335,37 +1028,12 @@ export class RoomEngine {
       media = await this._acquireLocalMedia(Boolean(opts.camOn), Boolean(opts.micOn));
     }
 
-    try {
-      const res = await fetch('/api/calls/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomCode: opts.roomCode, peerId: this.peerId }),
-      });
-      const sessionJson = await res.json();
-      if (res.status === 403) {
-        if (media.stream) media.stream.getTracks().forEach((t) => t.stop());
-        this._emit({
-          rejectionMessage: sessionJson.error || 'La sala alcanzó su capacidad máxima.',
-          status: 'rejected',
-        });
-        return false;
-      }
-      if (res.ok && sessionJson.ok) {
-        this.callsSessionId = sessionJson.sessionId || null;
-        this._emit({
-          roomCapacity: this.roomMode === 'duo' ? 2 : (sessionJson.maxParticipants || ROOM_CAPACITY),
-          callsConfigured: Boolean(sessionJson.configured && sessionJson.sessionId),
-          sfuMode: sessionJson.configured && sessionJson.sessionId ? 'cloudflare-calls' : 'ws-local-preview',
-        });
-      }
-    } catch {
-      this.callsSessionId = null;
-      this._emit({
-        roomCapacity: this.roomMode === 'duo' ? 2 : ROOM_CAPACITY,
-        callsConfigured: false,
-        sfuMode: 'ws-local-preview',
-      });
+    await this._loadIceServers();
+    if (this._destroyed) {
+      media.stream?.getTracks().forEach((t) => t.stop());
+      return false;
     }
+    this._emit({ roomCapacity: this.roomMode === 'duo' ? 2 : ROOM_CAPACITY });
 
     this._emit({ localStream: media.stream });
 
@@ -1395,7 +1063,7 @@ export class RoomEngine {
     this._stopSocket();
     this._stopPolling();
     this.roomCode = '';
-    this._closeSfuConnection();
+    this._closeAllP2P();
     if (this.state.localStream) {
       this.state.localStream.getTracks().forEach((t) => t.stop());
     }
@@ -1439,11 +1107,7 @@ export class RoomEngine {
           const newTrack = micStream.getAudioTracks()[0];
           if (newTrack) {
             newTrack.enabled = true;
-            if (this.state.localStream) {
-              this.state.localStream.addTrack(newTrack);
-            } else {
-              this.state.localStream = new MediaStream([newTrack]);
-            }
+            this.state.localStream = new MediaStream([...(this.state.localStream?.getTracks() || []), newTrack]);
             aTrack = newTrack;
           }
         } catch {
@@ -1459,19 +1123,7 @@ export class RoomEngine {
       }
     }
 
-    for (const [, pc] of this.p2pConnections.entries()) {
-      try {
-        const senders = pc.getSenders();
-        const existing = senders.find((s) => s.track && s.track.kind === 'audio');
-        if (existing) {
-          existing.replaceTrack(nextMic ? aTrack : null).catch(() => {});
-        } else if (nextMic && aTrack && this.state.localStream) {
-          pc.addTrack(aTrack, this.state.localStream);
-        }
-      } catch {
-        // ignore
-      }
-    }
+    this._syncLocalTracks();
 
     this._emit({
       self: { ...current, micOn: nextMic },
@@ -1492,39 +1144,20 @@ export class RoomEngine {
 
     const nextCam = !current.camOn;
     if (nextCam) {
-      let track = this.state.localStream?.getVideoTracks().find((t) => t.readyState === 'live') || null;
-      if (!track) {
-        const media = await this._acquireLocalMedia(true);
-        if (!media.stream) return;
-        this._emit({ localStream: media.stream, mediaNotice: null });
-      } else {
-        track.enabled = true;
-      }
-      this._emit({
-        self: { ...current, camOn: true },
-        peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, camOn: true } : p)),
-      });
-      this._sendSignal({ type: 'peer:state', patch: { camOn: true } });
-      if (this.callsSessionId) {
-        await this.publishLocalCamTrack();
-      }
+      const media = await this._acquireLocalMedia(true);
+      const track = media.stream?.getVideoTracks()[0];
+      if (!track) return;
+      this._replaceLocalVideo(track);
     } else {
-      if (this.state.localStream) {
-        this.state.localStream.getVideoTracks().forEach((t) => {
-          t.enabled = false;
-          t.stop();
-        });
-      }
-      this._emit({
-        localStream: null,
-        self: { ...current, camOn: false },
-        peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, camOn: false } : p)),
-      });
-      this._sendSignal({ type: 'peer:state', patch: { camOn: false } });
-      if (this._publishedCam) {
-        await this.unpublishLocalCamTrack();
-      }
+      this._dropLocalVideo();
+      this._syncLocalTracks();
     }
+    const self = this.state.self || current;
+    this._emit({
+      self: { ...self, camOn: nextCam },
+      peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, camOn: nextCam } : p)),
+    });
+    this._sendSignal({ type: 'peer:state', patch: { camOn: nextCam } });
   }
 
   claimEmitter(sourceType = 'screen', mediaTitle = null) {
@@ -1555,7 +1188,6 @@ export class RoomEngine {
             sourceType,
             status: 'preparing',
             mediaTitle,
-            callsSessionId: this.callsSessionId,
           }),
         );
       });
@@ -1566,7 +1198,6 @@ export class RoomEngine {
       sourceType,
       status: 'preparing',
       mediaTitle,
-      callsSessionId: this.callsSessionId,
     }).then((res) => (res && res.ok === false ? { ok: false, error: res.error } : { ok: true }));
   }
 
@@ -1594,8 +1225,8 @@ export class RoomEngine {
     if (this.screenBusy) return false;
     this.screenBusy = true;
     try {
-      if (!navigator.mediaDevices?.getDisplayMedia) {
-        this._emit({ mediaNotice: 'Tu navegador no soporta compartir pantalla.' });
+      if (!navigator.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        this._emit({ mediaNotice: 'Compartir pantalla solo funciona desde una computadora.' });
         return false;
       }
 
@@ -1656,17 +1287,13 @@ export class RoomEngine {
         broadcastStream: displayStream,
       });
 
-      this._broadcastStreamToP2P(displayStream);
+      this._disableLocalCamForEmitter();
 
-      const published = await this._publishBroadcastTracks(displayStream);
       this._sendSignal({
         type: 'broadcast:state',
         status: 'live',
         sourceType: 'screen',
         mediaTitle: 'Pantalla compartida',
-        callsSessionId: this.callsSessionId,
-        videoTrackName: published.videoTrackName,
-        audioTrackName: published.audioTrackName,
       });
       return true;
     } finally {
@@ -1698,17 +1325,12 @@ export class RoomEngine {
       broadcastStream: stream,
     });
 
-    this._broadcastStreamToP2P(stream);
-
-    const published = await this._publishBroadcastTracks(stream);
+    this._disableLocalCamForEmitter();
     this._sendSignal({
       type: 'broadcast:state',
       status: 'live',
       sourceType: 'media',
       mediaTitle: title,
-      callsSessionId: this.callsSessionId,
-      videoTrackName: published.videoTrackName,
-      audioTrackName: published.audioTrackName,
     });
     return true;
   }
@@ -1724,12 +1346,6 @@ export class RoomEngine {
   }
 
   async stopBroadcast() {
-    this._removeBroadcastStreamFromP2P();
-    if (this._publishedBroadcast.length > 0) {
-      const entries = [...this._publishedBroadcast];
-      this._publishedBroadcast = [];
-      await this._enqueueSfu(() => this._closePublishedSfuTracks(entries));
-    }
     if (this.state.screenStream) {
       this.state.screenStream.getTracks().forEach((t) => {
         t.onended = null;
@@ -1748,6 +1364,7 @@ export class RoomEngine {
       screenStream: null,
       broadcastStream: null,
     });
+    this._syncLocalTracks();
     this._sendSignal({ type: 'emitter:release' });
   }
 
@@ -1819,16 +1436,10 @@ export class RoomEngine {
     }
     const newTrack = nextCamStream.getVideoTracks()[0];
     if (!newTrack) return false;
-    if (this.state.localStream) {
-      this.state.localStream.getVideoTracks().forEach((t) => t.stop());
-    }
     const wantCam = Boolean(this.state.self?.camOn ?? true);
     newTrack.enabled = wantCam;
-    const merged = new MediaStream([newTrack]);
-    this._emit({ localStream: merged, facingMode: nextFacing, mediaNotice: null });
-    if (this.callsSessionId && wantCam) {
-      await this.publishLocalCamTrack();
-    }
+    this._emit({ facingMode: nextFacing, mediaNotice: null });
+    this._replaceLocalVideo(newTrack);
     return true;
   }
 
@@ -1846,17 +1457,12 @@ export class RoomEngine {
     if (this.state.meta?.emitterPeerId === this.peerId) return;
     const media = await this._acquireLocalMedia(true);
     if (!media.stream) return;
-    if (this.state.localStream) {
-      this.state.localStream.getTracks().forEach((t) => t.stop());
-    }
-    this._emit({ localStream: media.stream, facingMode: 'user' });
+    this._emit({ facingMode: 'user' });
+    this._replaceLocalVideo(media.stream.getVideoTracks()[0]);
     this._emit({
-      self: this.state.self ? { ...this.state.self, micOn: false, camOn: media.cam } : null,
+      self: this.state.self ? { ...this.state.self, camOn: media.cam } : null,
     });
-    this._sendSignal({ type: 'peer:state', patch: { micOn: false, camOn: media.cam } });
-    if (this.callsSessionId && media.cam) {
-      await this.publishLocalCamTrack();
-    }
+    this._sendSignal({ type: 'peer:state', patch: { camOn: media.cam } });
   }
 
   softRefresh() {
@@ -1874,8 +1480,8 @@ export class RoomEngine {
         // ignore
       }
     }
-    if (this.callsSessionId) {
-      this._syncRemoteSubscriptions();
+    for (const link of Array.from(this.p2pConnections.values())) {
+      if (link.pc.connectionState === 'failed') this._recoverLink(link);
     }
   }
 
@@ -1907,7 +1513,7 @@ export class RoomEngine {
     }
     this._stopSocket();
     this._stopPolling();
-    this._closeSfuConnection();
+    this._closeAllP2P();
     if (this.state.localStream) {
       this.state.localStream.getTracks().forEach((t) => t.stop());
     }

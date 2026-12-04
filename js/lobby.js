@@ -296,7 +296,7 @@ export class LobbyController {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
           <div style="text-align:center;margin-bottom:1.15rem">
-            <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.3);color:#34d399;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">
+            <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(37, 99, 235,0.12);border:1px solid rgba(37, 99, 235,0.3);color:#60A5FA;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase">
               Salas y Conexión
             </span>
             <h2 style="font-size:1.35rem;font-weight:800;color:#ffffff;margin:10px 0 4px">Elige cómo conectar</h2>
@@ -331,7 +331,7 @@ export class LobbyController {
               ${iconSuperKey()}
               <span>SUPER KEY</span>
             </button>
-            <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(52,211,153,0.3);background:rgba(52,211,153,0.08);color:#34d399">
+            <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(37, 99, 235,0.3);background:rgba(37, 99, 235,0.08);color:#60A5FA">
               ${iconReaction('heartbeat')}
               <span>Tienda de Latidos</span>
             </button>
@@ -348,7 +348,7 @@ export class LobbyController {
         <form id="lobby-reg-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <h2>Crea tu cuenta</h2>
-            <p>Validaremos tu correo electrónico antes de activar tu acceso.</p>
+            <p>Tu cuenta te da una Suite privada con código y clave propios.</p>
             <input type="text" maxlength="24" placeholder="Nombre o alias" data-field="regName" value="${esc(f.regName)}" autocomplete="nickname" />
             <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="regEmail" value="${esc(f.regEmail)}" autocomplete="email" />
             <div class="pw-wrap">
@@ -363,32 +363,13 @@ export class LobbyController {
               <span>Fecha de nacimiento</span>
               <input type="date" max="${dob18()}" data-field="regDob" value="${esc(f.regDob)}" />
             </label>
-            <div class="reg-admin-box">
-              <label class="tr-l">
-                <input type="checkbox" data-check="regWantAdmin" ${f.regWantAdmin ? 'checked' : ''} />
-                <span>${
-                  this.serverStatus.loaded && !this.serverStatus.hasAdmin
-                    ? 'Configurar como Administrador principal (acceso total)'
-                    : 'Registrar como Administrador'
-                }</span>
-              </label>
-              ${
-                f.regWantAdmin && this.serverStatus.hasAdmin
-                  ? `<input type="password" maxlength="80" placeholder="${
-                      this.serverStatus.requiresAdminKey
-                        ? 'Clave de administrador (ADMIN_SETUP_KEY)'
-                        : 'Código de autorización de administrador'
-                    }" data-field="regAdminKey" value="${esc(f.regAdminKey)}" autocomplete="off" />`
-                  : ''
-              }
-            </div>
             <label class="tr-l">
               <input type="checkbox" data-check="regTerms" ${f.regTerms ? 'checked' : ''} />
               <span>Tengo 18 años o más y acepto los términos y el aviso de privacidad</span>
             </label>
           </div>
           <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Enviando código…' : 'Crear mi cuenta'}</button>
+            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Creando…' : 'Crear mi cuenta'}</button>
             <button type="button" class="tr-g" data-go="welcome">Volver</button>
           </div>
         </form>
@@ -397,8 +378,8 @@ export class LobbyController {
       body = `
         <form id="lobby-verify-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
-            <h2>Verifica tu correo</h2>
-            <p>Enviamos un código de 6 dígitos a <b>${esc(f.verifyEmail)}</b>. Escríbelo para activar tu cuenta.</p>
+            <h2>Activa tu cuenta</h2>
+            <p>Escribe el código de 6 dígitos que aparece abajo para activar la cuenta de <b>${esc(f.verifyEmail)}</b>.</p>
             ${
               f.deliveredVia === 'dev' && f.devCodeHint
                 ? `<div class="verify-banner"><span>Código de verificación:</span><b>${esc(f.devCodeHint)}</b></div>`
@@ -408,7 +389,7 @@ export class LobbyController {
             <button type="button" class="tr-k" data-act="resend" ${this.submitting ? 'disabled' : ''}>Reenviar código</button>
           </div>
           <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Verificando…' : 'Confirmar correo'}</button>
+            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Activando…' : 'Activar cuenta'}</button>
             <button type="button" class="tr-g" data-go="reg">Cambiar correo</button>
           </div>
         </form>
@@ -515,7 +496,7 @@ export class LobbyController {
                 <span class="plan-name">VIP Ilimitado</span>
                 <span class="plan-price">$20.30 USD <small>/ sem</small></span>
               </div>
-              <div class="plan-line-2">Salas de 20 personas sin límite de tiempo y pantalla completa 720p.</div>
+              <div class="plan-line-2">Salas de hasta 8 personas sin límite de tiempo.</div>
               <div class="plan-line-3"><span class="badge-crimson">10 Latidos incluidos</span> · Auras exclusivas y audio espacial total.</div>
             </div>
 
@@ -954,7 +935,7 @@ export class LobbyController {
       f.devCodeHint = json.devCode || null;
       this.submitting = false;
       this._setScreen('verify');
-      this.showToast('Revisa tu código de verificación');
+      this.showToast('Escribe tu código de activación');
       return;
     } catch {
       this.showToast('Error de conexión con el servidor');
@@ -990,7 +971,7 @@ export class LobbyController {
       this.form.verifyCode = '';
       this.submitting = false;
       this._setScreen('home');
-      this.showToast('Correo verificado · bienvenido a spaceSUITE');
+      this.showToast('Cuenta activada · bienvenido a spaceSUITE');
       return;
     } catch {
       this.showToast('Error al verificar correo');

@@ -9,6 +9,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     runtime: 'cloudflare-pages',
     storage: context.env.DB ? 'd1' : 'memory',
     activeRooms,
+    turn: Boolean(context.env.TURN_USERNAME && context.env.TURN_CREDENTIAL),
     maxParticipants: MAX_ROOM_PARTICIPANTS,
     timestamp: Date.now(),
   });
