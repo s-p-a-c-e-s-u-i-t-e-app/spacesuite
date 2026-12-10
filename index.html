@@ -48,11 +48,13 @@
     </script>
 
     <!-- PWA & Phone Home Screen Icons -->
-    <meta name="theme-color" content="#03050C" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/assets/favicon.ico?v=5" sizes="any" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png?v=5" />
     <meta name="apple-mobile-web-app-title" content="spaceSUITE" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest?v=5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -69,6 +71,92 @@
     <link rel="stylesheet" href="/styles.css" />
 
     <style>
+      /* 0. ARRANQUE INICIAL CON ESTILO (NEGRO INTENSO) */
+      #ss-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: radial-gradient(circle at 50% 45%, rgba(37, 99, 235, 0.14) 0%, #000000 58%);
+        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
+        cursor: pointer;
+      }
+
+      #ss-boot-splash.done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .ss-boot-iso {
+        width: 104px;
+        height: 104px;
+        border-radius: 26px;
+        object-fit: cover;
+        border: 1px solid rgba(96, 165, 250, 0.36);
+        box-shadow:
+          0 0 42px rgba(37, 99, 235, 0.28),
+          0 16px 40px rgba(0, 0, 0, 0.9);
+        animation: ssBootIsoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .ss-boot-word {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 1.08rem;
+        font-weight: 800;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: #ffffff;
+      }
+
+      .ss-boot-word span {
+        display: inline-block;
+        opacity: 0;
+        transform: translateY(6px);
+        animation: ssLetterGlow 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        animation-delay: calc(var(--i, 0) * 65ms + 140ms);
+      }
+
+      .ss-boot-word .ss-boot-gap {
+        width: 10px;
+      }
+
+      @keyframes ssBootIsoIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.84);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes ssLetterGlow {
+        0% {
+          opacity: 0;
+          transform: translateY(6px);
+          text-shadow: 0 0 0 transparent;
+        }
+        60% {
+          opacity: 1;
+          transform: translateY(0);
+          text-shadow: 0 0 18px rgba(96, 165, 250, 0.9), 0 0 32px rgba(37, 99, 235, 0.6);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+          text-shadow: 0 0 10px rgba(96, 165, 250, 0.32);
+        }
+      }
+
       /* 1. PORTADA PRINCIPAL SPACE SUITE */
       #landing-screen {
         position: fixed;
@@ -81,13 +169,19 @@
         padding: 2rem 1.5rem;
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         background:
-          radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.24) 0%, rgba(4, 6, 11, 0) 52%),
-          radial-gradient(1px 1px at 18% 22%, rgba(255, 255, 255, 0.45) 50%, transparent 100%),
-          radial-gradient(1.5px 1.5px at 82% 18%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
-          radial-gradient(1px 1px at 74% 68%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
-          radial-gradient(1px 1px at 24% 76%, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
-          #03050c;
-        transition: opacity 0.3s ease, visibility 0.3s ease;
+          radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.18) 0%, rgba(0, 0, 0, 0) 52%),
+          radial-gradient(1px 1px at 18% 22%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
+          radial-gradient(1.5px 1.5px at 82% 18%, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
+          radial-gradient(1px 1px at 74% 68%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
+          radial-gradient(1px 1px at 24% 76%, rgba(255, 255, 255, 0.25) 50%, transparent 100%),
+          #000000;
+        transition: opacity 0.35s ease, visibility 0.35s ease;
+      }
+
+      #landing-screen.is-waiting {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
       }
 
       #landing-screen.hidden {
@@ -102,7 +196,7 @@
         width: 146px;
         height: 146px;
         border-radius: 34px;
-        background: #03050c;
+        background: #000000;
         border: 1.5px solid rgba(147, 197, 253, 0.35);
         box-shadow:
           0 20px 50px rgba(0, 0, 0, 0.85),
@@ -221,9 +315,9 @@
       }
 
       #landing-screen .btn-install {
-        background-color: rgba(10, 14, 26, 0.75);
+        background-color: rgba(12, 12, 16, 0.85);
         color: #ffffff;
-        border: 1px solid rgba(148, 163, 184, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.2);
       }
 
       /* 2. OCULTAR LOGO Y BIENVENIDA DUPLICADA DE LOBBY.JS */
@@ -235,14 +329,14 @@
         display: none !important;
       }
 
-      /* 3. SALA DE VIDEO TIPO ZOOM A PANTALLA COMPLETA (100dvh #03050C) */
+      /* 3. SALA DE VIDEO TIPO ZOOM A PANTALLA COMPLETA (100dvh #000000) */
       #room-root,
       #room-root #ss-workspace {
         position: fixed !important;
         inset: 0 !important;
         width: 100vw !important;
         height: 100dvh !important;
-        background: #03050c !important;
+        background: #000000 !important;
         overflow: hidden !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -271,7 +365,7 @@
         max-height: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
-        background: #03050c !important;
+        background: #000000 !important;
         display: flex !important;
         flex-direction: column !important;
         box-sizing: border-box !important;
@@ -296,6 +390,37 @@
         box-sizing: border-box !important;
       }
 
+      /* MODO FOCO PRO: participante destacado ocupa la parte superior y los demás en tira inferior */
+      #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page {
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important;
+        grid-template-rows: 1fr 112px !important;
+        grid-auto-flow: dense !important;
+        gap: 8px !important;
+      }
+
+      #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page:has(.ss-ctile:only-child) {
+        grid-template-rows: 1fr !important;
+      }
+
+      #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 / 2 !important;
+        border-color: rgba(96, 165, 250, 0.55) !important;
+        box-shadow: 0 0 28px rgba(37, 99, 235, 0.22) !important;
+      }
+
+      /* MODO CINE: inmersivo borde a borde sobre negro absoluto */
+      #room-root #ss-workspace:not(.has-screen).mode-cinema #ss-carousel-track > .ss-carousel-page {
+        gap: 2px !important;
+        padding: 0 !important;
+      }
+
+      #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile {
+        border-radius: 0 !important;
+        border-width: 0.5px !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+      }
+
       /* CUANDO ALGUIEN COMPARTE PANTALLA: pantalla en área principal + tira flotante superior */
       #room-root #ss-workspace.has-screen #ss-stage-pane {
         position: absolute !important;
@@ -303,7 +428,7 @@
         width: 100% !important;
         height: 100% !important;
         z-index: 12 !important;
-        background: #03050c !important;
+        background: #000000 !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -317,7 +442,7 @@
         width: 100% !important;
         height: 100% !important;
         object-fit: contain !important;
-        background: #03050c !important;
+        background: #000000 !important;
       }
 
       #room-root #ss-workspace.has-screen #ss-carousel-pane {
@@ -383,7 +508,7 @@
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        background: radial-gradient(circle at 50% 50%, #101b42 0%, #03050c 100%) !important;
+        background: radial-gradient(circle at 50% 50%, #0e0e14 0%, #000000 100%) !important;
         border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
         box-sizing: border-box !important;
         cursor: pointer !important;
@@ -429,22 +554,32 @@
         width: 68px !important;
         height: 68px !important;
         border-radius: 50% !important;
-        background: radial-gradient(circle at 35% 35%, #254194 0%, #090f26 100%) !important;
+        background: radial-gradient(circle at 35% 35%, #161822 0%, #050507 100%) !important;
         border: 2px solid rgba(37, 99, 235, 0.5) !important;
         font-size: 1.8rem !important;
         font-weight: 800 !important;
         color: #ffffff !important;
         text-shadow: 0 0 16px rgba(255, 255, 255, 0.6) !important;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75) !important;
+        overflow: hidden !important;
+      }
+
+      #room-root #ss-workspace .ss-ctile-av img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 50% !important;
       }
 
       #room-root #ss-workspace .ss-ctile-name {
         position: absolute !important;
         bottom: 8px !important;
         left: 8px !important;
+        right: auto !important;
+        width: max-content !important;
         padding: 4px 10px !important;
         border-radius: 8px !important;
-        background: rgba(4, 6, 11, 0.78) !important;
+        background: rgba(0, 0, 0, 0.78) !important;
         -webkit-backdrop-filter: blur(8px) !important;
         backdrop-filter: blur(8px) !important;
         color: #ffffff !important;
@@ -494,7 +629,7 @@
         gap: 8px !important;
         padding: 6px 14px !important;
         border-radius: 999px !important;
-        background: rgba(4, 6, 11, 0.82) !important;
+        background: rgba(0, 0, 0, 0.84) !important;
         border: 1px solid rgba(255, 255, 255, 0.16) !important;
         -webkit-backdrop-filter: blur(12px) !important;
         backdrop-filter: blur(12px) !important;
@@ -502,7 +637,7 @@
         font-size: 0.82rem !important;
         font-weight: 700 !important;
         letter-spacing: 0.02em !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7) !important;
       }
 
       .ss-hud-dot {
@@ -528,7 +663,7 @@
         width: 38px !important;
         height: 38px !important;
         border-radius: 10px !important;
-        background: rgba(4, 6, 11, 0.82) !important;
+        background: rgba(0, 0, 0, 0.84) !important;
         border: 1px solid rgba(255, 255, 255, 0.16) !important;
         -webkit-backdrop-filter: blur(12px) !important;
         backdrop-filter: blur(12px) !important;
@@ -537,7 +672,7 @@
         align-items: center !important;
         justify-content: center !important;
         cursor: pointer !important;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7) !important;
         transition: transform 0.15s ease, background 0.15s ease !important;
         position: relative !important;
       }
@@ -547,7 +682,7 @@
       }
 
       .ss-hud-actions .orb.active-mint {
-        background: rgba(37, 99, 235, 0.22) !important;
+        background: rgba(37, 99, 235, 0.24) !important;
         border-color: #2563EB !important;
         color: #60A5FA !important;
       }
@@ -573,7 +708,7 @@
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        border: 1.5px solid #03050c !important;
+        border: 1.5px solid #000000 !important;
       }
 
       .ss-hud-invite-btn {
@@ -620,11 +755,11 @@
         gap: 10px !important;
         padding: 8px 14px !important;
         border-radius: 20px !important;
-        background: rgba(10, 14, 26, 0.88) !important;
+        background: rgba(6, 6, 10, 0.9) !important;
         border: 1px solid rgba(255, 255, 255, 0.14) !important;
         -webkit-backdrop-filter: blur(16px) !important;
         backdrop-filter: blur(16px) !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85) !important;
         z-index: 65 !important;
         pointer-events: auto !important;
       }
@@ -646,11 +781,11 @@
         bottom: calc(88px + env(safe-area-inset-bottom, 0px));
         max-height: min(56dvh, 440px) !important;
         border-radius: 20px !important;
-        background: rgba(10, 14, 26, 0.94) !important;
-        border: 1px solid rgba(37, 99, 235, 0.3) !important;
+        background: rgba(6, 6, 10, 0.96) !important;
+        border: 1px solid rgba(37, 99, 235, 0.32) !important;
         -webkit-backdrop-filter: blur(16px) !important;
         backdrop-filter: blur(16px) !important;
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9) !important;
         pointer-events: auto !important;
       }
 
@@ -672,19 +807,24 @@
         top: calc(68px + env(safe-area-inset-top, 0px)) !important;
         bottom: auto !important;
         z-index: 70 !important;
-        background: rgba(4, 6, 11, 0.88) !important;
-        border: 1px solid rgba(37, 99, 235, 0.4) !important;
+        background: rgba(0, 0, 0, 0.92) !important;
+        border: 1px solid rgba(37, 99, 235, 0.42) !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.75) !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85) !important;
       }
     </style>
   </head>
 
   <body class="rd">
+    <!-- ARRANQUE INICIAL CON ESTILO -->
+    <div id="ss-boot-splash" aria-hidden="true">
+      <img class="ss-boot-iso" src="/assets/icon-512.png?v=5" alt="SPACE SUITE" width="124" height="124" />
+    </div>
+
     <!-- PORTADA PRINCIPAL -->
-    <main id="landing-screen" aria-label="Inicio de SPACE SUITE">
+    <main id="landing-screen" class="is-waiting" aria-label="Inicio de SPACE SUITE">
       <div class="brand-icon" aria-hidden="true">
-        <img class="brand-icon-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="146" height="146" referrerpolicy="no-referrer" />
+        <img class="brand-icon-img" src="/assets/icon-512.png?v=5" alt="SPACE SUITE" width="146" height="146" />
       </div>
 
       <h1 class="brand-title">
@@ -693,15 +833,15 @@
       </h1>
 
       <p class="brand-subtitle">
-        SALAS DE VIDEO <span class="crimson">PRIVADAS</span>
+        VIDEO <span class="crimson">PRIVADO</span>
       </p>
 
       <div class="action-group">
         <button id="btn-enter-suite" type="button" class="btn-suite btn-enter">
-          ENTRAR A LA SUITE
+          ENTRAR
         </button>
         <button id="btn-install-app" type="button" class="btn-suite btn-install">
-          INSTALAR APP
+          INSTALAR
         </button>
       </div>
     </main>
@@ -712,17 +852,41 @@
 
     <script>
       (function () {
+        const splash = document.getElementById('ss-boot-splash');
         const landing = document.getElementById('landing-screen');
         const params = new URLSearchParams(window.location.search);
+        const directRoom = Boolean(params.get('room') || window.location.hash.includes('room'));
+        let dismissed = false;
 
-        // Si ya viene ?room= en el enlace, oculta portada y entra directo
-        if (params.get('room') || window.location.hash.includes('room')) {
-          landing.classList.add('hidden');
+        const dismissSplash = () => {
+          if (dismissed) return;
+          dismissed = true;
+          if (!splash) {
+            landing?.classList.remove('is-waiting');
+            return;
+          }
+          splash.classList.add('done');
+          window.setTimeout(() => {
+            splash.remove();
+            landing?.classList.remove('is-waiting');
+          }, 360);
+        };
+
+        // Si ya viene ?room= en el enlace, entra directo sin splash ni portada
+        if (directRoom) {
+          landing?.classList.remove('is-waiting');
+          landing?.classList.add('hidden');
+          splash?.remove();
+        } else if (splash) {
+          splash.addEventListener('click', dismissSplash);
+          window.setTimeout(dismissSplash, 1650);
+        } else {
+          landing?.classList.remove('is-waiting');
         }
 
-        // Botón ENTRAR A LA SUITE
+        // Botón ENTRAR
         document.getElementById('btn-enter-suite')?.addEventListener('click', () => {
-          landing.classList.add('hidden');
+          landing?.classList.add('hidden');
         });
 
         // Instalación PWA
@@ -738,7 +902,7 @@
             await deferredPrompt.userChoice;
             deferredPrompt = null;
           } else {
-            landing.classList.add('hidden');
+            landing?.classList.add('hidden');
             window.dispatchEvent(new CustomEvent('spacesuite:open_install'));
           }
         });

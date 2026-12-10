@@ -10,6 +10,7 @@ import {
   iconChat,
   iconClose,
   iconFit,
+  iconGrid,
   iconHand,
   iconInvite,
   iconLeave,
@@ -39,9 +40,12 @@ import {
   addLatidos,
   buildRoomInviteUrl,
   getPurchasedPerks,
+  getStoredAvatar,
   getStoredName,
   loadChatSettings,
+  loadPrefs,
   saveChatSettings,
+  savePrefs,
   setStoredName,
 } from './identity.js';
 import { LocalMediaBroadcaster, clearPlaylistItems } from './media-playlist.js';
@@ -49,6 +53,7 @@ import { syncOneSignalRoomTag } from './push.js';
 import { RoomEngine, VIEWER_CAM_CONSTRAINTS } from './rtc.js';
 import {
   AdminPanelController,
+  AvatarEditorController,
   ChatHudController,
   SuperKeyController,
   bindMiniTiendaEvents,
@@ -120,11 +125,14 @@ export class RoomController {
     this._onUserActivity = null;
 
     this.fitContain = true;
+    this.viewMode = 'grid';
+    this.spotlightPeerId = null;
     this.carouselPage = 0;
     this.carouselTiles = new Map();
     this._stageAudioNeedsUnlock = false;
 
-    this.silentMode = false;
+    this.prefs = loadPrefs();
+    this.silentMode = !this.prefs.snd;
     this.sheet = null;
     this.peekPeer = null;
 
@@ -145,7 +153,9 @@ export class RoomController {
     this.waveGlow = false;
     this.elapsedSec = 0;
     this.finalDurationSec = 0;
-    this.endTitle = 'Hasta pronto';
+    this.endTitle = 'SUITE finalizada';
+    this._endPhase = 'closing';
+    this._endTimer = null;
     this.editingName = false;
     this.draftName = '';
     this.backVisible = false;
@@ -272,13 +282,34 @@ export class RoomController {
         <div id="back-shield" aria-hidden="true" hidden></div>
         <button type="button" class="back-pill" id="back-pill" aria-label="Atrás" hidden>${iconBack()}Atrás</button>
         <div class="end" id="end" hidden>
-          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
-          <h2 id="end-title">Hasta pronto</h2>
-          <p id="dur">Duración · 00:00</p>
-          <div class="bs">
-            <button class="tr-b p" id="rejoin" type="button">Volver a entrar</button>
-            <button class="tr-b" id="mine" type="button" hidden>Iniciar mi propia SUITE</button>
-            <button class="tr-g" id="home" type="button">Ir al inicio</button>
+          <div id="end-closing" class="ss-close-anim">
+            <p class="ss-closing-sub">Cerrando sesión…</p>
+            <div class="ss-closing-letters" aria-hidden="true">
+              <span style="--i:0">S</span><span style="--i:1">P</span><span style="--i:2">A</span><span style="--i:3">C</span><span style="--i:4">E</span><span class="ss-closing-dot" style="--i:5">·</span><span style="--i:6">S</span><span style="--i:7">U</span><span style="--i:8">I</span><span style="--i:9">T</span><span style="--i:10">E</span>
+            </div>
+            <div class="ss-closing-iso-wrap">
+              <img class="ss-closing-iso" src="/assets/icon-512.png?v=5" alt="SPACE SUITE" width="92" height="92" />
+            </div>
+          </div>
+
+          <div id="end-promo" class="ss-promo-stage" hidden>
+            <div class="ss-promo-banner">
+              <img class="ss-promo-cover" src="/assets/brand/spacesuite-x-card-1200x675.jpg" alt="SPACE SUITE" />
+              <div class="ss-promo-badge">
+                <img src="/assets/icon-512.png?v=5" alt="" width="36" height="36" />
+                <div>
+                  <b>SPACE SUITE</b>
+                  <small id="dur">Duración · 00:00</small>
+                </div>
+              </div>
+            </div>
+            <h2 id="end-title">SUITE finalizada</h2>
+            <p class="ss-promo-copy">Tu espacio privado de video en alta definición, audio espacial y salas protegidas.</p>
+            <div class="bs">
+              <button class="tr-b p" id="end-share" type="button">Compartir spaceSUITE</button>
+              <button class="tr-b" id="mine" type="button" hidden>Crear mi propia SUITE</button>
+              <button class="tr-g" id="home" type="button">Ir al inicio</button>
+            </div>
           </div>
         </div>
       </div>
@@ -674,13 +705,39 @@ export class RoomController {
       this._displaySubtitle(st.lastSubtitle.name, st.lastSubtitle.text);
     }
 
-    if (st.waiting.length > this._prevWaitingCount && st.self?.role === 'host' && !this.silentMode) {
-      playSound('knock');
+    if (st.waiting.length > this._prevWaitingCount && st.self?.role === 'host') {
+      if (!this.silentMode) playSound('knock');
+      if (this.prefs.vib && 'vibrate' in navigator) {
+        try { navigator.vibrate([90, 50, 90]); } catch (_) {}
+      }
+      const newest = st.waiting[st.waiting.length - 1];
+      this._notifySystem(
+        'Solicitud en sala de espera',
+        `${newest?.name || 'Alguien'} quiere entrar a tu SUITE`,
+      );
     }
     this._prevWaitingCount = st.waiting.length;
 
+    const latestMsg = st.messages?.[st.messages.length - 1];
+    if (latestMsg && latestMsg.id !== this._lastMsgNotifiedId) {
+      const hadPrev = this._lastMsgNotifiedId !== null;
+      this._lastMsgNotifiedId = latestMsg.id;
+      if (hadPrev && latestMsg.fromPeerId !== st.self?.peerId) {
+        if (!this.chatOpen && !this.silentMode && this.chatSettings.soundEnabled) {
+          playSound('msg');
+        }
+        if (!this.chatOpen && this.prefs.vib && 'vibrate' in navigator) {
+          try { navigator.vibrate(45); } catch (_) {}
+        }
+        if (document.hidden) {
+          this._notifySystem(latestMsg.fromName || 'Nuevo mensaje', latestMsg.text || '');
+        }
+      }
+    }
+
     if (st.status === 'connected' && this._prevStatus !== 'connected') {
       this._acquireWakeLock();
+      this._applyOrientationPref();
       this._resetHudTimer();
       syncOneSignalRoomTag(this.initialRoomCode);
       this._elapsedStart = Date.now();
@@ -708,6 +765,9 @@ export class RoomController {
       }, 1000);
     } else if (st.status !== 'connected' && this._prevStatus === 'connected') {
       this._releaseWakeLock();
+      try {
+        window.screen?.orientation?.unlock?.();
+      } catch (_) {}
       this.mediaBroadcaster.stopPlayback();
       if (this._elapsedIv) {
         window.clearInterval(this._elapsedIv);
@@ -723,6 +783,30 @@ export class RoomController {
     this._prevStatus = st.status;
 
     this._renderAll();
+  }
+
+  _notifySystem(title, body) {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted' || !document.hidden) return;
+    try {
+      new Notification(title, {
+        body: String(body || '').slice(0, 120),
+        icon: '/assets/icon-180.png',
+        badge: '/assets/icon-180.png',
+      });
+    } catch (_) {}
+  }
+
+  _applyOrientationPref() {
+    const mode = this.prefs?.orientation || 'auto';
+    if (!window.screen?.orientation) return;
+    try {
+      if (mode === 'auto') {
+        window.screen.orientation.unlock?.();
+      } else {
+        window.screen.orientation.lock?.(mode).catch(() => {});
+      }
+    } catch (_) {}
   }
 
   _triggerWaveVisual(sendSignal = false, targetPeerId = null) {
@@ -908,7 +992,14 @@ export class RoomController {
     });
     if (vid) vid.style.opacity = showVid ? '1' : '0';
     if (fb) fb.style.display = showVid ? 'none' : 'flex';
-    if (av) av.textContent = (this.nameInput.trim()[0] || this.user?.name?.[0] || 'S').toUpperCase();
+    if (av) {
+      const avatar = getStoredAvatar('');
+      if (avatar) {
+        av.innerHTML = `<img src="${esc(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
+      } else {
+        av.textContent = (this.nameInput.trim()[0] || this.user?.name?.[0] || 'S').toUpperCase();
+      }
+    }
 
     if (camPill) {
       camPill.className = `perm-pill ${isCamActive ? 'ok' : this.permError ? 'err' : ''}`;
@@ -1102,8 +1193,9 @@ export class RoomController {
     const shouldAttach = this._hasAttachableVideo(peer, stream);
     const hasLive = this._hasLiveVideo(peer, stream, entry.vid);
     const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
+    const isSpot = this.viewMode === 'focus' && peer.peerId === this.spotlightPeerId;
     const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
-    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''}`;
+    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
   }
 
   _getOrCreateCarouselTile(peer) {
@@ -1121,6 +1213,15 @@ export class RoomController {
       vid.addEventListener('playing', refreshState);
       vid.addEventListener('resize', refreshState);
       vid.addEventListener('emptied', refreshState);
+      tile.addEventListener('click', (e) => {
+        if (e.target.closest('.ss-ctile-name')) return;
+        if (this.viewMode === 'focus') {
+          e.stopPropagation();
+          this.spotlightPeerId = entry.peer.peerId;
+          this._renderCarouselWorkspace();
+          this._toggleHud(true);
+        }
+      });
       name.addEventListener('click', (e) => {
         e.stopPropagation();
         this.peekPeer = entry.peer;
@@ -1160,8 +1261,8 @@ export class RoomController {
     const isScreenActive = (b.status === 'live' || b.status === 'preparing') && (hasStream || Boolean(emitterId));
 
     const ordered = isScreenActive
-      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 50)
-      : this._getOrderedPeers().slice(0, 50);
+      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 8)
+      : this._getOrderedPeers().slice(0, 8);
 
     // Clean up tiles for peers who disconnected
     const activePeerIds = new Set(st.peers.map((p) => p.peerId));
@@ -1199,9 +1300,33 @@ export class RoomController {
       this.carouselTrackEl.appendChild(pageEl);
     }
 
+    this.workspaceEl.classList.toggle('mode-grid', this.viewMode === 'grid');
+    this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus');
+    this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
+
+    if (this.viewMode === 'focus' && ordered.length > 0) {
+      const stillPresent = ordered.some((p) => p.peerId === this.spotlightPeerId);
+      if (!stillPresent) {
+        const speaker = ordered.find((p) => st.speakingIds?.[p.peerId]);
+        const remoteCam = ordered.find((p) => p.peerId !== selfId && p.camOn);
+        const firstRemote = ordered.find((p) => p.peerId !== selfId);
+        this.spotlightPeerId = (speaker || remoteCam || firstRemote || ordered[0]).peerId;
+      }
+      ordered.sort((a, b) => {
+        if (a.peerId === this.spotlightPeerId) return -1;
+        if (b.peerId === this.spotlightPeerId) return 1;
+        return 0;
+      });
+    }
+
     if (isScreenActive) {
       pageEl.style.display = 'flex';
       pageEl.style.flexDirection = 'row';
+      pageEl.style.gridTemplateColumns = '';
+      pageEl.style.gridTemplateRows = '';
+    } else if (this.viewMode === 'focus') {
+      pageEl.style.display = 'flex';
+      pageEl.style.flexDirection = 'column';
       pageEl.style.gridTemplateColumns = '';
       pageEl.style.gridTemplateRows = '';
     } else {
@@ -1224,6 +1349,7 @@ export class RoomController {
     });
 
     const visibleRemoteIds = [];
+    const selfAvatar = getStoredAvatar('');
     entries.forEach((entry, idx) => {
       const peer = ordered[idx];
       const isSelf = peer.peerId === selfId;
@@ -1232,7 +1358,11 @@ export class RoomController {
 
       entry.btn.style.background = getPeerTint(peer.peerId);
       entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
-      entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
+      if (isSelf && selfAvatar) {
+        entry.av.innerHTML = `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
+      } else {
+        entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
+      }
       const micStatus = peer.micOn ? '' : ' · sin mic';
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
       entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
@@ -1385,7 +1515,7 @@ export class RoomController {
     this.uiEl.hidden = !show;
     if (!show || !st.self) return;
 
-    const isRoomFull = st.peers.length >= (st.roomCapacity || 20);
+    const isRoomFull = st.peers.length >= (st.roomCapacity || 8);
     const isHost = st.self.role === 'host';
     const emitterId = st.meta?.emitterPeerId || null;
     const isSelfEmitter = Boolean(emitterId && emitterId === st.self.peerId);
@@ -1404,6 +1534,7 @@ export class RoomController {
       bStatus,
       this.leaveArmed,
       this.sheet,
+      this.viewMode,
       this.chatOpen,
       this.studioOpen,
       unreadCount,
@@ -1415,7 +1546,7 @@ export class RoomController {
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
         <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes" style="cursor:pointer">
-          <img class="ss-hud-s-icon" src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="" width="20" height="20" />
+          <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=5" alt="" width="20" height="20" />
           <span class="ss-hud-dot"></span>
           <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
           <span class="ss-hud-sep">·</span>
@@ -1426,6 +1557,7 @@ export class RoomController {
             ${iconInvite()}
             <span>INVITAR</span>
           </button>
+          <button type="button" class="orb sm ${this.viewMode !== 'grid' ? 'active-mint' : ''}" id="tView" aria-label="Vista y cámara" title="Vista y cámara">${iconGrid()}</button>
           <button type="button" class="orb sm ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat" title="Chat">${iconChat()}${
             unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''
           }</button>
@@ -1486,15 +1618,17 @@ export class RoomController {
     } else if (this.sheet === 'people') {
       sheetSig += `|${st.peers.map((p) => `${p.peerId}:${p.camOn}:${p.isEmitter}:${p.handRaised}`).join(',')}|${st.meta?.emitterPeerId || ''}|${this.kickArmedId}|${isRoomFull}`;
     } else if (this.sheet === 'view') {
-      sheetSig += `|${this.fitContain}|${st.self?.isEmitter}`;
+      sheetSig += `|${this.fitContain}|${this.viewMode}|${this.prefs.orientation}|${st.facingMode}|${st.self?.isEmitter}`;
     } else if (this.sheet === 'mod') {
       sheetSig += `|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
     } else if (this.sheet === 'acct') {
-      sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}`;
+      sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
       sheetSig += `|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
+    } else if (this.sheet === 'leave-confirm') {
+      sheetSig += `|${st.self?.role}`;
     }
 
     if (sheetSig !== this._lastSheetSig) {
@@ -1505,7 +1639,17 @@ export class RoomController {
       }
       this.sheetSlot.innerHTML = '';
 
-      if (this.sheet === 'superkey') {
+      if (this.sheet === 'avatar') {
+        this.adminCtrl = new AvatarEditorController(this.sheetSlot, {
+          onClose: () => this._setSheet('acct'),
+          onSaved: () => {
+            this._lastSheetSig = '';
+            this._setSheet('acct');
+            this._renderAll();
+          },
+          onToast: (m) => this.showToast(m),
+        });
+      } else if (this.sheet === 'superkey') {
         this.adminCtrl = new SuperKeyController(this.sheetSlot, {
           onClose: () => this._setSheet(null),
           onToast: (m) => this.showToast(m),
@@ -1560,6 +1704,10 @@ export class RoomController {
           orderedPeers,
           kickArmedId: this.kickArmedId,
           fitContain: this.fitContain,
+          viewMode: this.viewMode,
+          orientation: this.prefs.orientation,
+          facingMode: st.facingMode || 'user',
+          avatar: getStoredAvatar(''),
           screenSharing: Boolean(st.meta?.emitterPeerId === st.self?.peerId),
           meta: st.meta,
           endRoomArmed: this.endRoomArmed,
@@ -1809,13 +1957,38 @@ export class RoomController {
     this.backPillEl.hidden = !show;
   }
 
+  _showEndPromo() {
+    if (this._destroyed || this.engine.state.status !== 'ended') return;
+    this._endPhase = 'promo';
+    const closingEl = this.endEl.querySelector('#end-closing');
+    const promoEl = this.endEl.querySelector('#end-promo');
+    if (closingEl) closingEl.hidden = true;
+    if (promoEl) promoEl.hidden = false;
+  }
+
   _renderEndScreen() {
     const show = this.engine.state.status === 'ended';
+    const wasHidden = this.endEl.hidden;
     this.endEl.hidden = !show;
-    if (!show) return;
-    this.endEl.querySelector('#end-title').textContent = this.endTitle;
+    if (!show) {
+      if (this._endTimer) {
+        window.clearTimeout(this._endTimer);
+        this._endTimer = null;
+      }
+      return;
+    }
+    this.endEl.querySelector('#end-title').textContent = this.endTitle || 'SUITE finalizada';
     this.endEl.querySelector('#dur').textContent = `Duración · ${formatDuration(this.finalDurationSec)}`;
     this.endEl.querySelector('#mine').hidden = !this.user;
+    if (wasHidden) {
+      this._endPhase = 'closing';
+      const closingEl = this.endEl.querySelector('#end-closing');
+      const promoEl = this.endEl.querySelector('#end-promo');
+      if (closingEl) closingEl.hidden = false;
+      if (promoEl) promoEl.hidden = true;
+      if (this._endTimer) window.clearTimeout(this._endTimer);
+      this._endTimer = window.setTimeout(() => this._showEndPromo(), 2500);
+    }
   }
 
   _setSheet(next) {
@@ -2094,6 +2267,7 @@ export class RoomController {
       if (e.target.closest('#room-logo-refresh')) return this._handleSafeRefresh();
       if (e.target.closest('#tPe')) return this._setSheet('people');
       if (e.target.closest('#tIn')) return this._openInviteSafe();
+      if (e.target.closest('#tView')) return this._setSheet('view');
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
@@ -2148,20 +2322,7 @@ export class RoomController {
       } else if (d === 'view') {
         this._setSheet('view');
       } else if (d === 'leave') {
-        if (!this.leaveArmed) {
-          this.leaveArmed = true;
-          this.showToast('Toca de nuevo para salir');
-          if (this.leaveTimer) window.clearTimeout(this.leaveTimer);
-          this.leaveTimer = window.setTimeout(() => {
-            this.leaveArmed = false;
-            this._renderUiAndDock();
-          }, 3000);
-          this._renderUiAndDock();
-        } else {
-          this.endTitle = 'Hasta pronto';
-          this.mediaBroadcaster.stopPlayback();
-          this.engine.leaveRoom();
-        }
+        this._setSheet('leave-confirm');
       }
       this._resetHudTimer();
     });
@@ -2327,7 +2488,27 @@ export class RoomController {
     this.sheetSlot.addEventListener('click', async (e) => {
       const act = e.target.closest('[data-act]')?.getAttribute('data-act');
       if (act === 'close') return this._setSheet(null);
+      if (act === 'confirm-leave-all') {
+        this.endTitle = 'SUITE cerrada';
+        this.sheet = null;
+        this.engine.hostAction('endRoom');
+        this._renderAll();
+        window.setTimeout(() => {
+          if (this._destroyed) return;
+          this.mediaBroadcaster.stopPlayback();
+          this.engine.leaveRoom();
+        }, 220);
+        return;
+      }
+      if (act === 'confirm-leave') {
+        this.endTitle = 'Sesión finalizada';
+        this.sheet = null;
+        this.mediaBroadcaster.stopPlayback();
+        this.engine.leaveRoom();
+        return;
+      }
       if (act === 'open-invite') return this._openInviteSafe();
+      if (act === 'open-view') return this._setSheet('view');
       if (act === 'open-broadcast') return this._setSheet('broadcast');
       if (act === 'switch-app') return this._setSheet('shareapp');
       if (act === 'open-superkey') return this._setSheet('superkey');
@@ -2338,10 +2519,13 @@ export class RoomController {
       }
       if (act === 'toggle-silent') {
         this.silentMode = !this.silentMode;
+        this.prefs = { ...this.prefs, snd: !this.silentMode };
+        savePrefs(this.prefs);
         this.showToast(this.silentMode ? 'Modo silencio' : 'Sonidos y avisos activados');
         return this._renderAll();
       }
       if (act === 'open-acct') return this._setSheet('acct');
+      if (act === 'edit-avatar') return this._setSheet('avatar');
       if (act === 'open-mod') return this._setSheet('mod');
       if (act === 'open-admin') return this._setSheet('admin');
       if (act === 'retry-media') {
@@ -2470,8 +2654,36 @@ export class RoomController {
         return;
       }
 
+      const modeBtn = e.target.closest('[data-view-mode]');
+      if (modeBtn) {
+        this.viewMode = modeBtn.getAttribute('data-view-mode') || 'grid';
+        const labels = { grid: 'Mosaico', focus: 'Foco Pro', cinema: 'Cine' };
+        this.showToast(`Vista: ${labels[this.viewMode] || 'Mosaico'}`);
+        return this._renderAll();
+      }
+
+      const orientBtn = e.target.closest('[data-view-orient]');
+      if (orientBtn) {
+        const orientation = orientBtn.getAttribute('data-view-orient') || 'auto';
+        this.prefs = { ...this.prefs, orientation };
+        savePrefs(this.prefs);
+        this._applyOrientationPref();
+        this.showToast(
+          orientation === 'landscape'
+            ? 'Orientación horizontal'
+            : orientation === 'portrait'
+              ? 'Orientación vertical'
+              : 'Orientación automática',
+        );
+        return this._renderSheetAndPeek();
+      }
+
       const viewAct = e.target.closest('[data-view]')?.getAttribute('data-view');
       if (viewAct) {
+        if (viewAct === 'flip') {
+          await this.engine.flipCamera();
+          return this._renderSheetAndPeek();
+        }
         this.sheet = null;
         if (viewAct === 'full') {
           this.fitContain = !this.fitContain;
@@ -2498,21 +2710,7 @@ export class RoomController {
           this.engine.hostAction('waitingRoom', { value: next });
           this.showToast(next ? 'Sala de espera activa' : 'Entrada directa activa');
         } else if (modAct === 'endRoom') {
-          if (!this.endRoomArmed) {
-            this.endRoomArmed = true;
-            this.showToast('Toca de nuevo para terminar la sala para todos');
-            if (this.endRoomTimer) window.clearTimeout(this.endRoomTimer);
-            this.endRoomTimer = window.setTimeout(() => {
-              this.endRoomArmed = false;
-              this._renderSheetAndPeek();
-            }, 3000);
-            this._renderSheetAndPeek();
-          } else {
-            this.engine.hostAction('endRoom');
-            this.endTitle = 'Sala terminada';
-            this.sheet = null;
-            this._renderAll();
-          }
+          this._setSheet('leave-confirm');
         }
       }
     });
@@ -2554,17 +2752,23 @@ export class RoomController {
       this._handleBackAction();
     });
 
-    this.endEl.querySelector('#rejoin').addEventListener('click', () => {
-      this.engine.joinRoom({
-        roomCode: this.initialRoomCode,
-        pass: this.passInput || this.initialPass || this.user?.suitePass,
-        name: this.nameInput || this.user?.name || 'Invitado',
-        mode: 'normal',
-        micOn: this.preMicOn,
-        camOn: this.preCamOn,
-        wantHost: this.wantHost,
-        requireMedia: false,
-      });
+    this.endEl.querySelector('#end-closing')?.addEventListener('click', () => this._showEndPromo());
+    this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
+      const url = typeof window !== 'undefined' ? window.location.origin + '/' : 'https://spacesuite.pages.dev/';
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'SPACE SUITE', text: 'Salas de video privadas HD en spaceSUITE', url });
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        this.showToast('Enlace copiado');
+      } catch {
+        this.showToast(url);
+      }
     });
     this.endEl.querySelector('#mine').addEventListener('click', () => {
       if (this.user) this.onNewRoom(this.user.suiteCode, this.user.suitePass);
@@ -2683,11 +2887,15 @@ export class RoomController {
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
     if (this._onPerkUnlocked) window.removeEventListener('spacesuite:perk_unlocked', this._onPerkUnlocked);
     if (this._elapsedIv) window.clearInterval(this._elapsedIv);
+    if (this._endTimer) window.clearTimeout(this._endTimer);
     if (this.backTimer) window.clearTimeout(this.backTimer);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     if (this.leaveTimer) window.clearTimeout(this.leaveTimer);
     if (this.endRoomTimer) window.clearTimeout(this.endRoomTimer);
     if (this.kickTimer) window.clearTimeout(this.kickTimer);
+    try {
+      window.screen?.orientation?.unlock?.();
+    } catch (_) {}
     if (this.adminCtrl) this.adminCtrl.destroy();
     this.chatHud.destroy();
     if (!this.handedOffPreview) this._stopPreviewStream();

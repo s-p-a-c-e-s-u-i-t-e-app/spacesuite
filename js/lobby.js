@@ -28,6 +28,7 @@ import {
   clearSuiteUser,
   getLatidosBalance,
   getShareTrialState,
+  getStoredAvatar,
   getStoredName,
   loadPrefs,
   savePrefs,
@@ -35,6 +36,7 @@ import {
 } from './identity.js';
 import {
   AdminPanelController,
+  AvatarEditorController,
   SuperKeyController,
   bindMiniTiendaEvents,
   bindShareSheetEvents,
@@ -324,35 +326,36 @@ export class LobbyController {
         </button>`;
 
     let body = '';
+    const avatar = getStoredAvatar('');
     if (sc === 'welcome') {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
           <div style="text-align:center;margin-bottom:1rem">
-            <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="spaceSUITE" width="88" height="88" style="border-radius:24px;object-fit:cover;border:2px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.65);margin:0 auto 12px" />
-            <h2 style="font-size:1.5rem;font-weight:800;color:#ffffff;margin:0 0 4px">spaceSUITE Pro</h2>
-            <p style="font-size:0.85rem;color:#94a3b8;margin:0">Conexión en vivo de alta definición</p>
+            <img src="/assets/icon-512.png" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
+            <h2 style="font-size:1.45rem;font-weight:800;color:#ffffff;margin:0 0 2px">spaceSUITE</h2>
+            <p style="font-size:0.82rem;color:#94a3b8;margin:0">Video privado HD</p>
           </div>
 
           <div class="lb-tiles" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
             <button type="button" class="lb-t g" data-act="enter-suite" style="padding:15px 12px">
               ${iconCam()}
-              <span style="font-size:0.85rem;font-weight:700">Crear Sala Privada</span>
-              <small style="color:rgba(255,255,255,0.7);font-size:0.72rem">Instantánea y segura</small>
+              <span style="font-size:0.85rem;font-weight:700">Crear SUITE</span>
+              <small style="color:rgba(255,255,255,0.72);font-size:0.72rem">Al instante</small>
             </button>
             <button type="button" class="lb-t" data-go="code" style="padding:15px 12px">
               ${iconInvite()}
-              <span style="font-size:0.85rem;font-weight:700">Unirse con Código</span>
-              <small style="color:var(--dim);font-size:0.72rem">Tengo código de sala</small>
+              <span style="font-size:0.85rem;font-weight:700">Unirse</span>
+              <small style="color:var(--dim);font-size:0.72rem">Con código</small>
             </button>
             <button type="button" class="lb-t" data-go="plans" style="padding:15px 12px">
               ${iconShield()}
-              <span style="font-size:0.85rem;font-weight:700">Planes y Tarifas</span>
-              <small style="color:var(--dim);font-size:0.72rem">Suite Ilimitada</small>
+              <span style="font-size:0.85rem;font-weight:700">Planes</span>
+              <small style="color:var(--dim);font-size:0.72rem">Membresías</small>
             </button>
             <button type="button" class="lb-t" data-go="login" style="padding:15px 12px">
               ${iconUsers()}
-              <span style="font-size:0.85rem;font-weight:700">Tengo Cuenta</span>
-              <small style="color:var(--dim);font-size:0.72rem">Iniciar sesión</small>
+              <span style="font-size:0.85rem;font-weight:700">Iniciar sesión</span>
+              <small style="color:var(--dim);font-size:0.72rem">Tengo cuenta</small>
             </button>
           </div>
 
@@ -363,14 +366,14 @@ export class LobbyController {
             </button>
             <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(37, 99, 235,0.3);background:rgba(37, 99, 235,0.08);color:#60A5FA">
               ${iconReaction('heartbeat')}
-              <span>Tienda de Latidos</span>
+              <span>Tienda</span>
             </button>
           </div>
 
           ${pwaBtnHtml}
         </div>
         <div class="tr-bar">
-          <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1.02rem;padding:15px;font-weight:700">Entrar a mi Suite</button>
+          <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1rem;padding:15px;font-weight:700">Entrar a mi SUITE</button>
         </div>
       `;
     } else if (sc === 'reg') {
@@ -378,31 +381,31 @@ export class LobbyController {
         <form id="lobby-reg-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="52" height="52" />
+              <img class="ss-crest-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="52" height="52" />
             </div>
-            <h2>Crea tu cuenta</h2>
-            <p>Tu cuenta te da una Suite privada con código y clave propios.</p>
+            <h2>Crear cuenta</h2>
+            <p>Obtén tu SUITE privada con código y clave.</p>
             <input type="text" maxlength="24" placeholder="Nombre o alias" data-field="regName" value="${esc(f.regName)}" autocomplete="nickname" />
             <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="regEmail" value="${esc(f.regEmail)}" autocomplete="email" />
             <div class="pw-wrap">
-              <input type="${f.showRegPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña (8+, con letras y números)" data-field="regPass" value="${esc(f.regPass)}" autocomplete="new-password" />
-              <button type="button" class="pw-eye" data-eye="showRegPass" aria-label="${f.showRegPass ? 'Ocultar contraseña' : 'Ver contraseña'}">${iconEye(f.showRegPass)}</button>
+              <input type="${f.showRegPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña (8+ letras y números)" data-field="regPass" value="${esc(f.regPass)}" autocomplete="new-password" />
+              <button type="button" class="pw-eye" data-eye="showRegPass" aria-label="${f.showRegPass ? 'Ocultar' : 'Ver'}">${iconEye(f.showRegPass)}</button>
             </div>
             <div class="pw-wrap">
               <input type="${f.showRegPass2 ? 'text' : 'password'}" maxlength="200" placeholder="Repite la contraseña" data-field="regPass2" value="${esc(f.regPass2)}" autocomplete="new-password" />
-              <button type="button" class="pw-eye" data-eye="showRegPass2" aria-label="${f.showRegPass2 ? 'Ocultar contraseña' : 'Ver contraseña'}">${iconEye(f.showRegPass2)}</button>
+              <button type="button" class="pw-eye" data-eye="showRegPass2" aria-label="${f.showRegPass2 ? 'Ocultar' : 'Ver'}">${iconEye(f.showRegPass2)}</button>
             </div>
             <label class="tr-d2">
-              <span>Fecha de nacimiento</span>
+              <span>Nacimiento</span>
               <input type="date" max="${dob18()}" data-field="regDob" value="${esc(f.regDob)}" />
             </label>
             <label class="tr-l">
               <input type="checkbox" data-check="regTerms" ${f.regTerms ? 'checked' : ''} />
-              <span>Tengo 18 años o más y acepto los términos y el aviso de privacidad</span>
+              <span>Soy mayor de 18 y acepto los términos</span>
             </label>
           </div>
           <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Creando…' : 'Crear mi cuenta'}</button>
+            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Creando…' : 'Crear cuenta'}</button>
             <button type="button" class="tr-g" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>Continuar con Google</button>
             <button type="button" class="tr-g" data-go="welcome">Volver</button>
           </div>
@@ -412,18 +415,18 @@ export class LobbyController {
       body = `
         <form id="lobby-verify-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
-            <h2>Activa tu cuenta</h2>
-            <p>Escribe el código de 6 dígitos que aparece abajo para activar la cuenta de <b>${esc(f.verifyEmail)}</b>.</p>
+            <h2>Activar cuenta</h2>
+            <p>Código para <b>${esc(f.verifyEmail)}</b></p>
             ${
               f.deliveredVia === 'dev' && f.devCodeHint
-                ? `<div class="verify-banner"><span>Código de verificación:</span><b>${esc(f.devCodeHint)}</b></div>`
+                ? `<div class="verify-banner"><span>Código:</span><b>${esc(f.devCodeHint)}</b></div>`
                 : ''
             }
             <input type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" data-field="verifyCode" value="${esc(f.verifyCode)}" autocomplete="one-time-code" />
             <button type="button" class="tr-k" data-act="resend" ${this.submitting ? 'disabled' : ''}>Reenviar código</button>
           </div>
           <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Activando…' : 'Activar cuenta'}</button>
+            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Activando…' : 'Activar'}</button>
             <button type="button" class="tr-g" data-go="reg">Cambiar correo</button>
           </div>
         </form>
@@ -433,16 +436,16 @@ export class LobbyController {
         <form id="lobby-login-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/aistudio/1796387954653_1b39158d.jpg" alt="SPACE SUITE" width="52" height="52" />
+              <img class="ss-crest-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="52" height="52" />
             </div>
-            <h2>Entrar a tu cuenta</h2>
-            <p>Con el correo verificado y tu contraseña, o directo con Google.</p>
+            <h2>Iniciar sesión</h2>
+            <p>Ingresa con tu correo o Google.</p>
             <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="logEmail" value="${esc(f.logEmail)}" autocomplete="email" />
             <div class="pw-wrap">
               <input type="${f.showLogPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña" data-field="logPass" value="${esc(f.logPass)}" autocomplete="current-password" />
-              <button type="button" class="pw-eye" data-eye="showLogPass" aria-label="${f.showLogPass ? 'Ocultar contraseña' : 'Ver contraseña'}">${iconEye(f.showLogPass)}</button>
+              <button type="button" class="pw-eye" data-eye="showLogPass" aria-label="${f.showLogPass ? 'Ocultar' : 'Ver'}">${iconEye(f.showLogPass)}</button>
             </div>
-            <button type="button" class="tr-k" data-go="reg">¿No tienes cuenta? Crear cuenta</button>
+            <button type="button" class="tr-k" data-go="reg">Crear cuenta</button>
           </div>
           <div class="tr-bar">
             <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Validando…' : 'Entrar'}</button>
@@ -455,17 +458,17 @@ export class LobbyController {
       body = `
         <div class="tr-body">
           <div class="lb-h">
-            <button type="button" class="tlg-btn" data-act="refresh" aria-label="Actualizar inicio">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1px solid rgba(147,197,253,0.3);box-shadow:0 8px 20px rgba(0,0,0,0.55)" />
+            <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
+              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
             </button>
             <div>
-              <b>Hola, ${esc(u.name)}</b>
+              <b>${esc(u.name)}</b>
               <small>${esc(u.plan)} · ${getLatidosBalance()} Latidos</small>
             </div>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:12px">
-            <button type="button" class="tr-b" data-act="enter-suite" style="flex:1;padding:12px;font-size:0.95rem;font-weight:700">Entrar a mi Suite</button>
+            <button type="button" class="tr-b" data-act="enter-suite" style="flex:1;padding:12px;font-size:0.95rem;font-weight:700">Entrar a mi SUITE</button>
             <button type="button" class="btn-superkey" data-act="open-superkey">
               ${iconSuperKey()}
               <span>SUPER KEY</span>
@@ -474,12 +477,12 @@ export class LobbyController {
 
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
-            <button type="button" class="lb-t" data-act="open-tienda">${iconReaction('heartbeat')}<span>Mini Tienda</span></button>
+            <button type="button" class="lb-t" data-act="open-tienda">${iconReaction('heartbeat')}<span>Tienda</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
             <button type="button" class="lb-t" data-sheet="invite">${iconSendPlane()}<span>Invitar</span></button>
             ${
               u.role === 'admin'
-                ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Panel Admin</span></button>
+                ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>
                    <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
                 : `<button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
             }
@@ -489,13 +492,13 @@ export class LobbyController {
             <div style="display:flex;align-items:center;gap:12px;width:100%">
               <img src="/assets/aistudio/1796387806774_3f7820e4.jpg" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-                <span>Mi SUITE · siempre la misma</span>
+                <span>Mi SUITE</span>
                 <b>${esc(u.suiteCode)}</b>
                 <small>Clave ${esc(u.suitePass)}</small>
               </div>
             </div>
             <div class="lb-card-actions">
-              <button type="button" data-act="copy-own">Copiar código y clave</button>
+              <button type="button" data-act="copy-own">Copiar</button>
               <button type="button" data-sheet="invite">Compartir</button>
             </div>
           </div>
@@ -504,8 +507,8 @@ export class LobbyController {
         </div>
         <div class="tr-bar">
           <div class="tr-row2">
-            <button type="button" class="tr-k" data-sheet="acct">Mi plan y cuenta</button>
-            <button type="button" class="tr-k dg" data-act="logout">Cerrar sesión</button>
+            <button type="button" class="tr-k" data-sheet="acct">Mi cuenta</button>
+            <button type="button" class="tr-k dg" data-act="logout">Salir</button>
           </div>
         </div>
       `;
@@ -513,11 +516,11 @@ export class LobbyController {
       body = `
         <form id="lobby-code-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
-            <h2>Entrar a una SUITE</h2>
-            <p>Escribe el código y la clave que te compartieron.</p>
-            <input type="text" maxlength="24" placeholder="Tu nombre en la sala" data-field="joinName" value="${esc(f.joinName)}" />
+            <h2>Unirse a SUITE</h2>
+            <p>Código y clave de la sala.</p>
+            <input type="text" maxlength="24" placeholder="Tu nombre" data-field="joinName" value="${esc(f.joinName)}" />
             <input type="text" maxlength="24" placeholder="SS-SALA-XXXXXXXXXX" data-field="joinCode" value="${esc(f.joinCode)}" autocapitalize="characters" autocomplete="off" />
-            <input type="text" maxlength="8" placeholder="Clave (4 caracteres, opcional)" data-field="joinPass" value="${esc(f.joinPass)}" autocapitalize="characters" autocomplete="off" />
+            <input type="text" maxlength="8" placeholder="Clave (opcional)" data-field="joinPass" value="${esc(f.joinPass)}" autocapitalize="characters" autocomplete="off" />
           </div>
           <div class="tr-bar">
             <button type="submit" class="tr-b">Entrar</button>
@@ -528,16 +531,16 @@ export class LobbyController {
     } else if (sc === 'plans') {
       body = `
         <div class="tr-body">
-          <h2>Membresías</h2>
-          <p>Conexión directa, ilimitada y sin cortes en tu propio universo.</p>
+          <h2>Planes</h2>
+          <p>Elige tu capacidad y beneficios.</p>
           <div class="plans-container">
             <div class="plan-touch-card featured" role="button" tabindex="0" data-act="plan-vip">
               <div class="plan-line-1">
                 <span class="plan-name">VIP Ilimitado</span>
                 <span class="plan-price">$20.30 USD <small>/ sem</small></span>
               </div>
-              <div class="plan-line-2">Salas de hasta 50 personas sin límite de tiempo.</div>
-              <div class="plan-line-3"><span class="badge-crimson">10 Latidos incluidos</span> · Auras exclusivas y audio espacial total.</div>
+              <div class="plan-line-2">Hasta 8 personas con video fluido.</div>
+              <div class="plan-line-3"><span class="badge-crimson">10 Latidos</span> · Audio espacial total.</div>
             </div>
 
             <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-connect">
@@ -545,22 +548,22 @@ export class LobbyController {
                 <span class="plan-name">Connect 30 Días</span>
                 <span class="plan-price">$24.50 USD <small>único</small></span>
               </div>
-              <div class="plan-line-2">120 llamadas directas cara a cara y 150 timbres prioritarios.</div>
-              <div class="plan-line-3">Suite fija permanente con transcripción limpia en vivo y soporte ágil.</div>
+              <div class="plan-line-2">120 llamadas 1:1 y 150 timbres prioritarios.</div>
+              <div class="plan-line-3">SUITE fija y subtítulos en vivo.</div>
             </div>
 
             <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-shield">
               <div class="plan-line-1">
-                <span class="plan-name">Pase Escudo 14 Días</span>
+                <span class="plan-name">Escudo 14 Días</span>
                 <span class="plan-price">$14.00 USD <small>único</small></span>
               </div>
-              <div class="plan-line-2">Acceso completo cara a cara sin restricciones de horario.</div>
-              <div class="plan-line-3">50 timbres de cortesía y asistencia directa de SUPER KEY.</div>
+              <div class="plan-line-2">Acceso libre sin límite de horario.</div>
+              <div class="plan-line-3">50 timbres + asistencia SUPER KEY.</div>
             </div>
           </div>
         </div>
         <div class="tr-bar">
-          ${!u ? `<button type="button" class="tr-b" data-go="reg">Crear cuenta gratis</button>` : ''}
+          ${!u ? `<button type="button" class="tr-b" data-go="reg">Crear cuenta</button>` : ''}
           <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
         </div>
       `;
@@ -645,23 +648,49 @@ export class LobbyController {
       return;
     }
 
+    if (sh === 'avatar') {
+      this.adminCtrl = new AvatarEditorController(this.sheetSlot, {
+        onClose: () => this._setSheet(u ? 'acct' : null),
+        onSaved: () => {
+          this._renderTour();
+          this._setSheet(u ? 'acct' : null);
+        },
+        onToast: (m) => this.showToast(m),
+      });
+      return;
+    }
+
     if (sh === 'acct' && u) {
+      const avatar = getStoredAvatar('');
       this.sheetSlot.innerHTML = `
         <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
           <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
-          <h2 id="sh">${esc(u.name)}</h2>
-          <p id="sp">${esc(u.plan)}</p>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+            ${
+              avatar
+                ? `<img src="${esc(avatar)}" alt="${esc(u.name)}" width="52" height="52" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(96,165,250,0.45)" />`
+                : `<i class="av" style="width:52px;height:52px;font-size:1.25rem">${esc((u.name || 'S').charAt(0).toUpperCase())}</i>`
+            }
+            <div>
+              <h2 id="sh" style="margin:0;padding:0;font-size:1.18rem">${esc(u.name)}</h2>
+              <p id="sp" style="margin:2px 0 0;font-size:0.78rem">${esc(u.plan)}</p>
+            </div>
+          </div>
           <div id="sf">
+            <div class="row">
+              <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Subir o capturar'}</small></span>
+              <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-lsh="edit-avatar">${iconCam()}</button>
+            </div>
             ${
               u.role === 'admin'
-                ? `<div class="row"><span><b>Panel Admin Pro</b><small>Métricas en vivo, salas y usuarios</small></span><button type="button" class="orb sm active-mint" data-lsh="admin">${iconChart()}</button></div>`
+                ? `<div class="row"><span><b>Admin</b><small>Métricas y salas</small></span><button type="button" class="orb sm active-mint" data-lsh="admin">${iconChart()}</button></div>`
                 : ''
             }
-            <div class="row"><span><b>Planes</b><small>Cambiar o renovar tu plan</small></span><button type="button" class="orb sm" data-lsh="plans">${iconCheck()}</button></div>
+            <div class="row"><span><b>Planes</b><small>${esc(u.plan)}</small></span><button type="button" class="orb sm" data-lsh="plans">${iconCheck()}</button></div>
             <div class="row">
-              <span><b>Nombre en las salas</b><small>${this.editingName ? 'Mínimo 2 caracteres' : `Ahora: ${esc(u.name)}`}</small></span>
+              <span><b>Nombre</b><small>${this.editingName ? 'Mínimo 2 letras' : esc(u.name)}</small></span>
               <button type="button" class="orb sm" data-lsh="${this.editingName ? 'cancel-name' : 'edit-name'}" aria-label="${
-                this.editingName ? 'Cancelar edición' : 'Editar nombre'
+                this.editingName ? 'Cancelar' : 'Editar nombre'
               }">${this.editingName ? iconClose() : iconUsers()}</button>
             </div>
             ${
@@ -672,9 +701,9 @@ export class LobbyController {
                   </form>`
                 : ''
             }
-            <div class="row"><span><b>Sonidos y avisos</b><small>Sonido y vibración</small></span><button type="button" class="orb sm" data-lsh="prefs">${iconBell()}</button></div>
-            <div class="row"><span><b>Compartir la app</b><small>Envía el enlace por WhatsApp, Telegram o X</small></span><button type="button" class="orb sm" data-lsh="shareapp">${iconShare()}</button></div>
-            <div class="row"><span><b style="color:var(--danger)">Cerrar sesión</b><small>Sales de tu cuenta en este teléfono</small></span><button type="button" class="orb sm rm" data-lsh="logout">${iconLeave()}</button></div>
+            <div class="row"><span><b>Sonidos y avisos</b><small>Alertas, volumen y pantalla</small></span><button type="button" class="orb sm" data-lsh="prefs">${iconBell()}</button></div>
+            <div class="row"><span><b>Compartir app</b></span><button type="button" class="orb sm" data-lsh="shareapp">${iconShare()}</button></div>
+            <div class="row"><span><b style="color:var(--danger)">Cerrar sesión</b></span><button type="button" class="orb sm rm" data-lsh="logout">${iconLeave()}</button></div>
           </div>
         </section>
       `;
@@ -685,36 +714,42 @@ export class LobbyController {
     }
 
     if (sh === 'prefs') {
+      const notifPerm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+      const notifLabel = notifPerm === 'granted' ? 'Activadas' : notifPerm === 'denied' ? 'Bloqueadas en navegador' : notifPerm === 'unsupported' ? 'No soportadas' : 'Pendientes';
       this.sheetSlot.innerHTML = `
         <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
           <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
-          <h2 id="sh">Sonidos y avisos</h2>
-          <p id="sp">Volumen, notificaciones y orientación de pantalla.</p>
+          <h2 id="sh">Alertas y Pantalla</h2>
+          <p id="sp">Sonidos, notificaciones y orientación.</p>
           <div id="sf">
             <div class="row">
-              <span><b>Efectos de sonido</b><small>Tocar, entrar, salir y mensajes</small></span>
+              <span><b>Efectos de sonido</b><small>${this.prefs.snd ? 'Activos' : 'Silenciados'}</small></span>
               <button type="button" class="orb sm ${this.prefs.snd ? 'active-mint' : ''}" data-pref="snd">${iconBell(!this.prefs.snd)}</button>
             </div>
             <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
               <div style="display:flex;justify-content:space-between;align-items:center">
-                <b>Volumen de alertas</b>
-                <small>${this.prefs.volume}%</small>
+                <b>Volumen</b>
+                <small id="prefs-vol-val">${this.prefs.volume}%</small>
               </div>
               <div style="display:flex;gap:8px;align-items:center">
                 <input type="range" min="0" max="100" step="5" value="${this.prefs.volume}" class="cs-slider" data-pref-vol style="flex:1" />
-                <button type="button" class="tr-g" data-act="test-sound" style="padding:6px 12px;font-size:0.78rem">Probar</button>
+                <button type="button" class="tr-g" data-act="test-sound" style="padding:6px 12px;min-height:36px;font-size:0.78rem">Probar</button>
               </div>
             </div>
             <div class="row">
-              <span><b>Vibración háptica</b><small>Al tocar y notificaciones</small></span>
+              <span><b>Vibración háptica</b><small>${this.prefs.vib ? 'Activa' : 'Apagada'}</small></span>
               <button type="button" class="orb sm ${this.prefs.vib ? 'active-mint' : ''}" data-pref="vib">${iconBell(!this.prefs.vib)}</button>
             </div>
+            <div class="row">
+              <span><b>Notificaciones reales</b><small>${notifLabel}</small></span>
+              <button type="button" class="orb sm ${notifPerm === 'granted' ? 'active-mint' : ''}" data-act="req-notif" ${notifPerm === 'unsupported' ? 'disabled' : ''}>${iconBell(notifPerm === 'denied')}</button>
+            </div>
             <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
-              <b>Orientación preferida de sala</b>
+              <b>Orientación de sala</b>
               <select data-pref-orientation style="width:100%;padding:10px;border-radius:10px;background:var(--s2);border:1px solid var(--ln);color:#fff">
-                <option value="auto" ${this.prefs.orientation === 'auto' ? 'selected' : ''}>Automática (según dispositivo)</option>
-                <option value="landscape" ${this.prefs.orientation === 'landscape' ? 'selected' : ''}>Horizontal (Landscape)</option>
-                <option value="portrait" ${this.prefs.orientation === 'portrait' ? 'selected' : ''}>Vertical (Portrait)</option>
+                <option value="auto" ${this.prefs.orientation === 'auto' ? 'selected' : ''}>Automática</option>
+                <option value="landscape" ${this.prefs.orientation === 'landscape' ? 'selected' : ''}>Horizontal</option>
+                <option value="portrait" ${this.prefs.orientation === 'portrait' ? 'selected' : ''}>Vertical</option>
               </select>
             </div>
           </div>
@@ -902,13 +937,35 @@ export class LobbyController {
       else if (e.target.id === 'lobby-code-form') this._handleJoinByCode();
     });
 
-    this.sheetSlot.addEventListener('click', (e) => {
+    this.sheetSlot.addEventListener('click', async (e) => {
+      const shAct = e.target.closest('[data-act]')?.getAttribute('data-act');
+      if (shAct === 'test-sound') {
+        playSound('msg');
+        if (this.prefs.vib && 'vibrate' in navigator) {
+          try { navigator.vibrate(55); } catch (_) {}
+        }
+        this.showToast('Sonido reproducido');
+        return;
+      }
+      if (shAct === 'req-notif') {
+        if (typeof Notification === 'undefined') return;
+        try {
+          const res = await Notification.requestPermission();
+          this.showToast(res === 'granted' ? 'Notificaciones activadas' : 'Permiso no concedido');
+          this._renderSheet();
+        } catch {
+          this.showToast('No se pudieron activar');
+        }
+        return;
+      }
+
       const lsh = e.target.closest('[data-lsh]')?.getAttribute('data-lsh');
       if (lsh) {
         if (lsh === 'close') this._setSheet(null);
         else if (lsh === 'admin') this._setSheet('admin');
         else if (lsh === 'prefs') this._setSheet('prefs');
         else if (lsh === 'shareapp') this._setSheet('shareapp');
+        else if (lsh === 'edit-avatar') this._setSheet('avatar');
         else if (lsh === 'plans') {
           this._setSheet(null);
           this._setScreen('plans');
@@ -943,6 +1000,8 @@ export class LobbyController {
         const vol = Number(e.target.value);
         this.prefs = { ...this.prefs, volume: vol };
         savePrefs(this.prefs);
+        const lbl = this.sheetSlot.querySelector('#prefs-vol-val');
+        if (lbl) lbl.textContent = `${vol}%`;
       }
     });
 

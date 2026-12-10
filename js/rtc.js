@@ -1,4 +1,4 @@
-export const ROOM_CAPACITY = 50;
+export const ROOM_CAPACITY = 8;
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 640 },
@@ -739,13 +739,34 @@ export class RoomEngine {
       this.manualLeave = true;
       this._stopSocket();
       this._stopPolling();
+      this.roomCode = '';
       this._closeAllP2P();
       this.state.localStream?.getTracks().forEach((t) => t.stop());
-      this._emit({
-        localStream: null,
-        rejectionMessage: String(msg.message || 'No pudiste entrar a la sala.'),
-        status: 'rejected',
-      });
+      this.state.broadcastStream?.getTracks().forEach((t) => t.stop());
+      this.state.screenStream?.getTracks().forEach((t) => t.stop());
+      if (msg.reason === 'ended') {
+        this._emit({
+          localStream: null,
+          broadcastStream: null,
+          remoteBroadcastStream: null,
+          screenStream: null,
+          peers: [],
+          waiting: [],
+          typingPeers: [],
+          self: null,
+          rejectionMessage: String(msg.message || 'La suite ha finalizado.'),
+          status: 'ended',
+        });
+      } else {
+        this._emit({
+          localStream: null,
+          broadcastStream: null,
+          remoteBroadcastStream: null,
+          screenStream: null,
+          rejectionMessage: String(msg.message || 'No pudiste entrar a la sala.'),
+          status: 'rejected',
+        });
+      }
       return;
     }
 
@@ -991,6 +1012,7 @@ export class RoomEngine {
             if (data.ended || data.rejected) {
               this._handleWsPayload({
                 type: 'room:rejected',
+                reason: data.ended ? 'ended' : data.rejection?.reason || 'rejected',
                 message: data.rejection?.message || 'La sala fue cerrada.',
               });
               return;

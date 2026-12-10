@@ -19,6 +19,7 @@ const ALLOWED_ROOT_FILES = new Set([
   '/manifest.webmanifest',
   '/sw.js',
   '/favicon.ico',
+  '/spacesuite-completo.html',
 ]);
 const ALLOWED_PREFIXES = ['/js/', '/assets/'];
 
@@ -126,7 +127,7 @@ const runtimeEnv = {
               ok: true,
               code,
               participants: wsHub.getRoomCount(code),
-              maxParticipants: 50,
+              maxParticipants: 8,
             }),
             { headers: { 'Content-Type': 'application/json; charset=utf-8' } },
           );
@@ -341,7 +342,7 @@ async function handleStatic(req, res, pathname) {
   const ext = path.extname(fileToServe).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
   let data = await fs.readFile(fileToServe);
-  if (ext === '.html') {
+  if (ext === '.html' && cleanPath === '/index.html') {
     const publicOrigin = resolvePublicOrigin(req);
     const html = data
       .toString('utf8')

@@ -51,6 +51,8 @@ import {
   deductLatidos,
   getLatidosBalance,
   getPurchasedPerks,
+  getStoredAvatar,
+  setStoredAvatar,
   unlockPerk,
 } from './identity.js';
 
@@ -68,23 +70,23 @@ export function renderShareSheetHtml(opts) {
   const isApp = opts.mode === 'shareapp';
   const hostDisplay = typeof window !== 'undefined' ? window.location.host : opts.link;
   const sub = opts.trialOffer
-    ? 'Comparte por WhatsApp, Telegram, X o copia el enlace para activar 7 días y +3 Latidos.'
+    ? 'Comparte para activar 7 días + 3 Latidos.'
     : isApp
-      ? 'Manda el enlace de la app a quien quieras.'
-      : 'Cada persona espera tu aprobación para entrar.';
+      ? 'Comparte spaceSUITE.'
+      : 'Acceso sujeto a tu aprobación.';
 
   return `
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
       <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">
         ${iconClose()}
       </button>
-      <h2 id="sh">${isApp ? 'Compartir spaceSUITE' : 'Invitar a tu SUITE'}</h2>
+      <h2 id="sh">${isApp ? 'Compartir app' : 'Invitar'}</h2>
       <p id="sp">${sub}</p>
       <div id="sf">
         ${
           isApp
             ? `<div class="kv"><span>Enlace</span><b>${esc(hostDisplay)}</b></div>`
-            : `<div class="kv"><span>Código de SUITE</span><b>${esc(opts.code)}</b></div>
+            : `<div class="kv"><span>Código</span><b>${esc(opts.code)}</b></div>
                <div class="kv"><span>Clave</span><b>${esc(opts.pass || 'Libre')}</b></div>`
         }
         <div class="shr">
@@ -98,14 +100,13 @@ export function renderShareSheetHtml(opts) {
         </div>
         <div class="row2">
           <button type="button" data-act="copy-link">Copiar enlace</button>
-          ${!isApp ? `<button type="button" data-act="copy-cred">Copiar código y clave</button>` : ''}
+          ${!isApp ? `<button type="button" data-act="copy-cred">Copiar clave</button>` : ''}
         </div>
         ${
-          !isApp
-            ? `<p>El enlace entra directo con la clave. Si prefieres, comparte solo el código y la clave por separado.</p>
-               <div class="row2">
-                 ${opts.hasSwitchApp ? `<button type="button" data-act="switch-app">Compartir la app</button>` : ''}
-                 ${opts.hasOpenInstall ? `<button type="button" data-act="open-install">Instalar la app</button>` : ''}
+          !isApp && (opts.hasSwitchApp || opts.hasOpenInstall)
+            ? `<div class="row2">
+                 ${opts.hasSwitchApp ? `<button type="button" data-act="switch-app">Compartir app</button>` : ''}
+                 ${opts.hasOpenInstall ? `<button type="button" data-act="open-install">Instalar app</button>` : ''}
                </div>`
             : ''
         }
@@ -385,11 +386,11 @@ export class AdminPanelController {
     this.mountEl.innerHTML = `
       <section class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-adm="close" aria-label="Cerrar">${iconClose()}</button>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:2px">
-          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(147,197,253,0.3)" />
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <img src="/assets/icon-512.png" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(96,165,250,0.3)" />
           <div>
-            <h2 id="sh" style="margin:0">Panel Admin Pro</h2>
-            <p id="sp" style="margin:2px 0 0">Métricas en vivo · spaceSUITE Pro</p>
+            <h2 id="sh" style="margin:0;font-size:1.15rem">Admin</h2>
+            <p id="sp" style="margin:1px 0 0;font-size:0.75rem">Tiempo real</p>
           </div>
         </div>
         <div id="admin-kpis"></div>
@@ -414,18 +415,18 @@ export class AdminPanelController {
     const d = this.data;
     kpiEl.innerHTML = d
       ? `<div class="kpi-grid">
-          <div class="kpi-card"><small>Salas activas</small><b>${d.summary.activeRooms}</b></div>
-          <div class="kpi-card"><small>En llamada</small><b>${d.summary.totalParticipants}</b></div>
-          <div class="kpi-card"><small>Verificados</small><b>${d.summary.verifiedUsers}/${d.summary.registeredUsers}</b></div>
-          <div class="kpi-card"><small>Mensajes / Uptime</small><b>${d.summary.totalMessages} · ${formatUptime(d.summary.uptimeSec)}</b></div>
+          <div class="kpi-card"><small>Salas</small><b>${d.summary.activeRooms}</b></div>
+          <div class="kpi-card"><small>En línea</small><b>${d.summary.totalParticipants}</b></div>
+          <div class="kpi-card"><small>Cuentas</small><b>${d.summary.verifiedUsers}/${d.summary.registeredUsers}</b></div>
+          <div class="kpi-card"><small>Uptime</small><b>${formatUptime(d.summary.uptimeSec)}</b></div>
         </div>`
       : '';
 
     tabsEl.innerHTML = `
       <button type="button" class="admin-tab ${this.tab === 'rooms' ? 'on' : ''}" data-adm-tab="rooms">Salas (${d?.rooms?.length ?? 0})</button>
-      <button type="button" class="admin-tab ${this.tab === 'users' ? 'on' : ''}" data-adm-tab="users">Usuarios (${d?.users?.length ?? 0})</button>
-      <button type="button" class="admin-tab ${this.tab === 'audit' ? 'on' : ''}" data-adm-tab="audit">Auditoría</button>
-      <button type="button" class="admin-tab ${this.tab === 'brand' ? 'on' : ''}" data-adm-tab="brand">Marca y Redes</button>
+      <button type="button" class="admin-tab ${this.tab === 'users' ? 'on' : ''}" data-adm-tab="users">Cuentas (${d?.users?.length ?? 0})</button>
+      <button type="button" class="admin-tab ${this.tab === 'audit' ? 'on' : ''}" data-adm-tab="audit">Registro</button>
+      <button type="button" class="admin-tab ${this.tab === 'brand' ? 'on' : ''}" data-adm-tab="brand">Marca</button>
     `;
 
     const prevScroll = bodyEl.scrollTop;
@@ -434,75 +435,63 @@ export class AdminPanelController {
     if (this.tab === 'brand') {
       const brandAssets = [
         {
-          title: 'Icono App Teléfono (S)',
-          spec: '512×512 PNG · Pantalla de inicio iOS y Android',
+          title: 'Icono App (512px)',
+          spec: 'PNG · iOS y Android',
           src: '/assets/icon-512.png',
           file: 'spacesuite-app-icono-512x512.png',
         },
         {
-          title: 'Icono Adaptable Android (S)',
-          spec: '512×512 PNG · Zona segura circular/squircle',
+          title: 'Icono Adaptable',
+          spec: 'PNG · Android',
           src: '/assets/icon-maskable-512.png',
           file: 'spacesuite-android-maskable-512x512.png',
         },
         {
-          title: 'Perfil Redes (X · WhatsApp · Telegram)',
-          spec: '1080×1080 JPG · Encuadre circular seguro con S',
+          title: 'Perfil Redes',
+          spec: '1080×1080 JPG',
           src: '/assets/brand/spacesuite-perfil-1080x1080.jpg',
           file: 'spacesuite-perfil-1080x1080.jpg',
         },
         {
-          title: 'Banner Compartir Enlace (OG)',
-          spec: '1200×630 PNG · WhatsApp, Telegram, Discord y LinkedIn',
+          title: 'Enlace OG',
+          spec: '1200×630 PNG',
           src: '/assets/og-preview.png',
           file: 'spacesuite-enlace-og-1200x630.png',
         },
         {
-          title: 'Banner Cabecera X / LinkedIn',
-          spec: '1500×500 JPG · Panorámico 3:1 con emblema SUITE',
+          title: 'Banner Cabecera',
+          spec: '1500×500 JPG',
           src: '/assets/brand/spacesuite-x-banner-1500x500.jpg',
           file: 'spacesuite-x-banner-1500x500.jpg',
         },
         {
-          title: 'Tarjeta Post X (Twitter Card)',
-          spec: '1200×675 JPG · 16:9 para publicaciones y enlaces en X',
-          src: '/assets/brand/spacesuite-x-card-1200x675.jpg',
-          file: 'spacesuite-x-card-1200x675.jpg',
-        },
-        {
-          title: 'Portada Canal Telegram / WhatsApp',
-          spec: '1600×900 JPG · 16:9 con SUITE y ondas espaciales',
+          title: 'Portada Canal',
+          spec: '1600×900 JPG',
           src: '/assets/brand/spacesuite-suite-portada-1600x900.jpg',
           file: 'spacesuite-suite-portada-1600x900.jpg',
-        },
-        {
-          title: 'Estado WhatsApp / Story / Reels',
-          spec: '1080×1920 JPG · Vertical 9:16 con SPACE SUITE + SUITE',
-          src: '/assets/brand/spacesuite-story-1080x1920.jpg',
-          file: 'spacesuite-story-1080x1920.jpg',
         },
       ];
       bodyEl.innerHTML = brandAssets
         .map(
           (a) => `
           <div class="admin-card" style="display:flex;align-items:center;gap:12px">
-            <img src="${a.src}" alt="${esc(a.title)}" referrerpolicy="no-referrer" style="width:68px;height:48px;border-radius:10px;object-fit:cover;border:1px solid rgba(147,197,253,0.28);background:#03050c;flex:none" />
+            <img src="${a.src}" alt="${esc(a.title)}" referrerpolicy="no-referrer" style="width:56px;height:42px;border-radius:10px;object-fit:cover;border:1px solid rgba(147,197,253,0.2);background:#000000;flex:none" />
             <div style="min-width:0;flex:1">
               <b style="display:block;font-size:13px">${esc(a.title)}</b>
-              <small style="display:block;opacity:0.75">${esc(a.spec)}</small>
+              <small style="display:block;opacity:0.7">${esc(a.spec)}</small>
             </div>
-            <a href="${a.src}" download="${esc(a.file)}" class="orb sm" title="Descargar ${esc(a.file)}" aria-label="Descargar ${esc(a.title)}" style="text-decoration:none;flex:none">${iconDownload()}</a>
+            <a href="${a.src}" download="${esc(a.file)}" class="orb sm" title="Descargar" aria-label="Descargar" style="text-decoration:none;flex:none">${iconDownload()}</a>
           </div>`,
         )
         .join('');
     } else if (this.loading) {
-      bodyEl.innerHTML = `<p>Cargando métricas en vivo…</p>`;
+      bodyEl.innerHTML = `<p>Cargando…</p>`;
     } else if (this.error) {
       bodyEl.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
     } else if (d && this.tab === 'rooms') {
       bodyEl.innerHTML =
         d.rooms.length === 0
-          ? `<div class="admin-empty">No hay salas activas en este momento.</div>`
+          ? `<div class="admin-empty">Sin salas activas.</div>`
           : d.rooms
               .map(
                 (r) => `
@@ -510,14 +499,14 @@ export class AdminPanelController {
                 <div class="admin-card-head">
                   <div>
                     <b>${esc(r.code)}</b>
-                    <small>Anfitrión: ${esc(r.hostName)} · ${r.participants} en línea${r.waiting > 0 ? ` · ${r.waiting} en espera` : ''} · ${r.messagesCount} msg</small>
+                    <small>${esc(r.hostName)} · ${r.participants} activos${r.waiting > 0 ? ` · ${r.waiting} espera` : ''}</small>
                   </div>
-                  <span class="admin-badge ${r.locked ? 'warn' : 'ok'}">${r.locked ? 'Bloqueada' : 'Abierta'}</span>
+                  <span class="admin-badge ${r.locked ? 'warn' : 'ok'}">${r.locked ? 'Cerrada' : 'Activa'}</span>
                 </div>
                 <div class="admin-actions">
-                  <button type="button" class="orb sm ${r.locked ? 'active-mint' : ''}" ${dis} data-room-act="lock" data-code="${esc(r.code)}" data-val="${!r.locked}" title="${r.locked ? 'Abrir sala' : 'Bloquear sala'}">${iconLock(!r.locked)}</button>
-                  <button type="button" class="orb sm ${r.waitingRoom ? 'active-mint' : ''}" ${dis} data-room-act="waitingRoom" data-code="${esc(r.code)}" data-val="${!r.waitingRoom}" title="Alternar sala de espera">${iconShield()}</button>
-                  <button type="button" class="orb sm" ${dis} data-room-act="muteAll" data-code="${esc(r.code)}" title="Silenciar sala">${iconMuteAll()}</button>
+                  <button type="button" class="orb sm adm-toggle ${r.locked ? 'active-mint is-on' : ''}" aria-pressed="${Boolean(r.locked)}" ${dis} data-room-act="lock" data-code="${esc(r.code)}" data-val="${!r.locked}" title="${r.locked ? 'Desbloquear' : 'Bloquear'}">${iconLock(!r.locked)}<span>${r.locked ? 'ON' : 'OFF'}</span></button>
+                  <button type="button" class="orb sm adm-toggle ${r.waitingRoom ? 'active-mint is-on' : ''}" aria-pressed="${Boolean(r.waitingRoom)}" ${dis} data-room-act="waitingRoom" data-code="${esc(r.code)}" data-val="${!r.waitingRoom}" title="Sala de espera">${iconShield()}<span>${r.waitingRoom ? 'Espera ON' : 'Espera'}</span></button>
+                  <button type="button" class="orb sm" ${dis} data-room-act="muteAll" data-code="${esc(r.code)}" title="Silenciar">${iconMuteAll()}</button>
                   <button type="button" class="orb sm rm" ${dis} data-room-act="endRoom" data-code="${esc(r.code)}" title="Cerrar sala">${iconLeave()}</button>
                 </div>
               </div>`,
@@ -527,19 +516,19 @@ export class AdminPanelController {
       const cf = this.createForm;
       const createHtml = this.createOpen
         ? `<form id="adm-create-form" class="adm-create-box">
-            <input type="text" maxlength="24" placeholder="Nombre o alias" data-adm-field="name" value="${esc(cf.name)}" />
-            <input type="email" maxlength="120" placeholder="Correo electrónico" data-adm-field="email" value="${esc(cf.email)}" />
-            <input type="text" maxlength="200" placeholder="Contraseña (8+, letras y números)" data-adm-field="password" value="${esc(cf.password)}" />
+            <input type="text" maxlength="24" placeholder="Nombre" data-adm-field="name" value="${esc(cf.name)}" />
+            <input type="email" maxlength="120" placeholder="Correo" data-adm-field="email" value="${esc(cf.email)}" />
+            <input type="text" maxlength="200" placeholder="Contraseña (8+)" data-adm-field="password" value="${esc(cf.password)}" />
             <select data-adm-field="role">
-              <option value="admin" ${cf.role === 'admin' ? 'selected' : ''}>Rol: Administrador</option>
-              <option value="user" ${cf.role === 'user' ? 'selected' : ''}>Rol: Usuario estándar</option>
+              <option value="admin" ${cf.role === 'admin' ? 'selected' : ''}>Admin</option>
+              <option value="user" ${cf.role === 'user' ? 'selected' : ''}>Usuario</option>
             </select>
             <div class="adm-create-acts">
-              <button type="submit" class="tr-b" style="min-height:38px" ${dis}>Crear cuenta</button>
+              <button type="submit" class="tr-b" style="min-height:38px" ${dis}>Crear</button>
               <button type="button" class="tr-g" style="min-height:38px" data-adm="cancel-create">Cancelar</button>
             </div>
           </form>`
-        : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Crear usuario o administrador</span></button>`;
+        : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Nueva cuenta</span></button>`;
 
       bodyEl.innerHTML =
         createHtml +
@@ -550,25 +539,25 @@ export class AdminPanelController {
               <div class="row">
                 <i class="av">${esc((u.name || 'U').charAt(0).toUpperCase())}</i>
                 <span>
-                  <b>${esc(u.name)} <span class="admin-badge ${u.role === 'admin' ? 'ok' : ''}">${u.role === 'admin' ? 'Admin' : 'Usuario'}</span></b>
-                  <small>${esc(u.email)} · ${u.verified ? 'Verificado' : 'Pendiente'} · ${esc(u.suiteCode)}</small>
+                  <b>${esc(u.name)} <span class="admin-badge ${u.role === 'admin' ? 'ok' : ''}">${u.role === 'admin' ? 'Admin' : 'User'}</span></b>
+                  <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
                 </span>
-                ${!u.verified ? `<button type="button" class="orb sm" ${dis} data-user-verify="${esc(u.email)}" title="Verificar manualmente">${iconCheck()}</button>` : ''}
-                ${!isSelf ? `<button type="button" class="orb sm ${u.role === 'admin' ? 'active-mint' : ''}" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}" title="${u.role === 'admin' ? 'Cambiar a usuario' : 'Promover a admin'}">${iconUsers()}</button>` : ''}
+                ${!u.verified ? `<button type="button" class="orb sm" ${dis} data-user-verify="${esc(u.email)}" title="Verificar">${iconCheck()}</button>` : ''}
+                ${!isSelf ? `<button type="button" class="orb sm adm-toggle ${u.role === 'admin' ? 'active-mint is-on' : ''}" aria-pressed="${u.role === 'admin'}" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}" title="${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}">${iconUsers()}<span>${u.role === 'admin' ? 'ON' : ''}</span></button>` : ''}
               </div>`;
           })
           .join('');
     } else if (d && this.tab === 'audit') {
       bodyEl.innerHTML =
         d.audit.length === 0
-          ? `<div class="admin-empty">Sin eventos registrados todavía.</div>`
+          ? `<div class="admin-empty">Sin eventos.</div>`
           : d.audit
               .map(
                 (ev) => `
               <div class="row">
                 <span>
                   <b>${esc(ev.detail)}</b>
-                  <small>${esc(String(ev.type || '').toUpperCase())} · ${esc(ev.actor)} · ${esc(formatTime(ev.timestamp))}</small>
+                  <small>${esc(ev.actor)} · ${esc(formatTime(ev.timestamp))}</small>
                 </span>
               </div>`,
               )
@@ -1068,6 +1057,31 @@ export class ChatHudController {
 }
 
 export function renderRoomSheetHtml(sheet, ctx) {
+  if (sheet === 'leave-confirm') {
+    const { self } = ctx;
+    const isHost = self?.role === 'host';
+    return `
+      <section class="sheet ss-leave-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        <div style="text-align:center;padding:8px 0 4px">
+          <img src="/assets/icon-512.png" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(96,165,250,0.35);box-shadow:0 0 28px rgba(37,99,235,0.28)" />
+          <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Deseas abandonar la SUITE?</h2>
+          <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
+            isHost
+              ? 'Al salir, la sala se cerrará para todos los participantes.'
+              : 'Saldrás de la transmisión actual.'
+          }</p>
+        </div>
+        <div class="ss-leave-acts">
+          <button type="button" class="tr-b ss-leave-confirm-btn" data-act="${isHost ? 'confirm-leave-all' : 'confirm-leave'}">
+            ${isHost ? 'Abandonar y cerrar SUITE' : 'Abandonar SUITE'}
+          </button>
+          <button type="button" class="tr-g" data-act="close">Cancelar</button>
+        </div>
+      </section>
+    `;
+  }
+
   if (sheet === 'broadcast') {
     const { self, meta, broadcastSnapshot, streamActive } = ctx;
     const emitterId = meta?.emitterPeerId || null;
@@ -1099,25 +1113,23 @@ export function renderRoomSheetHtml(sheet, ctx) {
           </div>
           <div class="ss-bc-head-text">
             <div style="display:flex;align-items:center;gap:8px">
-              <h2 id="sh">Centro de Emisión</h2>
+              <h2 id="sh">Emisión</h2>
               ${
                 isSelfEmitter && bStatus === 'live'
                   ? `<span class="ss-led-chip live"><i class="ss-bp-led"></i> EN VIVO</span>`
                   : isSelfEmitter && bStatus === 'preparing'
-                    ? `<span class="ss-led-chip prep"><i class="ss-bp-led"></i> PREPARANDO</span>`
+                    ? `<span class="ss-led-chip prep"><i class="ss-bp-led"></i> INICIANDO</span>`
                     : items.length > 0
-                      ? `<span class="ss-led-chip ready"><i class="ss-bp-led"></i> ${items.length} ARCHIVO(S)</span>`
-                      : `<span class="ss-led-chip idle"><i class="ss-bp-led"></i> STANDBY</span>`
+                      ? `<span class="ss-led-chip ready"><i class="ss-bp-led"></i> ${items.length}</span>`
+                      : `<span class="ss-led-chip idle"><i class="ss-bp-led"></i> LISTO</span>`
               }
             </div>
             <p id="sp" style="margin:2px 0 0;font-size:0.76rem;color:var(--dim)">${
               occupiedByOther
-                ? `Escenario ocupado por ${esc(meta?.broadcast?.emitterName || 'otro participante')}`
+                ? `En uso por ${esc(meta?.broadcast?.emitterName || 'otro')}`
                 : isSelfEmitter
-                  ? bStatus === 'preparing'
-                    ? 'Preparando transmisión protegida en negro (720p)'
-                    : `Emitiendo en vivo · ${bSource === 'media' ? 'Multimedia local' : 'Pantalla compartida'}`
-                  : 'Emisión en escenario principal · 720p SFU optimizado'
+                  ? 'Transmitiendo en escenario'
+                  : 'Pantalla o archivos locales'
             }</p>
           </div>
         </div>
@@ -1126,52 +1138,46 @@ export function renderRoomSheetHtml(sheet, ctx) {
           ${
             occupiedByOther
               ? `<div class="ss-tx-lock-box">
-                  <span>Solo 1 participante puede emitir en el escenario a la vez.</span>
-                  ${
-                    isHost
-                      ? `<button type="button" class="tr-g" data-bc="release">Retomar escenario</button>`
-                      : ''
-                  }
+                  <span>Escenario ocupado.</span>
+                  ${isHost ? `<button type="button" class="tr-g" data-bc="release">Retomar</button>` : ''}
                 </div>`
               : ''
           }
 
-          <!-- Option 1: Capturar Pantalla -->
           <div class="ss-bc-card ${isSelfEmitter && bSource === 'screen' ? 'is-active-source' : ''}">
             <div class="ss-bc-card-header">
               <div class="ss-bc-card-icon">${iconScreenShare()}</div>
               <div class="ss-bc-card-titles">
-                <b>Capturar Pantalla (getDisplayMedia)</b>
-                <small>Transmite una ventana, pestaña o escritorio completo en 720p con audio</small>
+                <b>Compartir Pantalla</b>
+                <small>Ventana, app o pantalla HD</small>
               </div>
             </div>
             <div class="ss-bc-card-action">
               ${
                 isSelfEmitter && bSource === 'screen'
-                  ? `<button type="button" class="tr-b ss-tx-stop" data-bc="stop">Detener captura de pantalla</button>`
+                  ? `<button type="button" class="tr-b ss-tx-stop" data-bc="stop">Detener pantalla</button>`
                   : `<button type="button" class="tr-b" data-bc="screen" ${
                       occupiedByOther || !canDisplay ? 'disabled' : ''
-                    }>${canDisplay ? 'Iniciar captura de pantalla' : 'No disponible en este navegador'}</button>`
+                    }>${canDisplay ? 'Compartir ahora' : 'No disponible'}</button>`
               }
             </div>
           </div>
 
-          <!-- Option 2: Playlist Multimedia Local (IndexedDB) -->
           <div class="ss-bc-card ${isSelfEmitter && bSource === 'media' ? 'is-active-source' : ''}">
             <div class="ss-bc-card-header">
               <div class="ss-bc-card-icon">${iconMediaPlaylist()}</div>
               <div class="ss-bc-card-titles">
                 <div style="display:flex;align-items:center;gap:6px">
-                  <b>Playlist Multimedia (IndexedDB)</b>
+                  <b>Playlist Multimedia</b>
                   <span class="ss-count-badge">${items.length}</span>
                 </div>
-                <small>Videos y fotos guardados localmente en tu navegador sin gastar datos</small>
+                <small>Videos y fotos locales</small>
               </div>
             </div>
 
             <input type="file" id="bc-file-input" multiple accept="video/*,image/*" hidden />
             <div class="ss-tx-picker-row">
-              <button type="button" class="tr-g" data-bc="pick-files" ${occupiedByOther ? 'disabled' : ''}>Cargar videos o fotos</button>
+              <button type="button" class="tr-g" data-bc="pick-files" ${occupiedByOther ? 'disabled' : ''}>Agregar archivos</button>
               ${
                 items.length > 0
                   ? `<button type="button" class="tr-g" data-bc="clear-files" style="flex:0 0 auto;padding:10px 12px">Vaciar</button>`
@@ -1196,7 +1202,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                       })
                       .join('')}
                   </div>`
-                : `<div class="ss-tx-empty">Tu playlist está vacía. Selecciona videos o fotos para guardar en IndexedDB.</div>`
+                : `<div class="ss-tx-empty">Sin archivos en playlist.</div>`
             }
 
             ${
@@ -1230,7 +1236,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   ? `<button type="button" class="tr-b ss-tx-stop" data-bc="stop">Detener emisión</button>`
                   : `<button type="button" class="tr-b" data-bc="start-media" ${
                       occupiedByOther || items.length === 0 ? 'disabled' : ''
-                    }>${streamActive && isSelfEmitter ? 'Cambiar a multimedia' : 'Emitir Playlist en Sala (720p)'}</button>`
+                    }>${streamActive && isSelfEmitter ? 'Cambiar a playlist' : 'Emitir Playlist'}</button>`
               }
             </div>
           </div>
@@ -1246,20 +1252,15 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Participantes · ${peers.length}/${roomCapacity}</h2>
-        <p id="sp">${
-          isHost
-            ? 'Micrófonos bloqueados · Toca el ícono de emisión para ceder escenario.'
-            : 'Micrófonos bloqueados · Audio exclusivo del emisor.'
-        }</p>
+        <h2 id="sh">Sala · ${peers.length}/${roomCapacity}</h2>
         <div id="sf">
           ${
             isHost
               ? `<div class="row">
                   <span><b>Invitar</b><small>${
-                    isRoomFull ? `Capacidad máxima (${roomCapacity}) alcanzada` : 'Código, clave o enlace'
+                    isRoomFull ? `Sala llena` : 'Enlace o código'
                   }</small></span>
-                  <button type="button" class="orb sm" ${isRoomFull ? 'disabled' : ''} data-act="open-invite" aria-label="Invitar">${iconShare()}</button>
+                  <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite" aria-label="Invitar">${iconShare()}</button>
                 </div>`
               : ''
           }
@@ -1272,16 +1273,16 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <i class="av" style="background:${getPeerTint(p.peerId)}">${esc(p.initial)}</i>
                   <span>
                     <b>${isMe ? 'Tú' : esc(p.name)}</b>
-                    <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Espectador'}${p.handRaised ? ' · Mano levantada' : ''} · Micro bloqueado</small>
+                    <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''}</small>
                   </span>
                   ${
                     isHost
-                      ? `<button type="button" class="orb sm ${isEmitting ? 'active-mint' : ''}" data-grant-emitter="${isEmitting ? '' : esc(p.peerId)}" title="${isEmitting ? 'Retirar escenario' : 'Ceder escenario'}" aria-label="${isEmitting ? 'Retirar escenario' : 'Ceder escenario'}">${iconBroadcastPro(isEmitting)}</button>`
+                      ? `<button type="button" class="orb sm ${isEmitting ? 'active-mint' : ''}" aria-pressed="${isEmitting}" data-grant-emitter="${isEmitting ? '' : esc(p.peerId)}" title="${isEmitting ? 'Quitar escenario' : 'Dar escenario'}" aria-label="Escenario">${iconBroadcastPro(isEmitting)}</button>`
                       : ''
                   }
                   ${
                     isHost && !isMe
-                      ? `<button type="button" class="orb sm rm ${kickArmedId === p.peerId ? 'arm' : ''}" data-kick="${esc(p.peerId)}" data-kick-name="${esc(p.name)}" aria-label="Quitar a ${esc(p.name)}">${iconClose()}</button>`
+                      ? `<button type="button" class="orb sm rm ${kickArmedId === p.peerId ? 'arm' : ''}" data-kick="${esc(p.peerId)}" data-kick-name="${esc(p.name)}" aria-label="Quitar">${iconClose()}</button>`
                       : ''
                   }
                 </div>`;
@@ -1293,28 +1294,61 @@ export function renderRoomSheetHtml(sheet, ctx) {
   }
 
   if (sheet === 'view') {
-    const { fitContain, screenSharing } = ctx;
+    const { fitContain, screenSharing, viewMode = 'grid', facingMode = 'user', orientation = 'auto' } = ctx;
     const canDisplay = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Escenario y Sala</h2>
-        <p id="sp">Hasta 50 personas con cámara.</p>
+        <h2 id="sh">Vista y Pantalla</h2>
         <div id="sf">
+          <div class="cs-row" style="margin-bottom:10px">
+            <div class="cs-label"><b>Modo de sala</b></div>
+            <div class="cs-seg">
+              ${[
+                ['grid', 'Mosaico'],
+                ['focus', 'Foco Pro'],
+                ['cinema', 'Cine'],
+              ]
+                .map(
+                  ([k, lbl]) =>
+                    `<button type="button" class="${viewMode === k ? 'on' : ''}" data-view-mode="${k}">${lbl}</button>`,
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="cs-row" style="margin-bottom:10px">
+            <div class="cs-label"><b>Orientación</b></div>
+            <div class="cs-seg">
+              ${[
+                ['auto', 'Auto'],
+                ['landscape', 'Horizontal'],
+                ['portrait', 'Vertical'],
+              ]
+                .map(
+                  ([k, lbl]) =>
+                    `<button type="button" class="${orientation === k ? 'on' : ''}" data-view-orient="${k}">${lbl}</button>`,
+                )
+                .join('')}
+            </div>
+          </div>
           <div class="row">
-            <span><b>Ajuste de video</b><small>${fitContain ? 'Recortar para llenar' : 'Imagen completa sin recortes'}</small></span>
-            <button type="button" class="orb sm ${!fitContain ? 'active-mint' : ''}" data-view="full">${iconFit()}</button>
+            <span><b>Ajuste de video</b><small>${fitContain ? 'Completo' : 'Llenar'}</small></span>
+            <button type="button" class="orb sm ${!fitContain ? 'active-mint' : ''}" aria-pressed="${!fitContain}" data-view="full">${iconFit()}</button>
+          </div>
+          <div class="row">
+            <span><b>Voltear cámara</b><small>${facingMode === 'environment' ? 'Trasera' : 'Frontal'}</small></span>
+            <button type="button" class="orb sm ${facingMode === 'environment' ? 'active-mint' : ''}" data-view="flip">${iconSwap()}</button>
           </div>
           ${
             canDisplay
               ? `<div class="row">
-                  <span><b>Centro de transmisión</b><small>Compartir pantalla o video local 720p</small></span>
+                  <span><b>Emisión</b><small>Pantalla o multimedia</small></span>
                   <button type="button" class="orb sm ${screenSharing ? 'active-mint' : ''}" data-act="open-broadcast">${iconBroadcastPro(screenSharing)}</button>
                 </div>`
               : ''
           }
           <div class="row">
-            <span><b>Enviar una onda</b><small>Aviso luminoso para toda la sala</small></span>
+            <span><b>Enviar onda</b><small>Pulso visual</small></span>
             <button type="button" class="orb sm" data-view="wave">${iconWave()}</button>
           </div>
         </div>
@@ -1330,27 +1364,26 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Sala</h2>
-        <p id="sp">Solo el anfitrión ve esto.</p>
+        <h2 id="sh">Anfitrión</h2>
         <div id="sf">
           ${
             hasEmitter
               ? `<div class="row">
-                  <span><b>Liberar escenario</b><small>Detener al emisor actual</small></span>
+                  <span><b>Liberar escenario</b></span>
                   <button type="button" class="orb sm active-mint" data-mod="releaseEmitter">${iconBroadcastPro(true)}</button>
                 </div>`
               : ''
           }
           <div class="row">
-            <span><b>Bloquear la sala</b><small>Nadie más puede entrar</small></span>
-            <button type="button" class="orb sm ${locked ? 'active-mint' : ''}" data-mod="lock">${iconLock(!locked)}</button>
+            <span><b>Bloquear sala</b><small>${locked ? 'Activa' : 'Abierta'}</small></span>
+            <button type="button" class="orb sm ${locked ? 'active-mint' : ''}" aria-pressed="${locked}" data-mod="lock">${iconLock(!locked)}</button>
           </div>
           <div class="row">
-            <span><b>Sala de espera</b><small>Aprobar manualmente a cada invitado</small></span>
-            <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" data-mod="waitingRoom">${iconShield()}</button>
+            <span><b>Sala de espera</b><small>${waitingRoom ? 'Aprobación manual' : 'Entrada directa'}</small></span>
+            <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" aria-pressed="${waitingRoom}" data-mod="waitingRoom">${iconShield()}</button>
           </div>
           <div class="row">
-            <span><b style="color:var(--danger)">Terminar sala para todos</b><small>Saca a todos y cierra la sala</small></span>
+            <span><b style="color:var(--danger)">Cerrar SUITE para todos</b></span>
             <button type="button" class="orb sm rm ${endRoomArmed ? 'arm' : ''}" data-mod="endRoom">${iconLeave()}</button>
           </div>
         </div>
@@ -1359,22 +1392,26 @@ export function renderRoomSheetHtml(sheet, ctx) {
   }
 
   if (sheet === 'acct') {
-    const { self, user, nameInput, editingName, draftName } = ctx;
+    const { self, user, nameInput, editingName, draftName, avatar } = ctx;
     const displayName = self?.name || nameInput || 'Invitado';
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">${esc(self?.name || 'Mi cuenta')}</h2>
-        <p id="sp">${esc(user?.plan || (self?.role === 'host' ? 'Anfitrión' : 'Invitado'))}</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+          ${
+            avatar
+              ? `<img src="${esc(avatar)}" alt="${esc(displayName)}" width="48" height="48" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(96,165,250,0.45)" />`
+              : `<i class="av" style="width:48px;height:48px;font-size:1.25rem">${esc((displayName || 'S').charAt(0).toUpperCase())}</i>`
+          }
+          <div>
+            <h2 id="sh" style="margin:0;padding:0;font-size:1.15rem">${esc(displayName)}</h2>
+            <p id="sp" style="margin:2px 0 0;font-size:0.78rem">${esc(user?.plan || (self?.role === 'host' ? 'Anfitrión' : 'Invitado'))}</p>
+          </div>
+        </div>
         <div id="sf">
           <div class="row">
-            <span>
-              <b>Nombre en las salas</b>
-              <small>${editingName ? 'Mínimo 2 caracteres' : `Ahora: ${esc(displayName)}`}</small>
-            </span>
-            <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="${
-              editingName ? 'Cancelar edición' : 'Editar nombre'
-            }">${editingName ? iconClose() : iconUsers()}</button>
+            <span><b>Nombre</b><small>${esc(displayName)}</small></span>
+            <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : iconUsers()}</button>
           </div>
           ${
             editingName
@@ -1385,11 +1422,15 @@ export function renderRoomSheetHtml(sheet, ctx) {
               : ''
           }
           <div class="row">
-            <span><b>Compartir la app</b><small>Envía el enlace por WhatsApp, Telegram o X</small></span>
+            <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Sin foto'}</small></span>
+            <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-act="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
+          </div>
+          <div class="row">
+            <span><b>Compartir app</b></span>
             <button type="button" class="orb sm" data-act="switch-app">${iconShare()}</button>
           </div>
           <div class="row">
-            <span><b>Reconectar cámara y micrófono</b><small>Si cambiaste permisos o dispositivos</small></span>
+            <span><b>Reconectar cámara/mic</b></span>
             <button type="button" class="orb sm" data-act="retry-media">${iconCam()}</button>
           </div>
         </div>
@@ -1404,39 +1445,40 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Suite y controles</h2>
-        <p id="sp">${esc(self?.name || 'Invitado')} · ${isHost ? 'Anfitrión' : 'Participante'}</p>
+        <h2 id="sh">Suite</h2>
         <div id="sf">
           <div class="row">
-            <span><b>Invitar a la sala</b><small>${isRoomFull ? 'Capacidad máxima alcanzada' : 'Comparte enlace, código o clave'}</small></span>
+            <span><b>Invitar</b><small>${isRoomFull ? 'Llena' : 'Enlace o clave'}</small></span>
             <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite">${iconShare()}</button>
           </div>
           <div class="row">
-            <span><b>Subtítulos en vivo</b><small>${subtitlesActive ? 'Transcribiendo tu voz en la sala' : 'Transcripción limpia para todos'}</small></span>
-            <button type="button" class="orb sm ${subtitlesActive ? 'active-mint' : ''}" data-act="toggle-subtitles">${iconSubtitles()}</button>
+            <span><b>Modo de vista</b><small>Mosaico, Foco o Cine</small></span>
+            <button type="button" class="orb sm" data-act="open-view">${iconGrid()}</button>
           </div>
           <div class="row">
-            <span><b>Sonidos y avisos</b><small>${silentMode ? 'Silenciados en esta sala' : 'Activados'}</small></span>
-            <button type="button" class="orb sm ${!silentMode ? 'active-mint' : ''}" data-act="toggle-silent">${iconBell(silentMode)}</button>
+            <span><b>Subtítulos</b><small>${subtitlesActive ? 'Activos' : 'Apagados'}</small></span>
+            <button type="button" class="orb sm ${subtitlesActive ? 'active-mint' : ''}" aria-pressed="${subtitlesActive}" data-act="toggle-subtitles">${iconSubtitles()}</button>
           </div>
           <div class="row">
-            <span><b>SUPER KEY · Asistente Compañero</b><small>Inteligente, empático y sin preguntas</small></span>
+            <span><b>Sonidos y alertas</b><small>${silentMode ? 'Silenciado' : 'Activo'}</small></span>
+            <button type="button" class="orb sm ${!silentMode ? 'active-mint' : ''}" aria-pressed="${!silentMode}" data-act="toggle-silent">${iconBell(silentMode)}</button>
+          </div>
+          <div class="row">
+            <span><b>SUPER KEY</b></span>
             <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-superkey">${iconSuperKey()}</button>
           </div>
           <div class="row">
-            <span><b>Mini Tienda de Latidos</b><small>Auras, soundscapes y perks con tus puntos</small></span>
+            <span><b>Tienda de Latidos</b></span>
             <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-tienda">${iconReaction('heartbeat')}</button>
           </div>
           <div class="row">
-            <span><b>Mi cuenta y cámara</b><small>Cambiar nombre o reconectar dispositivos</small></span>
+            <span><b>Mi cuenta</b></span>
             <button type="button" class="orb sm" data-act="open-acct">${iconUsers()}</button>
           </div>
           ${
             isHost
               ? `<div class="row">
-                  <span><b>Controles de sala</b><small>${
-                    waitingCount > 0 ? `${waitingCount} esperando aprobación` : 'Bloquear, silenciar o sala de espera'
-                  }</small></span>
+                  <span><b>Control de sala</b>${waitingCount > 0 ? `<small style="color:var(--cobalt-hi)">${waitingCount} en espera</small>` : ''}</span>
                   <button type="button" class="orb sm ${waitingCount > 0 ? 'active-mint' : ''}" data-act="open-mod">${iconShield()}</button>
                 </div>`
               : ''
@@ -1444,7 +1486,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           ${
             isAdmin
               ? `<div class="row">
-                  <span><b>Panel Admin Pro</b><small>Métricas en vivo, usuarios y salas</small></span>
+                  <span><b>Admin</b></span>
                   <button type="button" class="orb sm active-mint" data-act="open-admin">${iconChart()}</button>
                 </div>`
               : ''
@@ -1462,11 +1504,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Instalar spaceSUITE</h2>
-        <p id="sp">Se instala en un momento y queda como una app en tu pantalla de inicio.</p>
+        <h2 id="sh">Instalar app</h2>
         <div id="sf">
           <div class="kv st"><span>1</span><b>Menú del navegador / Compartir</b></div>
-          <div class="kv st"><span>2</span><b>Añadir a pantalla de inicio / Instalar app</b></div>
+          <div class="kv st"><span>2</span><b>Añadir a pantalla de inicio</b></div>
         </div>
       </section>
     `;
@@ -1710,4 +1751,306 @@ export function renderQuickPeekHtml(peer, selfPeerId, isHost = false, isEmitting
     </div>
   `;
 }
+
+const AVATAR_FILTERS = [
+  { id: 'none', label: 'Original', css: 'none' },
+  { id: 'cine', label: 'Cine', css: 'contrast(1.12) saturate(1.2)' },
+  { id: 'noir', label: 'Obsidiana', css: 'grayscale(1) contrast(1.2)' },
+  { id: 'warm', label: 'Ámbar', css: 'sepia(0.3) saturate(1.25) contrast(1.06)' },
+];
+
+export class AvatarEditorController {
+  constructor(mountEl, { onClose, onSaved, onToast }) {
+    this.mountEl = mountEl;
+    this.onClose = onClose;
+    this.onSaved = onSaved;
+    this.onToast = onToast;
+
+    this.existingAvatar = getStoredAvatar('');
+    this.img = null;
+    this.camStream = null;
+    this.capturing = false;
+    this.zoom = 1;
+    this.panX = 0;
+    this.panY = 0;
+    this.filterId = 'none';
+    this._dragging = false;
+    this._dragStart = null;
+    this._mounted = true;
+
+    this._render();
+    this._bind();
+
+    if (this.existingAvatar) {
+      this._loadSrc(this.existingAvatar);
+    }
+  }
+
+  _loadSrc(src) {
+    const img = new Image();
+    img.onload = () => {
+      if (!this._mounted) return;
+      this.img = img;
+      this.zoom = 1;
+      this.panX = 0;
+      this.panY = 0;
+      this._drawPreview();
+      this._syncControls();
+    };
+    img.src = src;
+  }
+
+  _stopCamera() {
+    if (this.camStream) {
+      this.camStream.getTracks().forEach((t) => t.stop());
+      this.camStream = null;
+    }
+    this.capturing = false;
+  }
+
+  async _startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.onToast?.('Cámara no disponible en este navegador');
+      return;
+    }
+    try {
+      this._stopCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 640 } },
+        audio: false,
+      });
+      if (!this._mounted) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      this.camStream = stream;
+      this.capturing = true;
+      this._renderCameraState();
+    } catch {
+      this.onToast?.('Permiso de cámara denegado');
+    }
+  }
+
+  _snapFromCamera() {
+    const video = this.mountEl.querySelector('#av-cam-vid');
+    if (!video || !video.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    const ctx = c.getContext('2d');
+    ctx.translate(c.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = c.toDataURL('image/jpeg', 0.9);
+    this._stopCamera();
+    this._renderCameraState();
+    this._loadSrc(dataUrl);
+  }
+
+  _drawPreview(targetCanvas = null, size = 256) {
+    const canvas = targetCanvas || this.mountEl.querySelector('#av-canvas');
+    if (!canvas) return;
+    if (canvas.width !== size) canvas.width = size;
+    if (canvas.height !== size) canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#08080b';
+    ctx.fillRect(0, 0, size, size);
+    if (!this.img) return;
+
+    const flt = AVATAR_FILTERS.find((f) => f.id === this.filterId)?.css || 'none';
+    ctx.save();
+    ctx.filter = flt;
+    const baseScale = Math.max(size / this.img.width, size / this.img.height);
+    const scale = baseScale * this.zoom;
+    const w = this.img.width * scale;
+    const h = this.img.height * scale;
+    const maxOffsetX = Math.max(0, (w - size) / 2);
+    const maxOffsetY = Math.max(0, (h - size) / 2);
+    const dx = Math.max(-maxOffsetX, Math.min(maxOffsetX, this.panX * (size / 210)));
+    const dy = Math.max(-maxOffsetY, Math.min(maxOffsetY, this.panY * (size / 210)));
+    ctx.drawImage(this.img, (size - w) / 2 + dx, (size - h) / 2 + dy, w, h);
+    ctx.restore();
+  }
+
+  _renderCameraState() {
+    const vid = this.mountEl.querySelector('#av-cam-vid');
+    const canvas = this.mountEl.querySelector('#av-canvas');
+    const emptyHint = this.mountEl.querySelector('#av-empty');
+    const snapBtn = this.mountEl.querySelector('#av-snap-btn');
+    const camBtn = this.mountEl.querySelector('[data-av="camera"]');
+    if (!vid || !canvas) return;
+    if (this.capturing && this.camStream) {
+      vid.srcObject = this.camStream;
+      vid.hidden = false;
+      vid.play().catch(() => {});
+      canvas.hidden = true;
+      if (emptyHint) emptyHint.hidden = true;
+      if (snapBtn) snapBtn.hidden = false;
+      if (camBtn) camBtn.textContent = 'Cancelar cámara';
+    } else {
+      vid.srcObject = null;
+      vid.hidden = true;
+      canvas.hidden = false;
+      if (emptyHint) emptyHint.hidden = Boolean(this.img);
+      if (snapBtn) snapBtn.hidden = true;
+      if (camBtn) camBtn.textContent = 'Tomar foto';
+    }
+  }
+
+  _syncControls() {
+    const emptyHint = this.mountEl.querySelector('#av-empty');
+    if (emptyHint) emptyHint.hidden = Boolean(this.img) || this.capturing;
+    const zoomInput = this.mountEl.querySelector('#av-zoom');
+    if (zoomInput) {
+      zoomInput.disabled = !this.img;
+      zoomInput.value = String(this.zoom);
+    }
+    const saveBtn = this.mountEl.querySelector('#av-save-btn');
+    if (saveBtn) saveBtn.disabled = !this.img;
+    const clearBtn = this.mountEl.querySelector('#av-clear-btn');
+    if (clearBtn) clearBtn.hidden = !this.img && !this.existingAvatar;
+    this.mountEl.querySelectorAll('[data-av-flt]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-av-flt') === this.filterId);
+    });
+  }
+
+  _render() {
+    this.mountEl.innerHTML = `
+      <section class="sheet av-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+        <button type="button" class="orb sm x" data-av="close" aria-label="Cerrar">${iconClose()}</button>
+        <h2 id="sh">Foto de perfil</h2>
+        <p id="sp">Sube o toma una foto, arrastra para encuadrar y aplica filtro.</p>
+        <div id="sf" class="av-ed-body">
+          <div class="av-ed-stage" id="av-stage">
+            <canvas id="av-canvas" width="256" height="256"></canvas>
+            <video id="av-cam-vid" autoplay muted playsinline hidden></video>
+            <span id="av-empty" class="av-ed-empty">Elige o toma una foto</span>
+          </div>
+          <button type="button" class="tr-b" id="av-snap-btn" hidden style="width:100%">Capturar foto</button>
+          <input type="file" id="av-file" accept="image/*" hidden />
+          <div class="row2" style="margin:6px 0">
+            <button type="button" data-av="pick">Elegir imagen</button>
+            <button type="button" data-av="camera">Tomar foto</button>
+          </div>
+          <div class="cs-row" style="margin:6px 0">
+            <div class="cs-label"><b>Acercar / Encuadrar</b><span>Arrastra la foto</span></div>
+            <input type="range" id="av-zoom" min="1" max="2.6" step="0.05" value="1" class="cs-slider" disabled />
+          </div>
+          <div class="cs-row" style="margin:6px 0">
+            <div class="cs-label"><b>Filtro</b></div>
+            <div class="cs-seg">
+              ${AVATAR_FILTERS.map(
+                (f) => `<button type="button" class="${this.filterId === f.id ? 'on' : ''}" data-av-flt="${f.id}">${f.label}</button>`,
+              ).join('')}
+            </div>
+          </div>
+          <div class="row2" style="margin-top:10px;margin-bottom:0">
+            <button type="button" id="av-save-btn" style="background:var(--cobalt);border-color:var(--cobalt)" disabled>Guardar foto</button>
+            <button type="button" id="av-clear-btn" data-av="clear" hidden style="color:var(--danger)">Quitar</button>
+          </div>
+        </div>
+      </section>
+    `;
+    this._syncControls();
+  }
+
+  _bind() {
+    const stage = this.mountEl.querySelector('#av-stage');
+    const fileEl = this.mountEl.querySelector('#av-file');
+    const zoomEl = this.mountEl.querySelector('#av-zoom');
+
+    stage?.addEventListener('pointerdown', (e) => {
+      if (!this.img || this.capturing) return;
+      this._dragging = true;
+      this._dragStart = { x: e.clientX, y: e.clientY, px: this.panX, py: this.panY };
+      stage.setPointerCapture?.(e.pointerId);
+    });
+    stage?.addEventListener('pointermove', (e) => {
+      if (!this._dragging || !this._dragStart) return;
+      this.panX = this._dragStart.px + (e.clientX - this._dragStart.x);
+      this.panY = this._dragStart.py + (e.clientY - this._dragStart.y);
+      this._drawPreview();
+    });
+    const endDrag = () => {
+      this._dragging = false;
+      this._dragStart = null;
+    };
+    stage?.addEventListener('pointerup', endDrag);
+    stage?.addEventListener('pointercancel', endDrag);
+
+    fileEl?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          this._stopCamera();
+          this._renderCameraState();
+          this._loadSrc(reader.result);
+        }
+      };
+      reader.readAsDataURL(f);
+    });
+
+    zoomEl?.addEventListener('input', (e) => {
+      this.zoom = Number(e.target.value || 1);
+      this._drawPreview();
+    });
+
+    this.mountEl.addEventListener('click', (e) => {
+      if (e.target.id === 'av-snap-btn') {
+        this._snapFromCamera();
+        return;
+      }
+      if (e.target.id === 'av-save-btn' && this.img) {
+        const out = document.createElement('canvas');
+        this._drawPreview(out, 256);
+        const dataUrl = out.toDataURL('image/jpeg', 0.85);
+        setStoredAvatar(dataUrl);
+        this._stopCamera();
+        this.onToast?.('Foto guardada');
+        this.onSaved?.(dataUrl);
+        return;
+      }
+      const flt = e.target.closest('[data-av-flt]')?.getAttribute('data-av-flt');
+      if (flt) {
+        this.filterId = flt;
+        this._drawPreview();
+        this._syncControls();
+        return;
+      }
+      const act = e.target.closest('[data-av]')?.getAttribute('data-av');
+      if (!act) return;
+      if (act === 'close') {
+        this._stopCamera();
+        this.onClose?.();
+      } else if (act === 'pick') {
+        fileEl?.click();
+      } else if (act === 'camera') {
+        if (this.capturing) {
+          this._stopCamera();
+          this._renderCameraState();
+        } else {
+          this._startCamera();
+        }
+      } else if (act === 'clear') {
+        setStoredAvatar('');
+        this.img = null;
+        this.existingAvatar = '';
+        this._drawPreview();
+        this._syncControls();
+        this.onToast?.('Foto eliminada');
+        this.onSaved?.('');
+      }
+    });
+  }
+
+  destroy() {
+    this._mounted = false;
+    this._stopCamera();
+  }
+}
+
 

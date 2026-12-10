@@ -1,12 +1,13 @@
-const CACHE_NAME = 'spacesuite-pwa-v3';
+const CACHE_NAME = 'spacesuite-pwa-v5';
 const SHELL_ASSETS = [
   '/',
-  '/manifest.webmanifest',
-  '/assets/favicon.png',
-  '/assets/icon-180.png',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
-  '/assets/icon-maskable-512.png',
+  '/manifest.webmanifest?v=5',
+  '/assets/favicon.ico?v=5',
+  '/assets/favicon.png?v=5',
+  '/assets/icon-180.png?v=5',
+  '/assets/icon-192.png?v=5',
+  '/assets/icon-512.png?v=5',
+  '/assets/icon-maskable-512.png?v=5',
 ];
 
 self.addEventListener('install', (event) => {
@@ -34,19 +35,22 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  if (url.pathname.startsWith('/assets/icon-') || url.pathname === '/manifest.webmanifest') {
+  if (
+    url.pathname.startsWith('/assets/icon-') ||
+    url.pathname.startsWith('/assets/favicon') ||
+    url.pathname === '/favicon.ico' ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
-            }
-            return res;
-          }),
-      ),
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(request)),
     );
   }
 });

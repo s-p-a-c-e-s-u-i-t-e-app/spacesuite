@@ -54,7 +54,7 @@ export class LocalRoomWsHub {
         meta: {
           code,
           locked: false,
-          waitingRoom: false,
+          waitingRoom: true,
           hostId: null,
           startedAt: Date.now(),
           spotlightPeerId: null,
@@ -196,7 +196,7 @@ export class LocalRoomWsHub {
       if (room.ended && room.peers.length === 0) {
         room.ended = false;
         room.meta.locked = false;
-        room.meta.waitingRoom = false;
+        room.meta.waitingRoom = true;
         room.meta.hostId = null;
         room.meta.emitterPeerId = null;
         room.meta.broadcast = defaultBroadcast();
@@ -742,11 +742,18 @@ export class LocalRoomWsHub {
           }
         }
       } else if (hostAct === 'endRoom') {
-        this.broadcastRoom(room, {
+        const endPayload = {
           type: 'room:rejected',
           reason: 'ended',
           message: 'El anfitrión cerró la sala.',
-        });
+        };
+        this.broadcastRoom(room, endPayload);
+        for (const w of room.waiting) {
+          const wSocks = room.socketsByPeer.get(w.peerId);
+          if (wSocks) {
+            for (const s of wSocks) this.sendWs(s, endPayload);
+          }
+        }
         room.ended = true;
         room.peers = [];
         room.waiting = [];

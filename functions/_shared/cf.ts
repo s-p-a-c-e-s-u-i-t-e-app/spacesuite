@@ -52,7 +52,7 @@ export interface PagesContext<Params = Record<string, string>> {
   next: () => Promise<Response>;
 }
 
-export const MAX_ROOM_PARTICIPANTS = 50;
+export const MAX_ROOM_PARTICIPANTS = 8;
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',

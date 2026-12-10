@@ -91,7 +91,7 @@ export class RoomDurableObject {
       meta: {
         code: roomCode,
         locked: false,
-        waitingRoom: false,
+        waitingRoom: true,
         hostId: null,
         startedAt: Date.now(),
         spotlightPeerId: null,
@@ -741,11 +741,21 @@ export class RoomDurableObject {
           }
         }
       } else if (hostAct === 'endRoom') {
-        this.broadcastAll({
-          type: 'room:rejected',
-          reason: 'ended',
-          message: 'El anfitrión cerró la sala.',
-        });
+        const endPayload = JSON.stringify(
+          {
+            type: 'room:rejected',
+            reason: 'ended',
+            message: 'El anfitrión cerró la sala.',
+          },
+          hideKeys,
+        );
+        for (const s of this.ctx.getWebSockets()) {
+          try {
+            s.send(endPayload);
+          } catch {
+            // ignore
+          }
+        }
         room.ended = true;
         room.peers = [];
         room.waiting = [];

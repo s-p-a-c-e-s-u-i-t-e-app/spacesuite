@@ -1135,11 +1135,11 @@ export async function getOrCreateRoomState(
       await db
         .prepare(
           `INSERT INTO rooms (code, pass, locked, waiting_room, host_id, spotlight_peer_id, emitter_peer_id, broadcast_json, started_at, updated_at, blocked_client_ids, admitted_client_ids, interactive_json, ended)
-           VALUES (?, ?, 0, 0, NULL, NULL, NULL, ?, ?, ?, '[]', '[]', '{}', 0)
+           VALUES (?, ?, 0, 1, NULL, NULL, NULL, ?, ?, ?, '[]', '[]', '{}', 0)
            ON CONFLICT(code) DO UPDATE SET
              pass = COALESCE(excluded.pass, rooms.pass),
              locked = 0,
-             waiting_room = 0,
+             waiting_room = 1,
              host_id = NULL,
              spotlight_peer_id = NULL,
              emitter_peer_id = NULL,
@@ -1164,7 +1164,7 @@ export async function getOrCreateRoomState(
           code,
           pass: cleanPass || undefined,
           locked: false,
-          waitingRoom: false,
+          waitingRoom: true,
           hostId: null,
           startedAt: now,
           spotlightPeerId: null,
@@ -1194,7 +1194,7 @@ export async function getOrCreateRoomState(
         code,
         pass: cleanPass || undefined,
         locked: false,
-        waitingRoom: false,
+        waitingRoom: true,
         hostId: null,
         startedAt: now,
         spotlightPeerId: null,
