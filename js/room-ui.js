@@ -1261,8 +1261,8 @@ export class RoomController {
     const isScreenActive = (b.status === 'live' || b.status === 'preparing') && (hasStream || Boolean(emitterId));
 
     const ordered = isScreenActive
-      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 8)
-      : this._getOrderedPeers().slice(0, 8);
+      ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 20)
+      : this._getOrderedPeers().slice(0, 20);
 
     // Clean up tiles for peers who disconnected
     const activePeerIds = new Set(st.peers.map((p) => p.peerId));
