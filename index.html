@@ -62,7 +62,7 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- OneSignal Push Notifications SDK -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
@@ -81,7 +81,7 @@
         align-items: center;
         justify-content: center;
         gap: 20px;
-        background: radial-gradient(circle at 50% 45%, rgba(37, 99, 235, 0.14) 0%, #000000 58%);
+        background: #000000;
         transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
         cursor: pointer;
       }
@@ -97,10 +97,8 @@
         height: 104px;
         border-radius: 26px;
         object-fit: cover;
-        border: 1px solid rgba(96, 165, 250, 0.36);
-        box-shadow:
-          0 0 42px rgba(37, 99, 235, 0.28),
-          0 16px 40px rgba(0, 0, 0, 0.9);
+        border: 1px solid rgba(37, 99, 235, 0.4);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
         animation: ssBootIsoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
 
@@ -148,12 +146,12 @@
         60% {
           opacity: 1;
           transform: translateY(0);
-          text-shadow: 0 0 18px rgba(96, 165, 250, 0.9), 0 0 32px rgba(37, 99, 235, 0.6);
+          text-shadow: none;
         }
         100% {
           opacity: 1;
           transform: translateY(0);
-          text-shadow: 0 0 10px rgba(96, 165, 250, 0.32);
+          text-shadow: none;
         }
       }
 
@@ -168,13 +166,7 @@
         justify-content: center;
         padding: 2rem 1.5rem;
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        background:
-          radial-gradient(circle at 50% 35%, rgba(29, 78, 216, 0.18) 0%, rgba(0, 0, 0, 0) 52%),
-          radial-gradient(1px 1px at 18% 22%, rgba(255, 255, 255, 0.4) 50%, transparent 100%),
-          radial-gradient(1.5px 1.5px at 82% 18%, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
-          radial-gradient(1px 1px at 74% 68%, rgba(255, 255, 255, 0.35) 50%, transparent 100%),
-          radial-gradient(1px 1px at 24% 76%, rgba(255, 255, 255, 0.25) 50%, transparent 100%),
-          #000000;
+        background: #000000;
         transition: opacity 0.35s ease, visibility 0.35s ease;
       }
 
@@ -197,11 +189,8 @@
         height: 146px;
         border-radius: 34px;
         background: #000000;
-        border: 1.5px solid rgba(147, 197, 253, 0.35);
-        box-shadow:
-          0 20px 50px rgba(0, 0, 0, 0.85),
-          0 0 45px rgba(37, 99, 235, 0.28),
-          inset 0 2px 3px rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(37, 99, 235, 0.4);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.85);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -226,7 +215,7 @@
         height: 10px;
         border-radius: 50%;
         background-color: #00D589;
-        box-shadow: 0 0 10px #00D589;
+        box-shadow: 0 0 0 2px #000000;
         z-index: 2;
       }
 
@@ -243,7 +232,7 @@
         border-radius: 15px;
         object-fit: cover;
         border: 1px solid rgba(147, 197, 253, 0.32);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 20px rgba(37, 99, 235, 0.22);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
       }
 
       .ss-hud-s-icon {
@@ -257,10 +246,11 @@
 
       #landing-screen .brand-title {
         text-align: center;
-        font-size: clamp(2.75rem, 11vw, 3.6rem);
+        font-family: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+        font-size: clamp(3.6rem, 18vw, 5rem);
         font-weight: 800;
-        line-height: 0.96;
-        letter-spacing: -0.02em;
+        line-height: 0.88;
+        letter-spacing: 0.005em;
         color: #ffffff;
         text-transform: uppercase;
         margin: 0 0 1.15rem 0;
@@ -294,8 +284,8 @@
 
       #landing-screen .btn-suite {
         flex: 1;
-        height: 50px;
-        border-radius: 12px;
+        height: 54px;
+        border-radius: 14px;
         font-family: inherit;
         font-size: 0.8rem;
         font-weight: 700;
@@ -311,7 +301,7 @@
         background-color: #2563EB;
         color: #ffffff;
         border: none;
-        box-shadow: 0 8px 24px rgba(37, 99, 235, 0.22);
+        box-shadow: none;
       }
 
       #landing-screen .btn-install {
@@ -406,7 +396,7 @@
         grid-column: 1 / -1 !important;
         grid-row: 1 / 2 !important;
         border-color: rgba(96, 165, 250, 0.55) !important;
-        box-shadow: 0 0 28px rgba(37, 99, 235, 0.22) !important;
+        box-shadow: none !important;
       }
 
       /* MODO CINE: inmersivo borde a borde sobre negro absoluto */
@@ -508,7 +498,7 @@
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        background: radial-gradient(circle at 50% 50%, #0e0e14 0%, #000000 100%) !important;
+        background: #08080b !important;
         border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
         box-sizing: border-box !important;
         cursor: pointer !important;
@@ -520,7 +510,7 @@
 
       #room-root #ss-workspace .ss-ctile.is-speaking {
         border-color: #00D589 !important;
-        box-shadow: 0 0 0 2px rgba(0, 213, 137, 0.38), 0 8px 26px rgba(0, 0, 0, 0.7) !important;
+        box-shadow: 0 0 0 1.5px #00D589 !important;
       }
 
       #room-root #ss-workspace .ss-ctile video {
@@ -554,12 +544,12 @@
         width: 68px !important;
         height: 68px !important;
         border-radius: 50% !important;
-        background: radial-gradient(circle at 35% 35%, #161822 0%, #050507 100%) !important;
+        background: #101117 !important;
         border: 2px solid rgba(37, 99, 235, 0.5) !important;
         font-size: 1.8rem !important;
         font-weight: 800 !important;
         color: #ffffff !important;
-        text-shadow: 0 0 16px rgba(255, 255, 255, 0.6) !important;
+        text-shadow: none !important;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75) !important;
         overflow: hidden !important;
       }
@@ -579,7 +569,7 @@
         width: max-content !important;
         padding: 4px 10px !important;
         border-radius: 8px !important;
-        background: rgba(0, 0, 0, 0.78) !important;
+        background: rgba(0, 0, 0, 0.84) !important;
         -webkit-backdrop-filter: blur(8px) !important;
         backdrop-filter: blur(8px) !important;
         color: #ffffff !important;
@@ -645,7 +635,7 @@
         height: 8px !important;
         border-radius: 50% !important;
         background-color: #2563EB !important;
-        box-shadow: 0 0 10px #2563EB !important;
+        box-shadow: none !important;
         display: inline-block !important;
       }
 
@@ -660,8 +650,8 @@
       }
 
       .ss-hud-actions .orb {
-        width: 38px !important;
-        height: 38px !important;
+        width: 40px !important;
+        height: 40px !important;
         border-radius: 10px !important;
         background: rgba(0, 0, 0, 0.84) !important;
         border: 1px solid rgba(255, 255, 255, 0.16) !important;
@@ -716,7 +706,7 @@
         align-items: center !important;
         gap: 6px !important;
         padding: 7px 16px !important;
-        height: 38px !important;
+        height: 40px !important;
         border-radius: 10px !important;
         background-color: #2563EB !important;
         color: #ffffff !important;
@@ -726,7 +716,7 @@
         text-transform: uppercase !important;
         border: none !important;
         cursor: pointer !important;
-        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35) !important;
+        box-shadow: none !important;
         transition: transform 0.15s ease, opacity 0.15s ease !important;
       }
 
@@ -811,6 +801,77 @@
         border: 1px solid rgba(37, 99, 235, 0.42) !important;
         color: #ffffff !important;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85) !important;
+      }
+      /* 5. ACABADO DE MARCA (solo presentación) */
+      html,
+      body {
+        background: #000000;
+      }
+
+      /* Acento mínimo de privacidad */
+      #landing-screen .brand-subtitle .crimson {
+        display: inline-block;
+        padding-bottom: 5px;
+        border-bottom: 2px solid #DC143C;
+      }
+
+      #landing-screen .btn-suite,
+      .ss-hud-actions .orb,
+      .ss-hud-invite-btn,
+      .ss-hud-dock .orb {
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #landing-screen .btn-suite:active {
+        transform: scale(0.97);
+      }
+
+      #landing-screen .btn-suite:focus-visible,
+      #room-root button:focus-visible {
+        outline: 2px solid #60A5FA;
+        outline-offset: 2px;
+      }
+
+      /* Salida en carmesí */
+      .ss-hud-dock .orb.leave {
+        background: #DC143C !important;
+        border-color: #DC143C !important;
+        color: #ffffff !important;
+        box-shadow: none !important;
+      }
+
+      /* Quien habla: visible también en modo Foco y Cine */
+      #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight.is-speaking {
+        border-color: #00D589 !important;
+        box-shadow: 0 0 0 1.5px #00D589 !important;
+      }
+
+      #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile.is-speaking {
+        border-width: 2px !important;
+        border-color: #00D589 !important;
+      }
+
+      /* Chat legible */
+      #chatp {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #ffffff;
+        line-height: 1.45;
+      }
+
+      #chatp input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      #chatp textarea {
+        font-size: 16px !important;
+      }
+
+      #chatp ::placeholder {
+        color: #94a3b8;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ss-boot-iso {
+          animation-duration: 0.01s;
+        }
       }
     </style>
   </head>
