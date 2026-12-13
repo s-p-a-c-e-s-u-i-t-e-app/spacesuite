@@ -331,7 +331,7 @@ export class LobbyController {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
           <div style="text-align:center;margin-bottom:1rem">
-            <img src="/assets/icon-512.png" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
+            <img src="/assets/icon-512.png?v=6" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
             <h2 style="font-size:1.45rem;font-weight:800;color:#ffffff;margin:0 0 2px">spaceSUITE</h2>
             <p style="font-size:0.82rem;color:#94a3b8;margin:0">Video privado HD</p>
           </div>
@@ -381,7 +381,7 @@ export class LobbyController {
         <form id="lobby-reg-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="52" height="52" />
+              <img class="ss-crest-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="52" height="52" />
             </div>
             <h2>Crear cuenta</h2>
             <p>Obtén tu SUITE privada con código y clave.</p>
@@ -436,7 +436,7 @@ export class LobbyController {
         <form id="lobby-login-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/icon-512.png" alt="SPACE SUITE" width="52" height="52" />
+              <img class="ss-crest-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="52" height="52" />
             </div>
             <h2>Iniciar sesión</h2>
             <p>Ingresa con tu correo o Google.</p>
@@ -459,7 +459,7 @@ export class LobbyController {
         <div class="tr-body">
           <div class="lb-h">
             <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
+              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=6')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
             </button>
             <div>
               <b>${esc(u.name)}</b>
@@ -764,7 +764,7 @@ export class LobbyController {
         <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
           <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
-            <img src="/assets/icon-180.png" alt="spaceSUITE" width="48" height="48" referrerpolicy="no-referrer" style="border-radius:13px;border:1px solid rgba(147,197,253,0.34);box-shadow:0 6px 18px rgba(0,0,0,0.55)" />
+            <img src="/assets/icon-180.png?v=6" alt="spaceSUITE" width="48" height="48" referrerpolicy="no-referrer" style="border-radius:13px;border:1px solid rgba(147,197,253,0.34);box-shadow:0 6px 18px rgba(0,0,0,0.55)" />
             <div>
               <h2 id="sh" style="margin:0">Instalar spaceSUITE</h2>
               <p id="sp" style="margin:2px 0 0">Se instala en tu pantalla de inicio con el icono oficial S.</p>

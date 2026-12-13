@@ -49,12 +49,12 @@
 
     <!-- PWA & Phone Home Screen Icons -->
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" href="/assets/favicon.ico?v=5" sizes="any" />
-    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=5" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=5" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png?v=5" />
+    <link rel="icon" href="/assets/favicon.ico?v=6" sizes="any" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png?v=6" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png?v=6" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon-180.png?v=6" />
     <meta name="apple-mobile-web-app-title" content="spaceSUITE" />
-    <link rel="manifest" href="/manifest.webmanifest?v=5" />
+    <link rel="manifest" href="/manifest.webmanifest?v=6" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -873,19 +873,44 @@
           animation-duration: 0.01s;
         }
       }
+
+      /* La portada espera opaca bajo el arranque: nada se transparenta */
+      #landing-screen.is-waiting {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      #landing-screen {
+        transition: none;
+      }
+
+      /* El isotipo ya trae su marco: sin borde ni punto extra */
+      #landing-screen .brand-icon {
+        border: none;
+        box-shadow: none;
+      }
+
+      #landing-screen .brand-icon::after {
+        display: none;
+      }
+
+      .ss-boot-iso {
+        border: none;
+        box-shadow: none;
+      }
     </style>
   </head>
 
   <body class="rd">
     <!-- ARRANQUE INICIAL CON ESTILO -->
     <div id="ss-boot-splash" aria-hidden="true">
-      <img class="ss-boot-iso" src="/assets/icon-512.png?v=5" alt="SPACE SUITE" width="124" height="124" />
+      <img class="ss-boot-iso" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="124" height="124" />
     </div>
 
     <!-- PORTADA PRINCIPAL -->
     <main id="landing-screen" class="is-waiting" aria-label="Inicio de SPACE SUITE">
       <div class="brand-icon" aria-hidden="true">
-        <img class="brand-icon-img" src="/assets/icon-512.png?v=5" alt="SPACE SUITE" width="146" height="146" />
+        <img class="brand-icon-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="146" height="146" />
       </div>
 
       <h1 class="brand-title">

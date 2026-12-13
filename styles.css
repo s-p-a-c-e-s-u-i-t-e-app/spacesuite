@@ -5688,3 +5688,16 @@ body:not(.fit) #ss-stage-vid {
   width: 34px;
   height: 34px;
 }
+
+/* Lobby: sin desborde lateral y casilla alineada */
+.tr-body {
+  overflow-x: hidden;
+}
+
+.tr-body > .inst {
+  width: 100%;
+}
+
+.tr-body label.tr-l {
+  justify-content: flex-start;
+}
