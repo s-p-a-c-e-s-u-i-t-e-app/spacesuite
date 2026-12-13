@@ -3,11 +3,83 @@ import { jsonResponse, type PagesContext } from '../../_shared/cf.ts';
 import {
   addAuditEvent,
   createAuthToken,
+  createVerifiedUserDirect,
+  ensureBootstrapAdmin,
+  findUserByEmail,
   sanitizePublicUser,
-  type StoredUser,
+  updateUser,
 } from '../../_shared/store.ts';
-import { getOrCreateFirebaseUser } from '../../../src/db/users.ts';
-import { verifyFirebaseBearer } from '../../../src/middleware/auth.ts';
+import { hashPassword } from '../../_shared/crypto.ts';
+
+// Llaves públicas con las que Google firma los accesos de Firebase.
+const JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+
+function fromBase64Url(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+}
+
+function decodePart(value: string): Record<string, any> {
+  return JSON.parse(new TextDecoder().decode(fromBase64Url(value)));
+}
+
+async function verifyGoogleToken(token: string): Promise<{ email: string; name: string } | null> {
+  try {
+    const [head, body, signature, extra] = token.split('.');
+    if (!head || !body || !signature || extra !== undefined) return null;
+
+    const header = decodePart(head);
+    const claims = decodePart(body);
+    if (header.alg !== 'RS256' || !header.kid) return null;
+
+    const res = await fetch(JWKS_URL);
+    if (!res.ok) return null;
+    const { keys } = (await res.json()) as { keys: (JsonWebKey & { kid?: string })[] };
+    const jwk = keys.find((k) => k.kid === header.kid);
+    if (!jwk) return null;
+
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify'],
+    );
+    const valid = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      key,
+      fromBase64Url(signature),
+      new TextEncoder().encode(`${head}.${body}`),
+    );
+    if (!valid) return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    const project = firebaseConfig.projectId;
+    if (
+      claims.aud !== project ||
+      claims.iss !== `https://securetoken.google.com/${project}` ||
+      !claims.sub ||
+      !(claims.exp > now) ||
+      !(claims.iat <= now + 300) ||
+      claims.email_verified !== true ||
+      claims.firebase?.sign_in_provider !== 'google.com' ||
+      typeof claims.email !== 'string'
+    ) {
+      return null;
+    }
+
+    const email = claims.email.trim().toLowerCase();
+    const name = String(claims.name || email.split('@')[0] || 'Usuario').trim().slice(0, 24);
+    return { email, name: name || 'Usuario' };
+  } catch {
+    return null;
+  }
+}
+
+function randomPassword(): string {
+  return `${crypto.randomUUID()}${crypto.randomUUID()}`;
+}
 
 export async function onRequestGet(): Promise<Response> {
   return jsonResponse({
@@ -19,60 +91,53 @@ export async function onRequestGet(): Promise<Response> {
       authDomain: firebaseConfig.authDomain,
       storageBucket: firebaseConfig.storageBucket,
       messagingSenderId: firebaseConfig.messagingSenderId,
-      oAuthClientId: firebaseConfig.oAuthClientId || '',
     },
   });
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
-  const decoded = await verifyFirebaseBearer(context.request);
-  if (!decoded || !decoded.uid || !decoded.email) {
-    return jsonResponse(
-      { ok: false, error: 'Token de Google/Firebase inválido o sin correo.' },
-      401,
-    );
+  const authHeader = context.request.headers.get('Authorization') || '';
+  const google = authHeader.startsWith('Bearer ')
+    ? await verifyGoogleToken(authHeader.slice(7).trim())
+    : null;
+  if (!google) {
+    return jsonResponse({ ok: false, error: 'No se pudo comprobar tu cuenta de Google.' }, 401);
   }
 
   try {
+    await ensureBootstrapAdmin(context.env);
     const adminEmail =
-      typeof context.env.ADMIN_EMAIL === 'string' ? context.env.ADMIN_EMAIL : undefined;
-    const row = await getOrCreateFirebaseUser({
-      uid: decoded.uid,
-      email: decoded.email,
-      name: typeof decoded.name === 'string' ? decoded.name : undefined,
-      adminEmail,
-    });
+      typeof context.env.ADMIN_EMAIL === 'string' ? context.env.ADMIN_EMAIL.trim().toLowerCase() : '';
+    const isAdmin = Boolean(adminEmail) && adminEmail === google.email;
 
-    const user: StoredUser = {
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      passwordHash: row.passwordHash,
-      passwordSalt: row.passwordSalt,
-      role: row.role === 'admin' ? 'admin' : 'user',
-      verified: Number(row.verified) === 1,
-      verificationCode: row.verificationCode,
-      verificationExpiresAt: Number(row.verificationExpiresAt || 0),
-      lastCodeSentAt: Number(row.lastCodeSentAt || 0),
-      suiteCode: row.suiteCode,
-      suitePass: row.suitePass,
-      plan: row.plan,
-      createdAt: Number(row.createdAt || Date.now()),
-      lastLoginAt: Number(row.lastLoginAt || Date.now()),
-    };
+    let user = await findUserByEmail(context.env, google.email);
+    if (!user) {
+      user = await createVerifiedUserDirect(context.env, {
+        name: google.name,
+        email: google.email,
+        password: randomPassword(),
+        role: isAdmin ? 'admin' : 'user',
+      });
+    } else if (!user.verified) {
+      // Un registro sin verificar pudo crearlo otra persona: se anula su contraseña.
+      const { hash, salt } = await hashPassword(randomPassword());
+      user.passwordHash = hash;
+      user.passwordSalt = salt;
+      user.verified = true;
+      user.verificationCode = null;
+      user.verificationExpiresAt = 0;
+      user.role = isAdmin ? 'admin' : 'user';
+      user.plan = isAdmin ? 'Admin Pro · acceso total' : 'Prueba gratis';
+    }
 
+    user.lastLoginAt = Date.now();
+    await updateUser(context.env, user);
     const token = await createAuthToken(context.env, user);
     await addAuditEvent(context.env, 'auth', user.email, 'Inicio de sesión con Google');
 
-    return jsonResponse({
-      ok: true,
-      user: sanitizePublicUser(user, token),
-    });
+    return jsonResponse({ ok: true, user: sanitizePublicUser(user, token) });
   } catch (error) {
-    console.error('Error syncing Firebase user:', error);
-    return jsonResponse(
-      { ok: false, error: 'No se pudo completar el inicio de sesión con Google.' },
-      500,
-    );
+    console.error('Error en acceso con Google:', error);
+    return jsonResponse({ ok: false, error: 'No se pudo iniciar sesión con Google.' }, 500);
   }
 }

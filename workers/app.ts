@@ -10,6 +10,7 @@ import { onRequestPost as authResendHandler } from '../functions/api/auth/resend
 import { onRequestPost as authLoginHandler } from '../functions/api/auth/login.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
+import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
 import { onRequestPost as callsSessionHandler } from '../functions/api/calls/session.ts';
 import { onRequestPost as callsTracksPostHandler, onRequestPut as callsTracksPutHandler } from '../functions/api/calls/tracks.ts';
 import { onRequestPut as callsRenegotiateHandler } from '../functions/api/calls/renegotiate.ts';
@@ -80,6 +81,13 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       }
       if (path === '/api/auth/update-name' && method === 'POST') {
         return authUpdateNameHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+
+      if (path === '/api/auth/firebase' && method === 'GET') {
+        return authGoogleConfigHandler();
+      }
+      if (path === '/api/auth/firebase' && method === 'POST') {
+        return authGoogleLoginHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
 
       if (path === '/api/calls/session' && method === 'POST') {
