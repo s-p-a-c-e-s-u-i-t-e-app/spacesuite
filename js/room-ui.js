@@ -1076,7 +1076,7 @@ export class RoomController {
     } else if (st.status === 'rejected') {
       this.waitSlot.innerHTML = `
         <div id="wait" role="alertdialog" aria-live="polite">
-          <img src="/assets/aistudio/1796387463206_d7788e59.jpg" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
+          <img src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
           <p>${esc(st.rejectionMessage || 'No pudiste entrar a la sala.')}</p>
           <div class="bs"><button type="button" class="p" data-exit-home>Ir al inicio</button></div>
         </div>

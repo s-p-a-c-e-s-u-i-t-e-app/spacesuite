@@ -898,6 +898,36 @@
         border: none;
         box-shadow: none;
       }
+
+      /* Barra superior sin cortarse en teléfonos */
+      @media (max-width: 440px) {
+        .ss-hud-top {
+          left: 10px !important;
+          right: 10px !important;
+        }
+        .ss-hud-counter {
+          padding: 6px 10px !important;
+          gap: 6px !important;
+        }
+        .ss-hud-actions {
+          gap: 5px !important;
+        }
+        .ss-hud-actions .orb {
+          width: 36px !important;
+        }
+        .ss-hud-invite-btn {
+          padding: 0 10px !important;
+        }
+      }
+
+      @media (max-width: 400px) {
+        .ss-hud-invite-btn {
+          width: 40px !important;
+          justify-content: center !important;
+          font-size: 0 !important;
+          gap: 0 !important;
+        }
+      }
     </style>
   </head>
 

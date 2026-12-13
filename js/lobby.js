@@ -490,7 +490,7 @@ export class LobbyController {
 
           <div class="lb-card">
             <div style="display:flex;align-items:center;gap:12px;width:100%">
-              <img src="/assets/aistudio/1796387806774_3f7820e4.jpg" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
+              <img src="/assets/icon-512.png?v=6" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
                 <span>Mi SUITE</span>
                 <b>${esc(u.suiteCode)}</b>
