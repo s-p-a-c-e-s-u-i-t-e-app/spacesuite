@@ -2698,6 +2698,42 @@ body:not(.bars-hidden) #grid .gt.top-row .gb {
   stroke: var(--cobalt-hi);
 }
 
+/* Salir de la cuenta: siempre visible arriba a la derecha con sesión abierta */
+.tr-exit-float {
+  position: fixed;
+  z-index: 32;
+  top: calc(14px + var(--sat));
+  right: calc(14px + var(--sar, 0px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(220, 20, 60, 0.45);
+  background: var(--s3);
+  cursor: pointer;
+}
+
+.tr-exit-float span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.tr-exit-float:active {
+  transform: scale(0.96);
+}
+
+.tr-exit-float svg {
+  width: 20px;
+  height: 20px;
+  stroke: #f87171;
+}
+
 /* Toast */
 .toast {
   position: fixed;
