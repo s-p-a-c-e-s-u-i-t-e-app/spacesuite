@@ -65,29 +65,10 @@ export class LobbyController {
     this.touchStart = null;
 
     this.form = {
-      regName: '',
-      regEmail: '',
-      regPass: '',
-      regPass2: '',
-      showRegPass: false,
-      showRegPass2: false,
-      regDob: '',
-      regTerms: false,
-      regWantAdmin: false,
-      regAdminKey: '',
-      verifyEmail: '',
-      verifyCode: '',
-      devCodeHint: null,
-      deliveredVia: 'dev',
-      logEmail: '',
-      logPass: '',
-      showLogPass: false,
       joinCode: '',
       joinPass: '',
       joinName: user?.name || getStoredName(''),
     };
-    this.serverStatus = { loaded: false, hasAdmin: false, requiresAdminKey: false };
-    this._adminTouched = false;
     this.prefs = loadPrefs();
 
     this.isIOS =
@@ -98,34 +79,17 @@ export class LobbyController {
     this._renderLayout();
     this._bindGlobalEvents();
     this._validateSession();
-    this._fetchServerStatus();
 
-    this._onOpenInstall = () => {
-      this._setSheet('install');
-    };
-    window.addEventListener('spacesuite:open_install', this._onOpenInstall);
+    this._onPwaChange = () => this._refreshInstallButton();
+    window.addEventListener('spacesuite:pwa', this._onPwaChange);
   }
 
-  _fetchServerStatus() {
-    fetch('/api/auth/status')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (this._destroyed || !json?.ok) return;
-        this.serverStatus = {
-          loaded: true,
-          hasAdmin: Boolean(json.hasAdmin),
-          requiresAdminKey: Boolean(json.requiresAdminKey),
-        };
-        if (!this._adminTouched && !json.hasAdmin) {
-          this.form.regWantAdmin = true;
-        }
-        if (this.screen === 'reg') this._renderTour();
-      })
-      .catch(() => {});
+  setDeferredPrompt() {
+    this._refreshInstallButton();
   }
 
-  setDeferredPrompt(p) {
-    this.deferredPrompt = p;
+  _refreshInstallButton() {
+    if (this.screen === 'welcome' || this.screen === 'home') this._renderTour();
   }
 
   _validateSession() {
@@ -183,27 +147,19 @@ export class LobbyController {
   }
 
   async _handleInstall() {
-    const promptObj = this.deferredPrompt || (typeof window !== 'undefined' ? window.__PWA_PROMPT__ : null);
-    if (promptObj) {
-      try {
-        await promptObj.prompt();
-        const choice = await promptObj.userChoice;
-        if (choice?.outcome === 'accepted') {
-          this.showToast('¡spaceSUITE instalada en tu dispositivo!');
-          addLatidos(3);
-          playSpatialHeartbeatSound();
-        }
-        this.deferredPrompt = null;
-        if (typeof window !== 'undefined') window.__PWA_PROMPT__ = null;
-        this._renderTour();
-        return;
-      } catch (_) {}
-    }
-    if (this.isIOS) {
-      this._setSheet('install');
-    } else {
-      this.showToast('Toca el menú del navegador (⋮) e "Instalar app"');
-    }
+    const promptObj = window.__PWA_PROMPT__;
+    if (!promptObj) return;
+    window.__PWA_PROMPT__ = null;
+    try {
+      await promptObj.prompt();
+      const choice = await promptObj.userChoice;
+      if (choice?.outcome === 'accepted') {
+        this.showToast('¡spaceSUITE instalada en tu dispositivo!');
+        addLatidos(3);
+        playSpatialHeartbeatSound();
+      }
+    } catch (_) {}
+    window.dispatchEvent(new CustomEvent('spacesuite:pwa'));
   }
 
   _handleShareSuiteBonus() {
@@ -254,22 +210,11 @@ export class LobbyController {
       });
       return;
     }
-    const storedName = getStoredName() || '';
-    if (storedName) {
-      const code = 'SS-SALA-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-      this.onEnterRoom({
-        roomCode: code,
-        name: storedName,
-        wantHost: true,
-      });
-      return;
-    }
-    this._setScreen('reg');
+    this._setScreen('login');
   }
 
   _setScreen(next) {
     this.screen = next;
-    if (next === 'reg') this._fetchServerStatus();
     this._renderTour();
   }
 
@@ -315,7 +260,7 @@ export class LobbyController {
           window.navigator.standalone === true ||
           document.referrer.includes('android-app://')
       );
-    const showShareSuite = isStandalone || Boolean(u);
+    const showShareSuite = isStandalone || !window.__PWA_PROMPT__;
 
     const pwaBtnHtml = showShareSuite
       ? this._renderShareSuiteBtn(true)
@@ -376,83 +321,21 @@ export class LobbyController {
           <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1rem;padding:15px;font-weight:700">Entrar a mi SUITE</button>
         </div>
       `;
-    } else if (sc === 'reg') {
-      body = `
-        <form id="lobby-reg-form" style="display:flex;flex-direction:column;height:100%">
-          <div class="tr-body">
-            <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="52" height="52" />
-            </div>
-            <h2>Crear cuenta</h2>
-            <p>Obtén tu SUITE privada con código y clave.</p>
-            <input type="text" maxlength="24" placeholder="Nombre o alias" data-field="regName" value="${esc(f.regName)}" autocomplete="nickname" />
-            <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="regEmail" value="${esc(f.regEmail)}" autocomplete="email" />
-            <div class="pw-wrap">
-              <input type="${f.showRegPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña (8+ letras y números)" data-field="regPass" value="${esc(f.regPass)}" autocomplete="new-password" />
-              <button type="button" class="pw-eye" data-eye="showRegPass" aria-label="${f.showRegPass ? 'Ocultar' : 'Ver'}">${iconEye(f.showRegPass)}</button>
-            </div>
-            <div class="pw-wrap">
-              <input type="${f.showRegPass2 ? 'text' : 'password'}" maxlength="200" placeholder="Repite la contraseña" data-field="regPass2" value="${esc(f.regPass2)}" autocomplete="new-password" />
-              <button type="button" class="pw-eye" data-eye="showRegPass2" aria-label="${f.showRegPass2 ? 'Ocultar' : 'Ver'}">${iconEye(f.showRegPass2)}</button>
-            </div>
-            <label class="tr-d2">
-              <span>Nacimiento</span>
-              <input type="date" max="${dob18()}" data-field="regDob" value="${esc(f.regDob)}" />
-            </label>
-            <label class="tr-l">
-              <input type="checkbox" data-check="regTerms" ${f.regTerms ? 'checked' : ''} />
-              <span>Soy mayor de 18 y acepto los términos</span>
-            </label>
-          </div>
-          <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Creando…' : 'Crear cuenta'}</button>
-            <button type="button" class="tr-g" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>Continuar con Google</button>
-            <button type="button" class="tr-g" data-go="welcome">Volver</button>
-          </div>
-        </form>
-      `;
-    } else if (sc === 'verify') {
-      body = `
-        <form id="lobby-verify-form" style="display:flex;flex-direction:column;height:100%">
-          <div class="tr-body">
-            <h2>Activar cuenta</h2>
-            <p>Código para <b>${esc(f.verifyEmail)}</b></p>
-            ${
-              f.deliveredVia === 'dev' && f.devCodeHint
-                ? `<div class="verify-banner"><span>Código:</span><b>${esc(f.devCodeHint)}</b></div>`
-                : ''
-            }
-            <input type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" data-field="verifyCode" value="${esc(f.verifyCode)}" autocomplete="one-time-code" />
-            <button type="button" class="tr-k" data-act="resend" ${this.submitting ? 'disabled' : ''}>Reenviar código</button>
-          </div>
-          <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Activando…' : 'Activar'}</button>
-            <button type="button" class="tr-g" data-go="reg">Cambiar correo</button>
-          </div>
-        </form>
-      `;
     } else if (sc === 'login') {
       body = `
-        <form id="lobby-login-form" style="display:flex;flex-direction:column;height:100%">
+        <div style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
               <img class="ss-crest-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="52" height="52" />
             </div>
-            <h2>Iniciar sesión</h2>
-            <p>Ingresa con tu correo o Google.</p>
-            <input type="email" maxlength="120" placeholder="Correo electrónico" data-field="logEmail" value="${esc(f.logEmail)}" autocomplete="email" />
-            <div class="pw-wrap">
-              <input type="${f.showLogPass ? 'text' : 'password'}" maxlength="200" placeholder="Contraseña" data-field="logPass" value="${esc(f.logPass)}" autocomplete="current-password" />
-              <button type="button" class="pw-eye" data-eye="showLogPass" aria-label="${f.showLogPass ? 'Ocultar' : 'Ver'}">${iconEye(f.showLogPass)}</button>
-            </div>
-            <button type="button" class="tr-k" data-go="reg">Crear cuenta</button>
+            <h2>Entra a tu SUITE</h2>
+            <p>Un toque con tu cuenta de Google. Sin contraseñas nuevas.</p>
           </div>
           <div class="tr-bar">
-            <button type="submit" class="tr-b" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Validando…' : 'Entrar'}</button>
-            <button type="button" class="tr-g" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>Continuar con Google</button>
+            <button type="button" class="tr-b" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Conectando…' : 'Continuar con Google'}</button>
             <button type="button" class="tr-g" data-go="welcome">Volver</button>
           </div>
-        </form>
+        </div>
       `;
     } else if (sc === 'home' && u) {
       body = `
@@ -563,7 +446,7 @@ export class LobbyController {
           </div>
         </div>
         <div class="tr-bar">
-          ${!u ? `<button type="button" class="tr-b" data-go="reg">Crear cuenta</button>` : ''}
+          ${!u ? `<button type="button" class="tr-b" data-go="login">Entrar con Google</button>` : ''}
           <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
         </div>
       `;
@@ -614,7 +497,7 @@ export class LobbyController {
         link: buildRoomInviteUrl(u.suiteCode, u.suitePass),
         trialOffer: !trial.claimed,
         hasSwitchApp: true,
-        hasOpenInstall: true,
+        hasOpenInstall: Boolean(window.__PWA_PROMPT__),
       });
       bindShareSheetEvents(this.sheetSlot, {
         mode: 'invite',
@@ -624,7 +507,10 @@ export class LobbyController {
         onClose: () => this._setSheet(null),
         onToast: (m) => this.showToast(m),
         onSwitchToAppShare: () => this._setSheet('shareapp'),
-        onOpenInstall: () => this._setSheet('install'),
+        onOpenInstall: () => {
+            this._setSheet(null);
+            this._handleInstall();
+          },
         onShareCompleted: (ch) => this._completeShareBonus(ch),
       });
       return;
@@ -757,40 +643,6 @@ export class LobbyController {
       `;
       return;
     }
-
-    if (sh === 'install') {
-      const canNativePrompt = Boolean(this.deferredPrompt);
-      this.sheetSlot.innerHTML = `
-        <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-          <button type="button" class="orb sm x" data-lsh="close" aria-label="Cerrar">${iconClose()}</button>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
-            <img src="/assets/icon-180.png?v=6" alt="spaceSUITE" width="48" height="48" referrerpolicy="no-referrer" style="border-radius:13px;border:1px solid rgba(147,197,253,0.34);box-shadow:0 6px 18px rgba(0,0,0,0.55)" />
-            <div>
-              <h2 id="sh" style="margin:0">Instalar spaceSUITE</h2>
-              <p id="sp" style="margin:2px 0 0">Se instala en tu pantalla de inicio con el icono oficial S.</p>
-            </div>
-          </div>
-          <div id="sf">
-            ${
-              canNativePrompt
-                ? `<button type="button" class="tr-b" data-lsh="prompt-install" style="width:100%;margin-bottom:10px">Instalar app ahora</button>`
-                : ''
-            }
-            ${
-              this.isIOS
-                ? `<div class="kv st"><span>1</span><b>Toca Compartir (cuadro con flecha)</b></div>
-                   <div class="kv st"><span>2</span><b>Añadir a pantalla de inicio</b></div>
-                   <div class="kv st"><span>3</span><b>Toca Añadir</b></div>
-                   <p>Usa Safari para que aparezca esa opción.</p>`
-                : `<div class="kv st"><span>1</span><b>Menú del navegador (⋮)</b></div>
-                   <div class="kv st"><span>2</span><b>Instalar app / Añadir a pantalla de inicio</b></div>
-                   <div class="kv st"><span>3</span><b>Confirmar</b></div>
-                   <p>Si no ves la opción, abre el enlace en Chrome o Brave.</p>`
-            }
-          </div>
-        </section>
-      `;
-    }
   }
 
   _bindGlobalEvents() {
@@ -835,40 +687,14 @@ export class LobbyController {
       const field = e.target.getAttribute?.('data-field');
       if (!field) return;
       let val = e.target.value;
-      if (field === 'verifyCode') {
-        val = val.replace(/\D/g, '').slice(0, 6);
-        e.target.value = val;
-      } else if (field === 'joinCode' || field === 'joinPass') {
+      if (field === 'joinCode' || field === 'joinPass') {
         val = val.toUpperCase();
         e.target.value = val;
       }
       this.form[field] = val;
     });
 
-    this.tourEl.addEventListener('change', (e) => {
-      const chk = e.target.getAttribute?.('data-check');
-      if (chk) {
-        this.form[chk] = Boolean(e.target.checked);
-        if (chk === 'regWantAdmin') {
-          this._adminTouched = true;
-          this._renderTour();
-        }
-      }
-    });
-
     this.tourEl.addEventListener('click', (e) => {
-      const eyeBtn = e.target.closest('[data-eye]');
-      if (eyeBtn) {
-        const key = eyeBtn.getAttribute('data-eye');
-        this.form[key] = !this.form[key];
-        const show = this.form[key];
-        const input = eyeBtn.previousElementSibling;
-        if (input) input.type = show ? 'text' : 'password';
-        eyeBtn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Ver contraseña');
-        eyeBtn.innerHTML = iconEye(show);
-        return;
-      }
-
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {
         this._setScreen(goBtn.getAttribute('data-go'));
@@ -877,7 +703,7 @@ export class LobbyController {
 
       const navBtn = e.target.closest('[data-nav]');
       if (navBtn) {
-        const next = this.user ? 'home' : this.screen === 'verify' ? 'reg' : 'welcome';
+        const next = this.user ? 'home' : 'welcome';
         this._setScreen(next);
         return;
       }
@@ -900,7 +726,6 @@ export class LobbyController {
       else if (act === 'plan-vip') this.showToast('Plan VIP seleccionado');
       else if (act === 'plan-connect') this.showToast('Plan Connect 30 días seleccionado');
       else if (act === 'plan-shield') this.showToast('Pase Escudo 14 días seleccionado');
-      else if (act === 'resend') this._handleResendCode();
       else if (act === 'test-sound') {
         playSound('msg');
         this.showToast('Prueba de sonido reproducida');
@@ -931,10 +756,7 @@ export class LobbyController {
 
     this.tourEl.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (e.target.id === 'lobby-reg-form') this._handleRegister();
-      else if (e.target.id === 'lobby-verify-form') this._handleVerifyEmail();
-      else if (e.target.id === 'lobby-login-form') this._handleLogin();
-      else if (e.target.id === 'lobby-code-form') this._handleJoinByCode();
+      if (e.target.id === 'lobby-code-form') this._handleJoinByCode();
     });
 
     this.sheetSlot.addEventListener('click', async (e) => {
@@ -978,8 +800,6 @@ export class LobbyController {
           this._renderSheet();
         } else if (lsh === 'logout') {
           this._logout();
-        } else if (lsh === 'prompt-install') {
-          this._handleInstall();
         }
         return;
       }
@@ -1081,164 +901,6 @@ export class LobbyController {
     }
   }
 
-  async _handleRegister() {
-    const f = this.form;
-    const cleanName = f.regName.trim();
-    if (cleanName.length < 2) return this.showToast('Escribe tu nombre o alias');
-    if (!/^\S+@\S+\.\S+$/.test(f.regEmail.trim())) return this.showToast('Escribe un correo válido');
-    if (f.regPass.length < 8 || !/[A-Za-z]/.test(f.regPass) || !/\d/.test(f.regPass)) {
-      return this.showToast('La contraseña necesita 8+ caracteres, letras y números');
-    }
-    if (f.regPass !== f.regPass2) return this.showToast('Las contraseñas no coinciden');
-    if (!f.regDob || f.regDob > dob18()) return this.showToast('Debes ser mayor de 18 años');
-    if (!f.regTerms) return this.showToast('Acepta los términos para continuar');
-
-    this.submitting = true;
-    this._renderTour();
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: cleanName.slice(0, 24),
-          email: f.regEmail.trim(),
-          password: f.regPass,
-          dob: f.regDob,
-          wantAdmin: Boolean(f.regWantAdmin),
-          adminKey: f.regAdminKey.trim() || undefined,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        this.showToast(json.error || 'No se pudo iniciar el registro');
-        return;
-      }
-      f.verifyEmail = json.email || f.regEmail.trim().toLowerCase();
-      f.verifyCode = '';
-      f.deliveredVia = json.deliveredVia || 'dev';
-      f.devCodeHint = json.devCode || null;
-      this.submitting = false;
-      this._setScreen('verify');
-      this.showToast('Escribe tu código de activación');
-      return;
-    } catch {
-      this.showToast('Error de conexión con el servidor');
-    } finally {
-      if (this.submitting) {
-        this.submitting = false;
-        this._renderTour();
-      }
-    }
-  }
-
-  async _handleVerifyEmail() {
-    const cleanCode = this.form.verifyCode.trim();
-    if (cleanCode.length < 6) return this.showToast('Escribe el código de 6 dígitos');
-    this.submitting = true;
-    this._renderTour();
-    try {
-      const res = await fetch('/api/auth/verify-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: this.form.verifyEmail, code: cleanCode }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.user) {
-        this.showToast(json.error || 'Código incorrecto');
-        return;
-      }
-      saveSuiteUser(json.user);
-      this.user = json.user;
-      this.form.joinName = json.user.name;
-      this.onUserChange(json.user);
-      this.form.devCodeHint = null;
-      this.form.verifyCode = '';
-      this.submitting = false;
-      this._setScreen('home');
-      this.showToast('Cuenta activada · bienvenido a spaceSUITE');
-      return;
-    } catch {
-      this.showToast('Error al verificar correo');
-    } finally {
-      if (this.submitting) {
-        this.submitting = false;
-        this._renderTour();
-      }
-    }
-  }
-
-  async _handleResendCode() {
-    if (!this.form.verifyEmail) return;
-    this.submitting = true;
-    this._renderTour();
-    try {
-      const res = await fetch('/api/auth/resend-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: this.form.verifyEmail }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        this.showToast(json.error || 'No se pudo reenviar');
-        return;
-      }
-      this.form.deliveredVia = json.deliveredVia || 'dev';
-      this.form.devCodeHint = json.devCode || null;
-      this.showToast('Código nuevo enviado');
-    } catch {
-      this.showToast('Error de red al reenviar');
-    } finally {
-      this.submitting = false;
-      this._renderTour();
-    }
-  }
-
-  async _handleLogin() {
-    const email = this.form.logEmail.trim();
-    if (!/^\S+@\S+\.\S+$/.test(email) || this.form.logPass.length < 4) {
-      return this.showToast('Escribe tu correo y contraseña');
-    }
-    this.submitting = true;
-    this._renderTour();
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: this.form.logPass }),
-      });
-      const json = await res.json();
-      if (res.status === 403 && json.requiresVerification) {
-        this.form.verifyEmail = json.email || email.toLowerCase();
-        this.form.verifyCode = '';
-        this.form.deliveredVia = json.deliveredVia || 'dev';
-        this.form.devCodeHint = json.devCode || null;
-        this.submitting = false;
-        this._setScreen('verify');
-        this.showToast(json.error || 'Verifica tu correo electrónico');
-        return;
-      }
-      if (!res.ok || !json.user) {
-        this.showToast(json.error || 'Correo o contraseña incorrectos');
-        return;
-      }
-      saveSuiteUser(json.user);
-      this.user = json.user;
-      this.form.joinName = json.user.name;
-      this.onUserChange(json.user);
-      this.submitting = false;
-      this._setScreen('home');
-      this.showToast('Bienvenido de nuevo');
-      return;
-    } catch {
-      this.showToast('Error de conexión con el servidor');
-    } finally {
-      if (this.submitting) {
-        this.submitting = false;
-        this._renderTour();
-      }
-    }
-  }
-
   _handleJoinByCode() {
     const cleanCode = this.form.joinCode.trim().toUpperCase().replace(/\s+/g, '');
     if (cleanCode.length < 4) return this.showToast('Escribe el código de SUITE');
@@ -1258,7 +920,7 @@ export class LobbyController {
 
   destroy() {
     this._destroyed = true;
-    if (this._onOpenInstall) window.removeEventListener('spacesuite:open_install', this._onOpenInstall);
+    window.removeEventListener('spacesuite:pwa', this._onPwaChange);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     if (this.adminCtrl) this.adminCtrl.destroy();
     this.mountEl.innerHTML = '';

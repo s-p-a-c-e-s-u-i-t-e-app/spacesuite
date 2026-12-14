@@ -19,3 +19,11 @@ bun.lock
 *.sqlite*
 public/assets/aistudio
 public/assets/aistudio/**
+wrangler.worker.toml
+*.zip
+spacesuite-completo.html
+CHECKPOINT.md
+README.md
+src
+src/**
+build-web.mjs

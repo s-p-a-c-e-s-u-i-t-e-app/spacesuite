@@ -15,3 +15,9 @@ class_name = "RoomDurableObject"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDurableObject"]
+
+# Base de datos donde se guardan las cuentas
+[[d1_databases]]
+binding = "DB"
+database_name = "spacesuite"
+database_id = "dc6bc4bc-70ea-43b4-a1d3-138ab850156b"

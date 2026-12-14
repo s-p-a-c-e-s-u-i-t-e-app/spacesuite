@@ -1500,19 +1500,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return renderMiniTiendaHtml();
   }
 
-  if (sheet === 'install') {
-    return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Instalar app</h2>
-        <div id="sf">
-          <div class="kv st"><span>1</span><b>Menú del navegador / Compartir</b></div>
-          <div class="kv st"><span>2</span><b>Añadir a pantalla de inicio</b></div>
-        </div>
-      </section>
-    `;
-  }
-
   return '';
 }
 

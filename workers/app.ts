@@ -4,10 +4,6 @@ import { onRequest as healthHandler } from '../functions/api/health.ts';
 import { onRequestGet as turnHandler } from '../functions/api/turn.ts';
 import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
-import { onRequestPost as authRegisterHandler } from '../functions/api/auth/register.ts';
-import { onRequestPost as authVerifyHandler } from '../functions/api/auth/verify-email.ts';
-import { onRequestPost as authResendHandler } from '../functions/api/auth/resend-code.ts';
-import { onRequestPost as authLoginHandler } from '../functions/api/auth/login.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
 import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
@@ -64,17 +60,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       if (path === '/api/auth/status' && method === 'GET') {
         return authStatusHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
-      if (path === '/api/auth/register' && method === 'POST') {
-        return authRegisterHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/auth/verify-email' && method === 'POST') {
-        return authVerifyHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/auth/resend-code' && method === 'POST') {
-        return authResendHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/auth/login' && method === 'POST') {
-        return authLoginHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      // El acceso con correo y contraseña se retiró: solo Google.
+      if (/^\/api\/auth\/(register|verify-email|resend-code|login)$/.test(path)) {
+        return jsonResponse({ ok: false, error: 'Ahora se entra con Google.' }, 410);
       }
       if (path === '/api/auth/me' && method === 'GET') {
         return authMeHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));

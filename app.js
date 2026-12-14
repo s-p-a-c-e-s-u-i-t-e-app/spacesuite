@@ -211,7 +211,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 function mountActiveView() {
-  if (!rootEl) return;
+  if (!rootEl || window.__SS_CONSENT__ === false) return;
   if (currentCtrl) {
     currentCtrl.destroy();
     currentCtrl = null;
@@ -288,4 +288,8 @@ function syncFromUrl() {
 window.addEventListener('popstate', syncFromUrl);
 window.addEventListener('hashchange', syncFromUrl);
 
-mountActiveView();
+if (window.__SS_CONSENT__ === false) {
+  window.addEventListener('spacesuite:consent', mountActiveView, { once: true });
+} else {
+  mountActiveView();
+}

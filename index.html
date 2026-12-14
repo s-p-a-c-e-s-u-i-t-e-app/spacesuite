@@ -68,93 +68,10 @@
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
     <!-- Estilos base del proyecto -->
+    <link rel="preload" as="image" href="/assets/icon-512.png?v=6" />
     <link rel="stylesheet" href="/styles.css" />
 
     <style>
-      /* 0. ARRANQUE INICIAL CON ESTILO (NEGRO INTENSO) */
-      #ss-boot-splash {
-        position: fixed;
-        inset: 0;
-        z-index: 100000;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 20px;
-        background: #000000;
-        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.36s ease;
-        cursor: pointer;
-      }
-
-      #ss-boot-splash.done {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-      }
-
-      .ss-boot-iso {
-        width: 104px;
-        height: 104px;
-        border-radius: 26px;
-        object-fit: cover;
-        border: 1px solid rgba(37, 99, 235, 0.4);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
-        animation: ssBootIsoIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-
-      .ss-boot-word {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        font-size: 1.08rem;
-        font-weight: 800;
-        letter-spacing: 0.28em;
-        text-transform: uppercase;
-        color: #ffffff;
-      }
-
-      .ss-boot-word span {
-        display: inline-block;
-        opacity: 0;
-        transform: translateY(6px);
-        animation: ssLetterGlow 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        animation-delay: calc(var(--i, 0) * 65ms + 140ms);
-      }
-
-      .ss-boot-word .ss-boot-gap {
-        width: 10px;
-      }
-
-      @keyframes ssBootIsoIn {
-        0% {
-          opacity: 0;
-          transform: scale(0.84);
-        }
-        100% {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-
-      @keyframes ssLetterGlow {
-        0% {
-          opacity: 0;
-          transform: translateY(6px);
-          text-shadow: 0 0 0 transparent;
-        }
-        60% {
-          opacity: 1;
-          transform: translateY(0);
-          text-shadow: none;
-        }
-        100% {
-          opacity: 1;
-          transform: translateY(0);
-          text-shadow: none;
-        }
-      }
-
       /* 1. PORTADA PRINCIPAL SPACE SUITE */
       #landing-screen {
         position: fixed;
@@ -868,18 +785,6 @@
         color: #94a3b8;
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        .ss-boot-iso {
-          animation-duration: 0.01s;
-        }
-      }
-
-      /* La portada espera opaca bajo el arranque: nada se transparenta */
-      #landing-screen.is-waiting {
-        opacity: 1;
-        visibility: visible;
-      }
-
       #landing-screen {
         transition: none;
       }
@@ -894,9 +799,105 @@
         display: none;
       }
 
-      .ss-boot-iso {
-        border: none;
-        box-shadow: none;
+      /* 6. APERTURA: la luz traza la S, el logo sube y aparece la marca */
+      #landing-screen .brand-s {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #landing-screen.intro .brand-icon {
+        animation: ssLift 1.8s cubic-bezier(0.65, 0, 0.25, 1) both;
+      }
+      #landing-screen.intro .brand-s {
+        animation: ssGlow 1.7s ease both;
+      }
+      #landing-screen.intro .brand-s path {
+        stroke-dasharray: 1;
+        animation: ssTrace 1.15s cubic-bezier(0.6, 0, 0.3, 1) both;
+      }
+      #landing-screen.intro .brand-icon-img {
+        animation: ssFill 0.6s ease 1s both;
+      }
+      #landing-screen.intro .brand-title span,
+      #landing-screen.intro .brand-subtitle,
+      #landing-screen.intro .action-group,
+      #landing-screen.intro .consent {
+        animation: ssRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation-delay: 1.75s;
+      }
+      #landing-screen.intro .brand-title span + span {
+        animation-delay: 1.86s;
+      }
+      #landing-screen.intro .brand-subtitle {
+        animation-delay: 1.98s;
+      }
+      #landing-screen.intro .action-group,
+      #landing-screen.intro .consent {
+        animation-delay: 2.1s;
+      }
+      @keyframes ssLift {
+        0%, 66% { transform: translateY(var(--ss-lift, 0px)); }
+        100% { transform: none; }
+      }
+      @keyframes ssTrace {
+        from { stroke-dashoffset: 1; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes ssGlow {
+        0% { opacity: 0; }
+        8%, 70% { opacity: 1; filter: drop-shadow(0 0 7px #2563eb); }
+        100% { opacity: 0; }
+      }
+      @keyframes ssFill {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes ssRise {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #landing-screen.intro * {
+          animation: none !important;
+        }
+      }
+
+      #landing-screen [hidden] {
+        display: none !important;
+      }
+      #landing-screen .consent {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: 100%;
+        max-width: 390px;
+        color: #cbd5e1;
+        font-size: 0.86rem;
+        line-height: 1.5;
+      }
+      #landing-screen .consent label {
+        display: flex;
+        gap: 0.7rem;
+        align-items: flex-start;
+        text-align: left;
+      }
+      #landing-screen .consent input {
+        width: 22px;
+        height: 22px;
+        flex: none;
+        accent-color: #2563EB;
+      }
+      #landing-screen .consent a {
+        color: #60A5FA;
+      }
+      #landing-screen .consent .btn-suite {
+        flex: none;
+      }
+      #landing-screen .consent .btn-suite:disabled {
+        opacity: 0.4;
       }
 
       /* Barra superior sin cortarse en teléfonos */
@@ -932,15 +933,13 @@
   </head>
 
   <body class="rd">
-    <!-- ARRANQUE INICIAL CON ESTILO -->
-    <div id="ss-boot-splash" aria-hidden="true">
-      <img class="ss-boot-iso" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="124" height="124" />
-    </div>
-
     <!-- PORTADA PRINCIPAL -->
-    <main id="landing-screen" class="is-waiting" aria-label="Inicio de SPACE SUITE">
+    <main id="landing-screen" aria-label="Inicio de SPACE SUITE">
       <div class="brand-icon" aria-hidden="true">
         <img class="brand-icon-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="146" height="146" />
+        <svg class="brand-s" viewBox="0 0 512 512">
+          <path pathLength="1" fill="none" stroke="#93C5FD" stroke-width="5" stroke-linejoin="round" d="M221 63 L188 72 L169 81 L153 92 L138 107 L132 115 L123 132 L116 158 L115 189 L119 210 L124 224 L134 240 L143 250 L159 262 L179 272 L193 277 L276 297 L287 301 L300 308 L310 318 L315 328 L316 342 L314 351 L310 359 L304 366 L288 376 L270 380 L245 380 L223 374 L212 367 L205 360 L197 343 L194 324 L189 319 L116 319 L111 323 L110 326 L110 340 L112 354 L120 380 L125 390 L134 403 L150 419 L158 425 L182 438 L212 447 L232 450 L271 451 L301 447 L323 441 L352 427 L364 418 L377 405 L387 391 L393 379 L397 367 L401 346 L401 318 L399 305 L394 288 L385 271 L377 261 L366 251 L353 242 L322 228 L302 222 L246 209 L223 201 L215 196 L206 187 L203 182 L201 173 L202 159 L209 146 L222 136 L238 131 L263 130 L274 132 L285 136 L294 142 L300 148 L307 161 L310 180 L315 185 L388 185 L393 181 L394 177 L392 152 L384 127 L374 110 L357 92 L338 79 L308 67 L282 62 L238 61Z" />
+        </svg>
       </div>
 
       <h1 class="brand-title">
@@ -952,13 +951,29 @@
         VIDEO <span class="crimson">PRIVADO</span>
       </p>
 
-      <div class="action-group">
+      <div class="action-group" id="landing-actions" hidden>
         <button id="btn-enter-suite" type="button" class="btn-suite btn-enter">
           ENTRAR
         </button>
-        <button id="btn-install-app" type="button" class="btn-suite btn-install">
+        <button id="btn-install-app" type="button" class="btn-suite btn-install" hidden>
           INSTALAR
         </button>
+        <button id="btn-share-app" type="button" class="btn-suite btn-install">
+          INVITA A TUS AMIGOS
+        </button>
+      </div>
+
+      <div class="consent" id="landing-consent" hidden>
+        <label>
+          <input type="checkbox" id="consent-check" />
+          <span>
+            Soy mayor de 18 años y acepto los
+            <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a>
+            y el
+            <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.
+          </span>
+        </label>
+        <button id="btn-consent" type="button" class="btn-suite btn-enter" disabled>CONTINUAR</button>
       </div>
     </main>
 
@@ -968,59 +983,99 @@
 
     <script>
       (function () {
-        const splash = document.getElementById('ss-boot-splash');
-        const landing = document.getElementById('landing-screen');
+        const $ = (id) => document.getElementById(id);
+        const landing = $('landing-screen');
+        const actions = $('landing-actions');
+        const consent = $('landing-consent');
+        const installBtn = $('btn-install-app');
+        const shareBtn = $('btn-share-app');
         const params = new URLSearchParams(window.location.search);
         const directRoom = Boolean(params.get('room') || window.location.hash.includes('room'));
-        let dismissed = false;
 
-        const dismissSplash = () => {
-          if (dismissed) return;
-          dismissed = true;
-          if (!splash) {
-            landing?.classList.remove('is-waiting');
-            return;
-          }
-          splash.classList.add('done');
-          window.setTimeout(() => {
-            splash.remove();
-            landing?.classList.remove('is-waiting');
-          }, 360);
-        };
+        // Aceptación de términos (se pide una sola vez en cada teléfono)
+        const CONSENT_KEY = 'spacesuite_consent_v1';
+        let accepted = false;
+        try {
+          accepted = Boolean(window.localStorage.getItem(CONSENT_KEY));
+        } catch (_) {}
+        window.__SS_CONSENT__ = accepted;
 
-        // Si ya viene ?room= en el enlace, entra directo sin splash ni portada
-        if (directRoom) {
-          landing?.classList.remove('is-waiting');
-          landing?.classList.add('hidden');
-          splash?.remove();
-        } else if (splash) {
-          splash.addEventListener('click', dismissSplash);
-          window.setTimeout(dismissSplash, 1650);
+        // Con enlace de invitación entra directo; si no, apertura animada
+        if (directRoom && accepted) {
+          landing.classList.add('hidden');
         } else {
-          landing?.classList.remove('is-waiting');
+          (accepted ? actions : consent).hidden = false;
+          const box = landing.querySelector('.brand-icon').getBoundingClientRect();
+          landing.style.setProperty('--ss-lift', window.innerHeight / 2 - (box.top + box.height / 2) + 'px');
+          landing.classList.add('intro');
+          const finish = () => landing.classList.remove('intro');
+          landing.addEventListener('pointerdown', finish, { once: true });
+          window.setTimeout(finish, 3000);
         }
 
-        // Botón ENTRAR
-        document.getElementById('btn-enter-suite')?.addEventListener('click', () => {
-          landing?.classList.add('hidden');
+        $('consent-check').addEventListener('change', (e) => {
+          $('btn-consent').disabled = !e.target.checked;
+        });
+        $('btn-consent').addEventListener('click', () => {
+          try {
+            window.localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+          } catch (_) {}
+          window.__SS_CONSENT__ = true;
+          consent.hidden = true;
+          if (directRoom) landing.classList.add('hidden');
+          else actions.hidden = false;
+          window.dispatchEvent(new CustomEvent('spacesuite:consent'));
         });
 
-        // Instalación PWA
-        let deferredPrompt = null;
+        // Botón ENTRAR
+        $('btn-enter-suite').addEventListener('click', () => {
+          landing.classList.add('hidden');
+        });
+
+        // INSTALAR solo si el teléfono lo permite; si no, se ofrece compartir
+        const installed =
+          window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const syncInstall = () => {
+          const can = !installed && Boolean(window.__PWA_PROMPT__);
+          installBtn.hidden = !can;
+          shareBtn.hidden = can;
+        };
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
-          deferredPrompt = e;
+          window.__PWA_PROMPT__ = e;
+          syncInstall();
+        });
+        window.addEventListener('spacesuite:pwa', syncInstall);
+        window.addEventListener('appinstalled', () => {
+          window.__PWA_PROMPT__ = null;
+          window.dispatchEvent(new CustomEvent('spacesuite:pwa'));
         });
 
-        document.getElementById('btn-install-app')?.addEventListener('click', async () => {
-          if (deferredPrompt) {
-            deferredPrompt.prompt();
-            await deferredPrompt.userChoice;
-            deferredPrompt = null;
-          } else {
-            landing?.classList.add('hidden');
-            window.dispatchEvent(new CustomEvent('spacesuite:open_install'));
-          }
+        installBtn.addEventListener('click', async () => {
+          const prompt = window.__PWA_PROMPT__;
+          if (!prompt) return;
+          window.__PWA_PROMPT__ = null;
+          try {
+            await prompt.prompt();
+            await prompt.userChoice;
+          } catch (_) {}
+          window.dispatchEvent(new CustomEvent('spacesuite:pwa'));
+        });
+
+        shareBtn.addEventListener('click', async () => {
+          const data = {
+            title: 'SPACE SUITE',
+            text: 'Te invito a SPACE SUITE: tu suite privada de video, cara a cara.',
+            url: window.location.origin + '/',
+          };
+          try {
+            if (navigator.share) {
+              await navigator.share(data);
+            } else {
+              await navigator.clipboard.writeText(data.text + ' ' + data.url);
+              shareBtn.textContent = 'ENLACE COPIADO';
+            }
+          } catch (_) {}
         });
       })();
     </script>

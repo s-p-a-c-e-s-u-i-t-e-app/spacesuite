@@ -1674,7 +1674,7 @@ export class RoomController {
           pass: currentPass || undefined,
           link: inviteLink,
           hasSwitchApp: true,
-          hasOpenInstall: true,
+          hasOpenInstall: Boolean(window.__PWA_PROMPT__),
         });
         bindShareSheetEvents(this.sheetSlot, {
           mode: 'invite',
@@ -1684,7 +1684,15 @@ export class RoomController {
           onClose: () => this._setSheet(null),
           onToast: (m) => this.showToast(m),
           onSwitchToAppShare: () => this._setSheet('shareapp'),
-          onOpenInstall: () => this._setSheet('install'),
+          onOpenInstall: async () => {
+            const promptObj = window.__PWA_PROMPT__;
+            if (!promptObj) return;
+            window.__PWA_PROMPT__ = null;
+            this._setSheet(null);
+            try {
+              await promptObj.prompt();
+            } catch (_) {}
+          },
         });
       } else if (this.sheet === 'shareapp') {
         const link = typeof window !== 'undefined' ? window.location.origin + '/' : '';
