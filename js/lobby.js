@@ -452,7 +452,10 @@ export class LobbyController {
       `;
     }
 
-    this.tourEl.innerHTML = `${backBtn}${body}`;
+    const exitBtn = u
+      ? `<button type="button" class="tr-exit-float" data-act="logout" aria-label="Salir de mi cuenta" title="Salir de mi cuenta">${iconLeave()}<span>Salir</span></button>`
+      : '';
+    this.tourEl.innerHTML = `${backBtn}${exitBtn}${body}`;
   }
 
   _renderSheet() {
