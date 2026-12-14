@@ -153,7 +153,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
       return jsonResponse({ ok: true, type: 'room:rejected', reason: 'session', message: 'Sesión no válida.' });
     }
     const shouldBeHost =
-      !state.meta.hostId ||
+      (!state.meta.hostId && wantHost) ||
       (active.length === 0 && wantHost) ||
       alreadyActive?.role === 'host';
 

@@ -216,7 +216,7 @@ export class RoomDurableObject {
       if (room.ended && room.peers.length === 0) {
         room.ended = false;
         room.meta.locked = false;
-        room.meta.waitingRoom = false;
+        room.meta.waitingRoom = true;
         room.meta.hostId = null;
         room.meta.emitterPeerId = null;
         room.meta.broadcast = defaultBroadcast();
@@ -249,7 +249,7 @@ export class RoomDurableObject {
       }
 
       const shouldBeHost =
-        !room.meta.hostId ||
+        (!room.meta.hostId && wantHost) ||
         (room.peers.length === 0 && wantHost) ||
         existing?.role === 'host';
 
