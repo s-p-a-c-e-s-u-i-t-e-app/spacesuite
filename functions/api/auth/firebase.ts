@@ -130,6 +130,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       user.plan = isAdmin ? 'Admin Pro · acceso total' : 'Prueba gratis';
     }
 
+    if (isAdmin && user.role !== 'admin') {
+      // La cuenta administradora (variable ADMIN_EMAIL) se promueve al entrar con Google.
+      user.role = 'admin';
+      user.plan = 'Admin Pro · acceso total';
+    }
+
     user.lastLoginAt = Date.now();
     await updateUser(context.env, user);
     const token = await createAuthToken(context.env, user);

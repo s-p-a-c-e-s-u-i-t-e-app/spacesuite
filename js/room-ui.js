@@ -288,7 +288,7 @@ export class RoomController {
               <span style="--i:0">S</span><span style="--i:1">P</span><span style="--i:2">A</span><span style="--i:3">C</span><span style="--i:4">E</span><span class="ss-closing-dot" style="--i:5">·</span><span style="--i:6">S</span><span style="--i:7">U</span><span style="--i:8">I</span><span style="--i:9">T</span><span style="--i:10">E</span>
             </div>
             <div class="ss-closing-iso-wrap">
-              <img class="ss-closing-iso" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="92" height="92" />
+              <img class="ss-closing-iso" src="/assets/icon-512.png?v=7" alt="SPACE SUITE" width="92" height="92" />
             </div>
           </div>
 
@@ -296,7 +296,7 @@ export class RoomController {
             <div class="ss-promo-banner">
               <img class="ss-promo-cover" src="/assets/brand/spacesuite-x-card-1200x675.jpg" alt="SPACE SUITE" />
               <div class="ss-promo-badge">
-                <img src="/assets/icon-512.png?v=6" alt="" width="36" height="36" />
+                <img src="/assets/icon-512.png?v=7" alt="" width="36" height="36" />
                 <div>
                   <b>SPACE SUITE</b>
                   <small id="dur">Duración · 00:00</small>
@@ -1076,7 +1076,7 @@ export class RoomController {
     } else if (st.status === 'rejected') {
       this.waitSlot.innerHTML = `
         <div id="wait" role="alertdialog" aria-live="polite">
-          <img src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
+          <img src="/assets/icon-512.png?v=7" alt="SPACE SUITE" width="76" height="76" style="border-radius:20px;object-fit:cover;border:1.5px solid rgba(147,197,253,0.32);box-shadow:0 12px 32px rgba(0,0,0,0.65)" />
           <p>${esc(st.rejectionMessage || 'No pudiste entrar a la sala.')}</p>
           <div class="bs"><button type="button" class="p" data-exit-home>Ir al inicio</button></div>
         </div>
@@ -1546,7 +1546,7 @@ export class RoomController {
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
         <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes" style="cursor:pointer">
-          <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=6" alt="" width="20" height="20" />
+          <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=7" alt="" width="20" height="20" />
           <span class="ss-hud-dot"></span>
           <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
           <span class="ss-hud-sep">·</span>

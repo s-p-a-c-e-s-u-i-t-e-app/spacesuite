@@ -276,7 +276,7 @@ export class LobbyController {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
           <div style="text-align:center;margin-bottom:1rem">
-            <img src="/assets/icon-512.png?v=6" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
+            <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
             <h2 style="font-size:1.45rem;font-weight:800;color:#ffffff;margin:0 0 2px">spaceSUITE</h2>
             <p style="font-size:0.82rem;color:#94a3b8;margin:0">Video privado HD</p>
           </div>
@@ -326,7 +326,7 @@ export class LobbyController {
         <div style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <div class="ss-crest-wrap">
-              <img class="ss-crest-img" src="/assets/icon-512.png?v=6" alt="SPACE SUITE" width="52" height="52" />
+              <img class="ss-crest-img" src="/assets/icon-512.png?v=7" alt="SPACE SUITE" width="52" height="52" />
             </div>
             <h2>Entra a tu SUITE</h2>
             <p>Un toque con tu cuenta de Google. Sin contraseñas nuevas.</p>
@@ -342,7 +342,7 @@ export class LobbyController {
         <div class="tr-body">
           <div class="lb-h">
             <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=6')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
+              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=7')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
             </button>
             <div>
               <b>${esc(u.name)}</b>
@@ -373,7 +373,7 @@ export class LobbyController {
 
           <div class="lb-card">
             <div style="display:flex;align-items:center;gap:12px;width:100%">
-              <img src="/assets/icon-512.png?v=6" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
+              <img src="/assets/icon-512.png?v=7" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
                 <span>Mi SUITE</span>
                 <b>${esc(u.suiteCode)}</b>

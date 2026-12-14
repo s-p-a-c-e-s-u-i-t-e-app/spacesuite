@@ -387,7 +387,7 @@ export class AdminPanelController {
       <section class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-adm="close" aria-label="Cerrar">${iconClose()}</button>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <img src="/assets/icon-512.png?v=6" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(96,165,250,0.3)" />
+          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(96,165,250,0.3)" />
           <div>
             <h2 id="sh" style="margin:0;font-size:1.15rem">Admin</h2>
             <p id="sp" style="margin:1px 0 0;font-size:0.75rem">Tiempo real</p>
@@ -437,13 +437,13 @@ export class AdminPanelController {
         {
           title: 'Icono App (512px)',
           spec: 'PNG · iOS y Android',
-          src: '/assets/icon-512.png?v=6',
+          src: '/assets/icon-512.png?v=7',
           file: 'spacesuite-app-icono-512x512.png',
         },
         {
           title: 'Icono Adaptable',
           spec: 'PNG · Android',
-          src: '/assets/icon-maskable-512.png?v=6',
+          src: '/assets/icon-maskable-512.png?v=7',
           file: 'spacesuite-android-maskable-512x512.png',
         },
         {
@@ -1064,7 +1064,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
       <section class="sheet ss-leave-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <div style="text-align:center;padding:8px 0 4px">
-          <img src="/assets/icon-512.png?v=6" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(96,165,250,0.35);box-shadow:0 0 28px rgba(37,99,235,0.28)" />
+          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(96,165,250,0.35);box-shadow:0 0 28px rgba(37,99,235,0.28)" />
           <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Deseas abandonar la SUITE?</h2>
           <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
             isHost
