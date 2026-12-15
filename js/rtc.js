@@ -1,4 +1,4 @@
-export const ROOM_CAPACITY = 8;
+export const ROOM_CAPACITY = 12;
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 640 },
@@ -15,13 +15,6 @@ export const SCREEN_CONSTRAINTS = {
 const DEFAULT_ICE_SERVERS = [
   { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
 ];
-
-// Orden fijo de canales en cada conexión: nunca hay que renegociar al encender o apagar algo.
-const SLOT_MIC = 0;
-const SLOT_CAM = 1;
-const SLOT_SCREEN = 2;
-const SLOT_SCREEN_AUDIO = 3;
-const SLOT_KINDS = ['audio', 'video', 'video', 'audio'];
 
 function getPersistentClientId() {
   const key = 'spacesuite_client_id';
@@ -42,7 +35,7 @@ export class RoomEngine {
 
     this.state = {
       status: 'idle',
-      sfuMode: 'p2p',
+      sfuMode: 'sfu',
       turnReady: false,
       videoQuality: 'adaptable',
       roomCapacity: ROOM_CAPACITY,
@@ -79,7 +72,6 @@ export class RoomEngine {
     this.screenBusy = false;
     this.lastTypingSentAt = 0;
 
-    // WebSocket + fallback polling
     this.ws = null;
     this.wsHeartbeat = null;
     this.reconnectTimer = null;
@@ -89,13 +81,14 @@ export class RoomEngine {
     this.pollInFlight = false;
     this.lastEventId = 0;
     this._pendingEmitterClaim = null;
+    this._pendingSfuReplies = new Map();
 
-    // Conexiones directas (una por participante)
-    this.p2pConnections = new Map();
+    this.sfu = null;
     this.iceServers = DEFAULT_ICE_SERVERS;
     this._audioEls = new Map();
     this._unlockAudio = null;
     this._lastPollSignature = '';
+    this._remoteScreen = null;
 
     this._destroyed = false;
     this._typingPruneInterval = window.setInterval(() => this._pruneTyping(), 600);
@@ -130,13 +123,11 @@ export class RoomEngine {
   }
 
   getDiagnostics() {
-    const links = Array.from(this.p2pConnections.entries())
-      .map(([id, l]) => `${id.slice(0, 6)}:${l.pc.connectionState}`)
-      .join(', ');
+    const c = this.sfu?.counts ? this.sfu.counts() : null;
     return [
       `sala=${this.roomCode || '-'} | estado=${this.state.status} | ws=${this.state.wsConnected}`,
       `turn=${this.state.turnReady ? 'sí' : 'no'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
-      `enlaces: ${links || 'ninguno'}`,
+      `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${ROOM_CAPACITY}` : '0'}`,
     ].join('\n');
   }
 
@@ -187,8 +178,6 @@ export class RoomEngine {
     this._emit({ typingPeers: next });
   }
 
-  // ───────── Conexiones directas entre participantes ─────────
-
   async _loadIceServers() {
     try {
       const res = await fetch('/api/turn');
@@ -202,258 +191,206 @@ export class RoomEngine {
     }
   }
 
-  _localTrackForSlot(slot) {
-    const local = this.state.localStream;
+  _activePublishTracks() {
     const shared = this.state.broadcastStream;
-    const live = (list) => list?.find((t) => t.readyState === 'live') || null;
-    if (slot === SLOT_MIC) {
-      const t = live(local?.getAudioTracks());
-      return t && t.enabled ? t : null;
+    const local = this.state.localStream;
+    const live = (list) => list?.filter((t) => t && t.readyState === 'live') || [];
+
+    const tracks = [];
+    const screenVideo = live(shared?.getVideoTracks())[0] || null;
+    const camVideo =
+      this.state.meta?.emitterPeerId === this.peerId
+        ? null
+        : live(local?.getVideoTracks()).find((t) => t.enabled) || null;
+    if (screenVideo || camVideo) {
+      tracks.push(screenVideo || camVideo);
     }
-    if (slot === SLOT_CAM) {
-      if (this.state.meta?.emitterPeerId === this.peerId) return null;
-      const t = live(local?.getVideoTracks());
-      return t && t.enabled ? t : null;
+
+    const screenAudio = live(shared?.getAudioTracks())[0] || null;
+    const micAudio = live(local?.getAudioTracks()).find((t) => t.enabled) || null;
+    if (screenAudio || micAudio) {
+      tracks.push(screenAudio || micAudio);
     }
-    if (slot === SLOT_SCREEN) return live(shared?.getVideoTracks());
-    return live(shared?.getAudioTracks());
+
+    return tracks;
   }
 
-  async _tuneSender(sender, slot) {
-    if (!sender?.track || typeof sender.getParameters !== 'function') return;
-    if (slot !== SLOT_CAM && slot !== SLOT_SCREEN) return;
+  _sendRpcToRoom(type, payload = {}) {
+    const reqId = `${this.peerId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`;
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this._pendingSfuReplies.delete(reqId);
+        reject(new Error(`Tiempo agotado en ${type}`));
+      }, 10000);
+      this._pendingSfuReplies.set(reqId, {
+        resolve: (val) => {
+          window.clearTimeout(timer);
+          resolve(val);
+        },
+        reject: (err) => {
+          window.clearTimeout(timer);
+          reject(err);
+        },
+      });
+      this._sendSignal({ type, reqId, ...payload });
+    });
+  }
+
+  _resolveRpcReply(msg) {
+    if (!msg?.reqId || !this._pendingSfuReplies.has(msg.reqId)) return;
+    const entry = this._pendingSfuReplies.get(msg.reqId);
+    this._pendingSfuReplies.delete(msg.reqId);
+    if (msg.ok === false) {
+      entry.reject(new Error(msg.error || 'Error en el motor de video'));
+    } else {
+      entry.resolve(msg);
+    }
+  }
+
+  _ensureSfuEngine() {
+    if (this.sfu || this._destroyed) return this.sfu;
+    const EngineApi = typeof window !== 'undefined' ? window.SfuEngine : null;
+    if (!EngineApi || typeof EngineApi.create !== 'function') {
+      this._emit({ mediaNotice: 'No se encontró el motor de video en la página.' });
+      return null;
+    }
+
+    const transport =
+      typeof EngineApi.roomSignalTransport === 'function'
+        ? EngineApi.roomSignalTransport((msg) => this._sendRpcToRoom(msg.type, msg))
+        : {
+            join: ({ sdp, mids }) => this._sendRpcToRoom('sfu:join', { sdp, mids }),
+            pull: ({ remoteSid, ticket }) => this._sendRpcToRoom('sfu:pull', { remoteSid, ticket }),
+            answer: ({ sessionId, sdp }) => this._sendRpcToRoom('sfu:answer', { sessionId, sdp }),
+          };
+
+    this.sfu = EngineApi.create({
+      selfUid: this.peerId,
+      maxLive: ROOM_CAPACITY,
+      transport,
+      getIce: async () => {
+        await this._loadIceServers();
+        return { iceServers: this.iceServers };
+      },
+      getTracks: () => this._activePublishTracks(),
+      onPublished: (info, isReconnect) => {
+        this._sendSignal({
+          type: 'sfu:published',
+          sid: info?.sid || null,
+          ticket: info?.ticket || null,
+          reconnect: Boolean(isReconnect),
+        });
+      },
+      onStream: (uid, stream) => {
+        this._attachRemoteStream(uid, stream);
+      },
+      onStreamEnd: (uid) => {
+        this._detachRemoteStream(uid);
+      },
+      onStatus: (sfuStatus) => {
+        this._emit({
+          weakConnection: sfuStatus === 'reconnecting' || sfuStatus === 'failed',
+        });
+      },
+      onPeers: () => {
+        this._updateWeakFlag();
+      },
+      onPeerLost: (uid) => {
+        this._detachRemoteStream(uid);
+      },
+    });
+
+    this._syncSfuWithRoomPeers();
+    return this.sfu;
+  }
+
+  async _startOrRefreshSfuPublish() {
+    if (this._destroyed || this.manualLeave || this.state.status !== 'connected') return;
+    const engine = this._ensureSfuEngine();
+    if (!engine) return;
+    const tracks = this._activePublishTracks();
+    if (!tracks.length) return;
     try {
-      const params = sender.getParameters();
-      if (!params.encodings?.length) return;
-      const others = Math.max(1, this.p2pConnections.size);
-      const enc = params.encodings[0];
-      if (slot === SLOT_SCREEN) {
-        enc.maxBitrate = others <= 2 ? 1_800_000 : others <= 6 ? 1_200_000 : others <= 15 ? 800_000 : 500_000;
-        enc.scaleResolutionDownBy = 1;
-        enc.maxFramerate = 30;
-      } else {
-        if (others <= 1) {
-          enc.maxBitrate = 900_000;
-          enc.scaleResolutionDownBy = 1;
-          enc.maxFramerate = 30;
-        } else if (others <= 3) {
-          enc.maxBitrate = 450_000;
-          enc.scaleResolutionDownBy = 1.25;
-          enc.maxFramerate = 25;
-        } else if (others <= 8) {
-          enc.maxBitrate = 220_000;
-          enc.scaleResolutionDownBy = 1.5;
-          enc.maxFramerate = 20;
-        } else if (others <= 16) {
-          enc.maxBitrate = 140_000;
-          enc.scaleResolutionDownBy = 2;
-          enc.maxFramerate = 15;
-        } else {
-          enc.maxBitrate = 90_000;
-          enc.scaleResolutionDownBy = 2.5;
-          enc.maxFramerate = 15;
+      await engine.start();
+      const primaryVideo = tracks.find((t) => t.kind === 'video');
+      if (primaryVideo && typeof engine.replaceVideo === 'function') {
+        await engine.replaceVideo(primaryVideo);
+      }
+    } catch {
+      // el motor reintentará automáticamente si sigue activo
+    }
+  }
+
+  _attachRemoteStream(uid, stream) {
+    if (!uid || !stream || this._destroyed) return;
+    const prev = this.state.remoteStreams;
+    const next = { ...prev, [uid]: stream };
+    const audioTracks = stream.getAudioTracks().filter((t) => t.readyState !== 'ended');
+    if (audioTracks.length > 0) {
+      const wantedAudio = new Map();
+      for (const [k, el] of this._audioEls.entries()) {
+        if (!k.startsWith(`${uid}:`) && el.srcObject?.getTracks()[0]) {
+          wantedAudio.set(k, el.srcObject.getTracks()[0]);
         }
       }
-      await sender.setParameters(params);
-    } catch {
-      // el navegador no permite ajustar el codificador
+      audioTracks.forEach((t, idx) => wantedAudio.set(`${uid}:${idx}`, t));
+      this._syncAudioElements(wantedAudio);
     }
+    const emitterId = this.state.meta?.emitterPeerId || this.state.meta?.broadcast?.emitterPeerId || null;
+    const patch = { remoteStreams: next };
+    if (emitterId && uid === emitterId && uid !== this.peerId) {
+      patch.remoteBroadcastStream = stream;
+    }
+    this._emit(patch);
   }
 
-  async _syncLinkSenders(link) {
-    if (!link || link.pc.signalingState === 'closed') return;
-    const transceivers = link.pc.getTransceivers();
-    for (let slot = 0; slot < transceivers.length && slot < SLOT_KINDS.length; slot += 1) {
-      const sender = transceivers[slot].sender;
-      const want = this._localTrackForSlot(slot);
-      try {
-        if (sender.track !== want) await sender.replaceTrack(want);
-        await this._tuneSender(sender, slot);
-      } catch {
-        // la conexión se está cerrando
+  _detachRemoteStream(uid) {
+    if (!uid || this._destroyed) return;
+    const next = { ...this.state.remoteStreams };
+    delete next[uid];
+    for (const key of Array.from(this._audioEls.keys())) {
+      if (key.startsWith(`${uid}:`)) {
+        const el = this._audioEls.get(key);
+        if (el) {
+          el.srcObject = null;
+          el.remove();
+        }
+        this._audioEls.delete(key);
       }
     }
+    const emitterId = this.state.meta?.emitterPeerId || this.state.meta?.broadcast?.emitterPeerId || null;
+    const patch = { remoteStreams: next };
+    if (emitterId && uid === emitterId) {
+      patch.remoteBroadcastStream = null;
+    }
+    this._emit(patch);
   }
 
   _syncLocalTracks() {
-    for (const link of this.p2pConnections.values()) this._syncLinkSenders(link);
-  }
-
-  _sendRtc(targetPeerId, data) {
-    return this._sendSignal({ type: 'webrtc:signal', targetPeerId, data });
-  }
-
-  _queueCandidate(link, candidate) {
-    link.outCandidates.push(candidate);
-    if (link.candidateTimer) return;
-    link.candidateTimer = window.setTimeout(() => {
-      link.candidateTimer = null;
-      const candidates = link.outCandidates.splice(0);
-      if (candidates.length) this._sendRtc(link.peerId, { sid: link.sid, candidates });
-    }, 350);
-  }
-
-  _createLink(remotePeerId, sid, initiator) {
-    this._closeLink(remotePeerId);
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers, bundlePolicy: 'max-bundle' });
-    const link = {
-      peerId: remotePeerId,
-      sid,
-      initiator,
-      pc,
-      tracks: [null, null, null, null],
-      outCandidates: [],
-      inCandidates: [],
-      candidateTimer: null,
-      retryTimer: null,
-      chain: Promise.resolve(),
-      createdAt: Date.now(),
-    };
-    this.p2pConnections.set(remotePeerId, link);
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate) this._queueCandidate(link, e.candidate.toJSON());
-    };
-    pc.ontrack = (e) => {
-      const slot = pc.getTransceivers().indexOf(e.transceiver);
-      if (slot < 0) return;
-      link.tracks[slot] = e.track;
-      e.track.onunmute = () => this._publishRemoteMedia();
-      e.track.onended = () => this._publishRemoteMedia();
-      this._publishRemoteMedia();
-    };
-    pc.onconnectionstatechange = () => {
-      if (this.p2pConnections.get(remotePeerId) !== link) return;
-      const state = pc.connectionState;
-      window.clearTimeout(link.retryTimer);
-      if (state === 'failed') {
-        link.retryTimer = window.setTimeout(() => this._recoverLink(link), 1500);
-      } else if (state === 'disconnected') {
-        link.retryTimer = window.setTimeout(() => this._recoverLink(link), 6000);
-      } else if (state === 'connected') {
-        this._syncLinkSenders(link);
-      }
-      this._updateWeakFlag();
-    };
-
-    if (initiator) {
-      for (const kind of SLOT_KINDS) pc.addTransceiver(kind, { direction: 'sendrecv' });
-      this._syncLinkSenders(link).then(() => this._makeOffer(link));
-      link.retryTimer = window.setTimeout(() => this._recoverLink(link), 25000);
+    if (!this.sfu || this._destroyed) return;
+    const tracks = this._activePublishTracks();
+    const videoTrack = tracks.find((t) => t.kind === 'video') || null;
+    if (videoTrack && typeof this.sfu.replaceVideo === 'function') {
+      this.sfu.replaceVideo(videoTrack).catch(() => {});
     }
-    return link;
-  }
-
-  async _makeOffer(link, iceRestart = false) {
-    if (this.p2pConnections.get(link.peerId) !== link) return;
-    try {
-      const offer = await link.pc.createOffer({ iceRestart });
-      await link.pc.setLocalDescription(offer);
-      this._sendRtc(link.peerId, { sid: link.sid, sdp: { type: 'offer', sdp: link.pc.localDescription.sdp } });
-    } catch (err) {
-      console.warn('No se pudo crear la oferta', err);
-    }
-  }
-
-  _recoverLink(link) {
-    if (this._destroyed || this.p2pConnections.get(link.peerId) !== link) return;
-    if (link.pc.connectionState === 'connected') return;
-    if (!link.initiator) {
-      this._sendRtc(link.peerId, { sid: link.sid, restart: true });
-      return;
-    }
-    this._createLink(link.peerId, crypto.randomUUID(), true);
-  }
-
-  _handlePeerSignal(fromPeerId, data) {
-    if (!data || !fromPeerId || !this.roomCode) return;
-    let link = this.p2pConnections.get(fromPeerId);
-
-    if (data.restart) {
-      if (link?.initiator && Date.now() - link.createdAt > 5000) {
-        this._createLink(fromPeerId, crypto.randomUUID(), true);
-      }
-      return;
-    }
-
-    if (data.sdp?.type === 'offer' && (!link || link.sid !== data.sid)) {
-      if (
-        link &&
-        link.pc.connectionState === 'connected' &&
-        Date.now() - link.createdAt < 4000
-      ) {
-        return;
-      }
-      const early = this._earlyCandidates?.get(data.sid) || [];
-      link = this._createLink(fromPeerId, data.sid, false);
-      link.inCandidates.push(...early);
-      this._earlyCandidates?.delete(data.sid);
-    }
-
-    if (!link || link.sid !== data.sid) {
-      if (Array.isArray(data.candidates)) {
-        this._earlyCandidates = this._earlyCandidates || new Map();
-        const list = this._earlyCandidates.get(data.sid) || [];
-        list.push(...data.candidates);
-        this._earlyCandidates.set(data.sid, list);
-        if (this._earlyCandidates.size > 40) this._earlyCandidates.clear();
-      }
-      return;
-    }
-
-    const current = link;
-    current.chain = current.chain
-      .then(async () => {
-        const pc = current.pc;
-        if (pc.signalingState === 'closed') return;
-        if (data.sdp?.type === 'offer') {
-          await pc.setRemoteDescription(data.sdp);
-          pc.getTransceivers().forEach((t) => {
-            t.direction = 'sendrecv';
-          });
-          await this._syncLinkSenders(current);
-          await pc.setLocalDescription(await pc.createAnswer());
-          this._sendRtc(fromPeerId, { sid: current.sid, sdp: { type: 'answer', sdp: pc.localDescription.sdp } });
-          await this._flushCandidates(current);
-        } else if (data.sdp?.type === 'answer') {
-          if (pc.signalingState !== 'have-local-offer') return;
-          await pc.setRemoteDescription(data.sdp);
-          await this._flushCandidates(current);
-          await this._syncLinkSenders(current);
-        } else if (Array.isArray(data.candidates)) {
-          current.inCandidates.push(...data.candidates);
-          await this._flushCandidates(current);
-        }
-      })
-      .catch((err) => console.warn('Señal descartada', err));
-  }
-
-  async _flushCandidates(link) {
-    if (!link.pc.remoteDescription) return;
-    for (const c of link.inCandidates.splice(0)) {
-      await link.pc.addIceCandidate(c).catch(() => {});
-    }
-  }
-
-  _closeLink(remotePeerId) {
-    const link = this.p2pConnections.get(remotePeerId);
-    if (!link) return;
-    this.p2pConnections.delete(remotePeerId);
-    window.clearTimeout(link.retryTimer);
-    window.clearTimeout(link.candidateTimer);
-    link.pc.onicecandidate = null;
-    link.pc.ontrack = null;
-    link.pc.onconnectionstatechange = null;
-    try {
-      link.pc.close();
-    } catch {
-      // ya cerrada
+    if (tracks.length > 0 && this.sfu.status === 'idle' && this.state.status === 'connected') {
+      this._startOrRefreshSfuPublish();
     }
   }
 
   _closeAllP2P() {
-    for (const id of Array.from(this.p2pConnections.keys())) this._closeLink(id);
-    this._earlyCandidates?.clear();
+    if (this.sfu) {
+      try {
+        this.sfu.stop();
+      } catch {
+        // ignore
+      }
+      this.sfu = null;
+    }
+    for (const [id, entry] of this._pendingSfuReplies.entries()) {
+      entry.reject(new Error('Conexión cerrada'));
+      this._pendingSfuReplies.delete(id);
+    }
     for (const el of this._audioEls.values()) {
       el.srcObject = null;
       el.remove();
@@ -468,61 +405,34 @@ export class RoomEngine {
   }
 
   _syncP2PWithRoomPeers() {
-    if (this.state.status !== 'connected') return;
-    const ids = new Set(this.state.peers.map((p) => p.peerId));
-    ids.delete(this.peerId);
-    for (const id of Array.from(this.p2pConnections.keys())) {
-      if (!ids.has(id)) this._closeLink(id);
-    }
-    for (const id of ids) {
-      if (!this.p2pConnections.has(id) && this.peerId < id) {
-        this._createLink(id, crypto.randomUUID(), true);
-      }
-    }
-    this._syncLocalTracks();
-    this._publishRemoteMedia();
+    this._syncSfuWithRoomPeers();
   }
 
-  _publishRemoteMedia() {
-    if (this._destroyed) return;
-    const emitterId = this.state.meta?.emitterPeerId || null;
-    const prev = this.state.remoteStreams;
-    const next = {};
-    let screenTrack = null;
-    const wantedAudio = new Map();
+  _syncSfuWithRoomPeers() {
+    if (this.state.status !== 'connected' || !this.sfu) return;
+    const activeIds = new Set(this.state.peers.map((p) => p.peerId));
+    activeIds.delete(this.peerId);
 
-    for (const [id, link] of this.p2pConnections.entries()) {
-      const cam = link.tracks[SLOT_CAM];
-      if (cam && cam.readyState === 'live') {
-        const prevStream = prev[id];
-        const prevTrack = prevStream?.getVideoTracks?.()[0] || null;
-        next[id] = prevTrack === cam && prevStream.active ? prevStream : new MediaStream([cam]);
-      }
-      if (id === emitterId && link.tracks[SLOT_SCREEN]?.readyState === 'live') {
-        screenTrack = link.tracks[SLOT_SCREEN];
-      }
-      for (const slot of [SLOT_MIC, SLOT_SCREEN_AUDIO]) {
-        const t = link.tracks[slot];
-        if (t && t.readyState === 'live') wantedAudio.set(`${id}:${slot}`, t);
+    for (const peer of this.state.peers) {
+      if (!peer?.peerId || peer.peerId === this.peerId) continue;
+      if (peer.sfuSid) {
+        this.sfu.setPeer({
+          uid: peer.peerId,
+          sid: peer.sfuSid,
+          ticket: peer.sfuTicket || null,
+        });
       }
     }
-    this._syncAudioElements(wantedAudio);
 
-    if (!screenTrack) {
-      this._remoteScreen = null;
-    } else if (this._remoteScreen?.getVideoTracks?.()[0] !== screenTrack) {
-      this._remoteScreen = new MediaStream([screenTrack]);
+    if (this.sfu._knownIds) {
+      for (const oldId of Array.from(this.sfu._knownIds)) {
+        if (!activeIds.has(oldId)) {
+          this.sfu.removePeer(oldId);
+          this._detachRemoteStream(oldId);
+        }
+      }
     }
-
-    const prevKeys = Object.keys(prev);
-    const nextKeys = Object.keys(next);
-    const sameStreams =
-      prevKeys.length === nextKeys.length &&
-      nextKeys.every((id) => prev[id] === next[id]);
-    const screen = this._remoteScreen || null;
-    if (!sameStreams || screen !== this.state.remoteBroadcastStream) {
-      this._emit({ remoteStreams: next, remoteBroadcastStream: screen });
-    }
+    this.sfu._knownIds = activeIds;
   }
 
   _syncAudioElements(wanted) {
@@ -558,18 +468,22 @@ export class RoomEngine {
   }
 
   _updateWeakFlag() {
-    const weak = Array.from(this.p2pConnections.values()).some((l) =>
-      ['failed', 'disconnected'].includes(l.pc.connectionState),
-    );
+    const c = this.sfu?.counts ? this.sfu.counts() : null;
+    const weak =
+      this.sfu?.status === 'reconnecting' ||
+      this.sfu?.status === 'failed' ||
+      Boolean(c && c.lost > 0);
     if (weak !== this.state.weakConnection) this._emit({ weakConnection: weak });
   }
 
-  /** Se conserva por compatibilidad con la vista: en conexión directa llegan todas las cámaras. */
-  setVisibleViewerPeerIds() {}
+  setVisibleViewerPeerIds(uids) {
+    if (this.sfu && typeof this.sfu.setVisible === 'function') {
+      this.sfu.setVisible(Array.isArray(uids) ? uids.slice(0, ROOM_CAPACITY) : []);
+    }
+  }
 
   async _acquireLocalMedia(wantCam, wantMic = false) {
     const isUnlocked = this.isMicUnlocked();
-    const isDuo = this.roomMode === 'duo' || this.state.meta?.mode === 'duo';
     const allowMic = isUnlocked && wantMic;
     if (!wantCam && !allowMic) {
       return { stream: null, mic: false, cam: false };
@@ -579,17 +493,10 @@ export class RoomEngine {
       return { stream: null, mic: false, cam: false };
     }
     const videoCfg = wantCam
-      ? isDuo
-        ? {
-            width: { ideal: 1280, max: 1280 },
-            height: { ideal: 720, max: 720 },
-            frameRate: { ideal: 30, max: 30 },
-            facingMode: this.state.facingMode || 'user',
-          }
-        : {
-            ...VIEWER_CAM_CONSTRAINTS,
-            facingMode: this.state.facingMode || 'user',
-          }
+      ? {
+          ...VIEWER_CAM_CONSTRAINTS,
+          facingMode: this.state.facingMode || 'user',
+        }
       : false;
     const audioCfg = allowMic
       ? {
@@ -674,6 +581,7 @@ export class RoomEngine {
       .then(async (res) => {
         const json = await res.json().catch(() => null);
         if (!res.ok || this._destroyed || !json) return json;
+        if (json.reqId) this._resolveRpcReply(json);
         if (json.type === 'chat:message' && json.message) {
           this._appendMessageUnique(json.message);
         }
@@ -690,13 +598,28 @@ export class RoomEngine {
 
   _applyRoomStatePatch(patch) {
     const prevEmitter = this.state.meta?.emitterPeerId || null;
-    this._emit(patch);
-    const nextEmitter = this.state.meta?.emitterPeerId || null;
+    const wasConnected = this.state.status === 'connected';
+    const nextStatePatch = { ...patch };
+    const candidateMeta = patch.meta !== undefined ? patch.meta : this.state.meta;
+    const nextEmitter = candidateMeta?.emitterPeerId || null;
+
+    if (nextEmitter !== prevEmitter) {
+      if (!nextEmitter || nextEmitter === this.peerId) {
+        nextStatePatch.remoteBroadcastStream = null;
+      } else if (this.state.remoteStreams[nextEmitter]) {
+        nextStatePatch.remoteBroadcastStream = this.state.remoteStreams[nextEmitter];
+      }
+    }
+
+    this._emit(nextStatePatch);
 
     if (nextEmitter === this.peerId && prevEmitter !== this.peerId) {
       this._disableLocalCamForEmitter();
     }
     if (this.state.status === 'connected') {
+      if (!wasConnected) {
+        this._startOrRefreshSfuPublish();
+      }
       this._syncP2PWithRoomPeers();
     }
   }
@@ -734,6 +657,10 @@ export class RoomEngine {
   _handleWsPayload(msg) {
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'pong') return;
+    if (msg.reqId) {
+      this._resolveRpcReply(msg);
+      return;
+    }
 
     if (msg.type === 'room:rejected') {
       this.manualLeave = true;
@@ -838,11 +765,6 @@ export class RoomEngine {
 
     if (msg.type === 'subtitle:received' && msg.subtitle) {
       this._emit({ lastSubtitle: msg.subtitle });
-      return;
-    }
-
-    if (msg.type === 'webrtc:signal' && msg.fromPeerId) {
-      this._handlePeerSignal(msg.fromPeerId, msg.data);
       return;
     }
 
@@ -1025,10 +947,16 @@ export class RoomEngine {
             if (data.inRoom === false && this.joinConfig && this.state.status === 'connected') {
               this.pollInFlight = false;
               this._stopPolling();
-              this._fallbackJoinViaRest({ ...this.joinConfig, camOn: this.state.self?.camOn ?? false, micOn: this.state.self?.micOn ?? false });
+              this._fallbackJoinViaRest({
+                ...this.joinConfig,
+                camOn: this.state.self?.camOn ?? false,
+                micOn: this.state.self?.micOn ?? false,
+              });
               return;
             }
-            const signature = data.inRoom ? JSON.stringify([data.status, data.self, data.meta, data.waiting, data.peers]) : '';
+            const signature = data.inRoom
+              ? JSON.stringify([data.status, data.self, data.meta, data.waiting, data.peers])
+              : '';
             if (data.inRoom && Array.isArray(data.messages)) {
               for (const m of data.messages) this._appendMessageUnique(m);
             }
@@ -1054,8 +982,11 @@ export class RoomEngine {
   }
 
   _pollDelay() {
-    const links = Array.from(this.p2pConnections.values());
-    const negotiating = links.some((l) => l.pc.connectionState !== 'connected');
+    const c = this.sfu?.counts ? this.sfu.counts() : null;
+    const negotiating =
+      this.sfu?.status === 'connecting' ||
+      this.sfu?.status === 'reconnecting' ||
+      Boolean(c && c.waiting > 0);
     if (document.visibilityState !== 'visible') return 4000;
     return negotiating ? 800 : 2000;
   }
@@ -1091,7 +1022,6 @@ export class RoomEngine {
       return false;
     }
     this._emit({ roomCapacity: this.roomMode === 'duo' ? 2 : ROOM_CAPACITY });
-
     this._emit({ localStream: media.stream });
 
     this.joinConfig = {
@@ -1174,10 +1104,8 @@ export class RoomEngine {
       } else {
         aTrack.enabled = true;
       }
-    } else {
-      if (aTrack) {
-        aTrack.enabled = false;
-      }
+    } else if (aTrack) {
+      aTrack.enabled = false;
     }
 
     this._syncLocalTracks();
@@ -1533,9 +1461,18 @@ export class RoomEngine {
         // ignore
       }
     }
-    for (const link of Array.from(this.p2pConnections.values())) {
-      if (link.pc.connectionState === 'failed') this._recoverLink(link);
+    if (this.sfu && typeof this.sfu.retryAll === 'function') {
+      this.sfu.retryAll();
     }
+  }
+
+  onAppForeground() {
+    if (this._destroyed || this.manualLeave || this.state.status !== 'connected') return;
+    this.softRefresh();
+    for (const el of this._audioEls.values()) {
+      el.play().catch(() => this._armAudioUnlock());
+    }
+    this._syncLocalTracks();
   }
 
   clearWave() {
