@@ -93,6 +93,7 @@ export class RoomEngine {
     // Conexiones directas (una por participante)
     this.p2pConnections = new Map();
     this.iceServers = DEFAULT_ICE_SERVERS;
+    this.forceRelay = false;
     this._audioEls = new Map();
     this._unlockAudio = null;
     this._lastPollSignature = '';
@@ -195,6 +196,7 @@ export class RoomEngine {
       const json = await res.json();
       if (res.ok && Array.isArray(json.iceServers) && json.iceServers.length > 0) {
         this.iceServers = json.iceServers;
+        this.forceRelay = Boolean(json.turn);
         this._emit({ turnReady: Boolean(json.turn) });
       }
     } catch {
@@ -295,7 +297,13 @@ export class RoomEngine {
 
   _createLink(remotePeerId, sid, initiator) {
     this._closeLink(remotePeerId);
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers, bundlePolicy: 'max-bundle' });
+    const pc = new RTCPeerConnection({
+      iceServers: this.iceServers,
+      bundlePolicy: 'max-bundle',
+      // Con el relevo TURN activo, forzamos pasar siempre por él: entre WiFi y datos
+      // (o dos redes distintas) la conexión directa falla o se corta; el relevo es estable.
+      iceTransportPolicy: this.forceRelay ? 'relay' : 'all',
+    });
     const link = {
       peerId: remotePeerId,
       sid,
