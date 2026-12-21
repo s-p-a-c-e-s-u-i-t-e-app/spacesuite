@@ -1,3 +1,5 @@
+// Carga el motor de video (deja window.SfuEngine listo)
+import '../sfu-engine.js';
 export const ROOM_CAPACITY = 12;
 
 export const VIEWER_CAM_CONSTRAINTS = {
@@ -255,14 +257,25 @@ export class RoomEngine {
       return null;
     }
 
-    const transport =
-      typeof EngineApi.roomSignalTransport === 'function'
-        ? EngineApi.roomSignalTransport((msg) => this._sendRpcToRoom(msg.type, msg))
-        : {
-            join: ({ sdp, mids }) => this._sendRpcToRoom('sfu:join', { sdp, mids }),
-            pull: ({ remoteSid, ticket }) => this._sendRpcToRoom('sfu:pull', { remoteSid, ticket }),
-            answer: ({ sessionId, sdp }) => this._sendRpcToRoom('sfu:answer', { sessionId, sdp }),
-          };
+    const call = async (op, data) => {
+      const res = await fetch('/api/calls/sfu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op, roomCode: this.roomCode, ...data }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        const text = json.error || 'El video no respondió';
+        this._emit({ mediaNotice: text });
+        throw new Error(text);
+      }
+      return json;
+    };
+    const transport = {
+      join: (d) => call('join', d),
+      pull: (d) => call('pull', d),
+      answer: (d) => call('answer', d),
+    };
 
     this.sfu = EngineApi.create({
       selfUid: this.peerId,
@@ -273,12 +286,11 @@ export class RoomEngine {
         return { iceServers: this.iceServers };
       },
       getTracks: () => this._activePublishTracks(),
-      onPublished: (info, isReconnect) => {
+      onPublished: (info) => {
+        this._sentKinds = this._activePublishTracks().map((t) => t.kind);
         this._sendSignal({
-          type: 'sfu:published',
-          sid: info?.sid || null,
-          ticket: info?.ticket || null,
-          reconnect: Boolean(isReconnect),
+          type: 'peer:state',
+          patch: { callsSessionId: info?.sid || null, camTrackName: info?.ticket || null },
         });
       },
       onStream: (uid, stream) => {
@@ -370,6 +382,14 @@ export class RoomEngine {
     if (!this.sfu || this._destroyed) return;
     const tracks = this._activePublishTracks();
     const videoTrack = tracks.find((t) => t.kind === 'video') || null;
+    // Si el micrófono o la cámara llegan tarde, se vuelve a enviar todo
+    if (this._sentKinds && tracks.some((t) => !this._sentKinds.includes(t.kind))) {
+      this._sentKinds = null;
+      this.sfu.stop();
+      this.sfu = null;
+      this._startOrRefreshSfuPublish();
+      return;
+    }
     if (videoTrack && typeof this.sfu.replaceVideo === 'function') {
       this.sfu.replaceVideo(videoTrack).catch(() => {});
     }
@@ -415,11 +435,11 @@ export class RoomEngine {
 
     for (const peer of this.state.peers) {
       if (!peer?.peerId || peer.peerId === this.peerId) continue;
-      if (peer.sfuSid) {
+      if (peer.callsSessionId && peer.camTrackName) {
         this.sfu.setPeer({
           uid: peer.peerId,
-          sid: peer.sfuSid,
-          ticket: peer.sfuTicket || null,
+          sid: peer.callsSessionId,
+          ticket: peer.camTrackName,
         });
       }
     }
