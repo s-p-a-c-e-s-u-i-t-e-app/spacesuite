@@ -1,13 +1,13 @@
-const CACHE_NAME = 'spacesuite-pwa-v8';
+const CACHE_NAME = 'spacesuite-pwa-v9';
 const SHELL_ASSETS = [
   '/',
-  '/manifest.webmanifest?v=8',
-  '/assets/favicon.ico?v=8',
-  '/assets/favicon.png?v=8',
-  '/assets/icon-180.png?v=8',
-  '/assets/icon-192.png?v=8',
-  '/assets/icon-512.png?v=8',
-  '/assets/icon-maskable-512.png?v=8',
+  '/manifest.webmanifest?v=9',
+  '/assets/favicon.ico?v=9',
+  '/assets/favicon.png?v=9',
+  '/assets/icon-180.png?v=9',
+  '/assets/icon-192.png?v=9',
+  '/assets/icon-512.png?v=9',
+  '/assets/icon-maskable-512.png?v=9',
 ];
 
 self.addEventListener('install', (event) => {

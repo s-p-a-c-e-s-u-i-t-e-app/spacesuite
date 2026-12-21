@@ -113,6 +113,26 @@ export class RoomEngine {
       }).catch(() => {});
     };
     window.addEventListener('pagehide', this._onPageHide);
+    // Al volver a la app (después de bloquear el cel), se revisa que la conexión siga viva
+    this._onVisible = () => {
+      if (document.visibilityState !== 'visible' || this.manualLeave || this._destroyed) return;
+      if (this.state.status !== 'connected' || !this.ws) return;
+      if (this.ws.readyState === WebSocket.OPEN) {
+        try {
+          this.ws.send(JSON.stringify({ type: 'ping' }));
+        } catch {
+          // ignore
+        }
+        this._lastWsMsg = Math.min(this._lastWsMsg || 0, Date.now() - 15000);
+      } else {
+        try {
+          this.ws.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', this._onVisible);
   }
 
   isMicUnlocked() {
@@ -836,6 +856,7 @@ export class RoomEngine {
       ws.onopen = () => {
         if (this._destroyed || this.manualLeave || this.ws !== ws) return;
         opened = true;
+        this._lastWsMsg = Date.now();
         this.reconnectAttempts = 0;
         this._emit({ wsConnected: true });
 
@@ -856,17 +877,27 @@ export class RoomEngine {
 
         this.wsHeartbeat = window.setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
+            // Si el servidor no contesta en 25 s, la conexión está muerta: se cierra y se reconecta sola
+            if (Date.now() - (this._lastWsMsg || 0) > 25000) {
+              try {
+                ws.close();
+              } catch {
+                // ignore
+              }
+              return;
+            }
             try {
               ws.send(JSON.stringify({ type: 'ping' }));
             } catch {
               // ignore
             }
           }
-        }, 15000);
+        }, 8000);
       };
 
       ws.onmessage = (evt) => {
         if (this._destroyed) return;
+        this._lastWsMsg = Date.now();
         try {
           const parsed = JSON.parse(String(evt.data || ''));
           this._handleWsPayload(parsed);
@@ -1532,6 +1563,7 @@ export class RoomEngine {
   destroy() {
     this._destroyed = true;
     window.removeEventListener('pagehide', this._onPageHide);
+    document.removeEventListener('visibilitychange', this._onVisible);
     window.clearInterval(this._typingPruneInterval);
     this.manualLeave = true;
     if (this.reconnectTimer) window.clearTimeout(this.reconnectTimer);
