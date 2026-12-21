@@ -37,15 +37,16 @@
 
   const DEFAULTS = {
     maxLive: 12,              // personas con video y audio a la vez en este teléfono
-    pullConcurrency: 2,       // conexiones de bajada que se abren a la vez
+    pullConcurrency: 3,       // conexiones de bajada que se abren a la vez
     maxTries: 6,              // reintentos por persona antes de marcarla "perdida"
     retryBaseMs: 700,         // espera antes del 1er reintento (se duplica cada vez)
     retryMaxMs: 8000,         // espera máxima entre reintentos
     connectTimeoutMs: 7000,   // si no conecta en este tiempo, se reintenta
     disconnectGraceMs: 3500,  // "disconnected" dura más que esto = se rehace
     iceTtlMs: 8 * 60 * 1000,  // cuánto se reusa el STUN/TURN antes de pedirlo otra vez
-    iceGatherMs: 3000,        // máximo esperando candidatos ICE
-    watchdogMs: 6000,         // cada cuánto se revisa que de verdad corran datos
+    iceGatherMs: 3000,        // máximo esperando candidatos ICE (solo cuando se obliga a usar TURN)
+    iceQuickMs: 350,          // espera corta normal: el servidor de video acepta la conexión sin esperar más
+    watchdogMs: 4000,         // cada cuánto se revisa que de verdad corran datos
     stallChecks: 3,           // revisiones seguidas sin datos = conexión muerta
     netSettleMs: 1200,        // espera tras un cambio de red antes de revisar
     offlinePollMs: 1500,      // sin internet: cada cuánto se vuelve a mirar
@@ -100,7 +101,7 @@
       return conf;
     }
 
-    function waitIce(pc) {
+    function waitIce(pc, maxMs) {
       return new Promise((resolve) => {
         if (pc.iceGatheringState === 'complete') return resolve();
         let done = false, t = null;
@@ -109,7 +110,7 @@
           if (done) return; done = true; clearTimeout(t);
           pc.removeEventListener('icegatheringstatechange', on); resolve();
         };
-        t = setTimeout(finish, cfg.iceGatherMs);
+        t = setTimeout(finish, maxMs || cfg.iceGatherMs);
         pc.addEventListener('icegatheringstatechange', on);
       });
     }
@@ -149,7 +150,7 @@
       tracks.forEach((t) => pc.addTrack(t, stream));
       pc.onconnectionstatechange = () => onPubState(pc);
       await pc.setLocalDescription(await pc.createOffer());
-      await waitIce(pc);
+      await waitIce(pc, forceRelay ? cfg.iceGatherMs : cfg.iceQuickMs);
       const find = (kind) => pc.getTransceivers().find((x) => x.sender && x.sender.track && x.sender.track.kind === kind);
       const v = find('video'), a = find('audio');
       const j = await T.join({ sdp: pc.localDescription.sdp, mids: { video: v ? v.mid : undefined, audio: a ? a.mid : undefined } });
@@ -366,7 +367,7 @@
         if (!alive()) { try { pc.close(); } catch (_) {} return; }
         await pc.setRemoteDescription({ type: 'offer', sdp: r.sdp });
         await pc.setLocalDescription(await pc.createAnswer());
-        await waitIce(pc);
+        await waitIce(pc, p.tries >= 1 ? cfg.iceGatherMs : cfg.iceQuickMs);
         if (!alive()) { try { pc.close(); } catch (_) {} return; }
         await T.answer({ sessionId: r.sessionId, sdp: pc.localDescription.sdp });
         if (!alive()) { try { pc.close(); } catch (_) {} return; }

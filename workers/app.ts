@@ -42,14 +42,20 @@ async function sfuRoute(request: Request, env: any): Promise<Response> {
   if (!id || !secret) return fail('Faltan las claves de Cloudflare Calls', 503);
   const b: any = await sfuBody(request);
   const room = sfuCode(b.roomCode || '');
-  let people = (await sfuSummary(env, room)).participants;
-  if (env.ROOM_DO) {
-    try {
-      const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
-      const snap: any = await (await stub.fetch(`https://room-do/snapshot?room=${encodeURIComponent(room)}`)).json();
-      people = Math.max(people, snap.participants || 0);
-    } catch { /* se usa el conteo de la base */ }
-  }
+  // La base y la sala se consultan al mismo tiempo (antes era una después de otra)
+  const fromDb = sfuSummary(env, room).then((r: any) => r.participants as number).catch(() => 0);
+  const fromRoom: Promise<number> = env.ROOM_DO
+    ? (async () => {
+        try {
+          const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
+          const snap: any = await (await stub.fetch(`https://room-do/snapshot?room=${encodeURIComponent(room)}`)).json();
+          return Number(snap.participants) || 0;
+        } catch {
+          return 0; // se usa el conteo de la base
+        }
+      })()
+    : Promise.resolve(0);
+  const people = Math.max(...(await Promise.all([fromDb, fromRoom])));
   if (people < 1) return fail('Primero entra a la sala', 403);
 
   const api = async (path: string, method: string, body?: unknown) => {
