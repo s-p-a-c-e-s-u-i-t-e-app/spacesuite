@@ -1,3 +1,5 @@
+import { parseJsonBody as sfuBody, normalizeRoomCode as sfuCode } from '../functions/_shared/cf.ts';
+import { getRoomSummary as sfuSummary } from '../functions/_shared/store.ts';
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
@@ -32,6 +34,72 @@ interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+// Video: el teléfono habla aquí y aquí se habla con Cloudflare Calls
+async function sfuRoute(request: Request, env: any): Promise<Response> {
+  const fail = (error: string, status: number) => jsonResponse({ ok: false, error }, status);
+  const id = String(env.CLOUDFLARE_CALLS_APP_ID || '').trim();
+  const secret = String(env.CLOUDFLARE_CALLS_APP_SECRET || '').trim();
+  if (!id || !secret) return fail('Faltan las claves de Cloudflare Calls', 503);
+  const b: any = await sfuBody(request);
+  const room = sfuCode(b.roomCode || '');
+  let people = (await sfuSummary(env, room)).participants;
+  if (env.ROOM_DO) {
+    try {
+      const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
+      const snap: any = await (await stub.fetch(`https://room-do/snapshot?room=${encodeURIComponent(room)}`)).json();
+      people = Math.max(people, snap.participants || 0);
+    } catch { /* se usa el conteo de la base */ }
+  }
+  if (people < 1) return fail('Primero entra a la sala', 403);
+
+  const api = async (path: string, method: string, body?: unknown) => {
+    const res = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${id}/sessions/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json: any = await res.json().catch(() => ({}));
+    const bad = json.errorCode || json.tracks?.find((t: any) => t.errorCode)?.errorCode;
+    if (!res.ok || bad) throw new Error(`Cloudflare Calls: ${bad || res.status}`);
+    return json;
+  };
+
+  try {
+    if (b.op === 'answer') {
+      await api(`${encodeURIComponent(b.sessionId)}/renegotiate`, 'PUT', {
+        sessionDescription: { type: 'answer', sdp: b.sdp },
+      });
+      return jsonResponse({ ok: true });
+    }
+    if (b.op !== 'join' && b.op !== 'pull') return fail('Operación desconocida', 400);
+    const { sessionId } = await api('new', 'POST');
+    if (b.op === 'join') {
+      const tracks = Object.entries(b.mids || {})
+        .filter(([, mid]) => mid != null)
+        .map(([kind, mid]) => ({ location: 'local', mid, trackName: `${kind[0]}-${crypto.randomUUID()}` }));
+      const out = await api(`${sessionId}/tracks/new`, 'POST', {
+        sessionDescription: { type: 'offer', sdp: b.sdp },
+        tracks,
+      });
+      return jsonResponse({
+        ok: true,
+        sessionId,
+        ticket: tracks.map((t) => t.trackName).join('|'),
+        sdp: out.sessionDescription.sdp,
+      });
+    }
+    const out = await api(`${sessionId}/tracks/new`, 'POST', {
+      tracks: String(b.ticket || '')
+        .split('|')
+        .filter(Boolean)
+        .map((trackName) => ({ location: 'remote', sessionId: b.remoteSid, trackName })),
+    });
+    return jsonResponse({ ok: true, sessionId, sdp: out.sessionDescription.sdp });
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Error de video', 502);
+  }
+}
+
 async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -53,7 +121,13 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
 
   return apiMiddleware(
     makeCtx({}, async () => {
-      if (path === '/api/health') return healthHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      if (path === '/api/calls/sfu' && method === 'POST') return sfuRoute(request, env);
+      if (path === '/api/health') {
+        const base = await healthHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+        const data: any = await base.json();
+        const e: any = env;
+        return jsonResponse({ ...data, calls: Boolean(e.CLOUDFLARE_CALLS_APP_ID && e.CLOUDFLARE_CALLS_APP_SECRET) });
+      }
       if (path === '/api/turn' && method === 'GET') return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       if (path === '/api/salud') return saludHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
 
