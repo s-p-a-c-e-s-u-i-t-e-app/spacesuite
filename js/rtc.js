@@ -98,6 +98,7 @@ export class RoomEngine {
     this._onPageHide = () => {
       const code = this.roomCode;
       if (!code || this.manualLeave) return;
+      this._leftByHide = true;
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         try {
           this.ws.send(JSON.stringify({ type: 'room:leave', peerId: this.peerId, clientId: this.clientId }));
@@ -116,6 +117,16 @@ export class RoomEngine {
     // Al volver a la app (después de bloquear el cel), se revisa que la conexión siga viva
     this._onVisible = () => {
       if (document.visibilityState !== 'visible' || this.manualLeave || this._destroyed) return;
+      // Si el celular avisó "salí" al esconder la app, el servidor ya me sacó: hay que volver a entrar
+      if (this._leftByHide && this.joinConfig) {
+        this._leftByHide = false;
+        this._connectWebSocket({
+          ...this.joinConfig,
+          camOn: this.state.self?.camOn ?? this.joinConfig.camOn,
+          micOn: this.state.self?.micOn ?? this.joinConfig.micOn,
+        });
+        return;
+      }
       if (this.state.status !== 'connected' || !this.ws) return;
       if (this.ws.readyState === WebSocket.OPEN) {
         try {
@@ -427,6 +438,7 @@ export class RoomEngine {
       }
       this.sfu = null;
     }
+    this._sfuKnown = new Set();
     for (const [id, entry] of this._pendingSfuReplies.entries()) {
       entry.reject(new Error('Conexión cerrada'));
       this._pendingSfuReplies.delete(id);
@@ -450,12 +462,12 @@ export class RoomEngine {
 
   _syncSfuWithRoomPeers() {
     if (this.state.status !== 'connected' || !this.sfu) return;
-    const activeIds = new Set(this.state.peers.map((p) => p.peerId));
-    activeIds.delete(this.peerId);
+    const withVideo = new Set();
 
     for (const peer of this.state.peers) {
       if (!peer?.peerId || peer.peerId === this.peerId) continue;
       if (peer.callsSessionId && peer.camTrackName) {
+        withVideo.add(peer.peerId);
         this.sfu.setPeer({
           uid: peer.peerId,
           sid: peer.callsSessionId,
@@ -464,15 +476,16 @@ export class RoomEngine {
       }
     }
 
-    if (this.sfu._knownIds) {
-      for (const oldId of Array.from(this.sfu._knownIds)) {
-        if (!activeIds.has(oldId)) {
-          this.sfu.removePeer(oldId);
-          this._detachRemoteStream(oldId);
-        }
+    // Quien salió, o ya no tiene video vigente, se suelta para no seguir bajando una sesión muerta
+    const known = this._sfuKnown || (this._sfuKnown = new Set());
+    for (const id of Array.from(known)) {
+      if (!withVideo.has(id)) {
+        this.sfu.removePeer(id);
+        this._detachRemoteStream(id);
+        known.delete(id);
       }
     }
-    this.sfu._knownIds = activeIds;
+    withVideo.forEach((id) => known.add(id));
   }
 
   _syncAudioElements(wanted) {

@@ -100,6 +100,14 @@ const SPACE_CARDS = [
   { category: 'Decisiones', prompt: '¿Qué es lo más importante que debemos cerrar antes de terminar esta llamada?' },
 ];
 
+// Los celulares casi nunca pueden compartir pantalla: esos botones solo aparecen donde sí funcionan
+const canShareScreen = () => Boolean(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const canBroadcast = () =>
+  canShareScreen() ||
+  (typeof HTMLMediaElement !== 'undefined' &&
+    (typeof HTMLMediaElement.prototype.captureStream === 'function' ||
+      typeof HTMLMediaElement.prototype.mozCaptureStream === 'function'));
+
 export class RoomController {
   constructor(mountEl, { initialRoomCode, initialPass, initialName, wantHost, user, broadcastHub, onExitHome, onNewRoom, onUpdateUserName }) {
     this.mountEl = mountEl;
@@ -242,10 +250,14 @@ export class RoomController {
               <div class="ss-stage-idle-badge"><i class="ss-led"></i><span>Escenario en espera</span></div>
               <b id="ss-stage-idle-title">Sin transmisión activa</b>
               <small id="ss-stage-idle-sub">Una persona comparte pantalla a la vez</small>
-              <button type="button" class="ss-stage-cta" id="ss-stage-open-bc">
+              ${
+                canBroadcast()
+                  ? `<button type="button" class="ss-stage-cta" id="ss-stage-open-bc">
                 ${iconBroadcastPro(false)}
                 <span>Abrir Centro de Transmisión</span>
-              </button>
+              </button>`
+                  : ''
+              }
             </div>
             <div id="ss-stage-hud" class="ss-stage-hud" hidden>
               <span class="ss-live-badge"><i class="ss-led is-live"></i><b id="ss-stage-badge-txt">EN VIVO</b></span>
@@ -1583,10 +1595,14 @@ export class RoomController {
           ${iconCam(!st.self.camOn)}
           <span class="lb">Cámara</span>
         </button>
-        <button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener compartir pantalla' : 'Compartir pantalla'}">
+        ${
+          canShareScreen() || isSelfEmitter
+            ? `<button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener compartir pantalla' : 'Compartir pantalla'}">
           ${iconScreenShare()}
           <span class="lb">${isSelfEmitter ? 'Detener' : 'Compartir'}</span>
-        </button>
+        </button>`
+            : ''
+        }
         <button type="button" class="orb tg ${this.studioOpen ? 'active-mint' : ''}" data-dock="studio" aria-pressed="${this.studioOpen}" aria-label="Estudio Pro">
           ${iconSparkles()}
           <span class="lb">Estudio</span>
@@ -1872,7 +1888,7 @@ export class RoomController {
               st.facingMode === 'environment' ? 'Trasera' : 'Frontal'
             }</span></button>
             <button type="button" class="studio-chip ${this.subtitlesActive ? 'on' : ''}" data-st-act="subtitles">${iconSubtitles()}<span>Subtítulos</span></button>
-            <button type="button" class="studio-chip ${isSelfEmitter ? 'on' : ''}" data-st-act="broadcast">${iconBroadcastPro(isSelfEmitter)}<span>Centro de Transmisión</span></button>
+            ${canBroadcast() ? `<button type="button" class="studio-chip ${isSelfEmitter ? 'on' : ''}" data-st-act="broadcast">${iconBroadcastPro(isSelfEmitter)}<span>Centro de Transmisión</span></button>` : ''}
           </div>
         </div>
         <div>

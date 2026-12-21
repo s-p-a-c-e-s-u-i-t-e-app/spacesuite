@@ -41,6 +41,8 @@ interface CloudflareWebSocket extends WebSocket {
 interface DurableObjectStorage {
   get<T>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
+  getAlarm(): Promise<number | null>;
+  setAlarm(time: number): Promise<void>;
 }
 
 interface DurableObjectState {
@@ -52,7 +54,12 @@ interface DurableObjectState {
 // El clientId es la llave de sesión de cada persona: no se envía a nadie
 const hideKeys = (key: string, value: unknown) => (key === 'clientId' ? '' : value);
 
-type SocketMeta = { peerId: string; status: 'active' | 'waiting' };
+type SocketMeta = { peerId: string; status: 'active' | 'waiting'; seen?: number };
+
+// Cada celular manda "ping" cada 8 s. Si pasa este tiempo sin saber de él
+// (se apagó, perdió señal), se le saca de la sala para que nadie vea un "fantasma".
+const GHOST_AFTER_MS = 35000;
+const SWEEP_EVERY_MS = 10000;
 
 type HibernatableSocket = WebSocket & {
   serializeAttachment(value: unknown): void;
@@ -74,6 +81,50 @@ export class RoomDurableObject {
 
   private setMeta(ws: WebSocket, meta: SocketMeta): void {
     (ws as HibernatableSocket).serializeAttachment(meta);
+  }
+
+  // Anota que este celular sigue vivo
+  private touch(ws: WebSocket): void {
+    const m = this.metaOf(ws);
+    if (m) this.setMeta(ws, { ...m, seen: Date.now() });
+  }
+
+  private async scheduleSweep(): Promise<void> {
+    try {
+      if ((await this.ctx.storage.getAlarm()) == null) {
+        await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS);
+      }
+    } catch {
+      // sin alarma solo se pierde la limpieza de fantasmas
+    }
+  }
+
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    const alive = new Set<string>();
+    const stale = new Set<string>();
+    let remaining = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const m = this.metaOf(ws);
+      if (!m) continue;
+      if (now - (m.seen ?? now) > GHOST_AFTER_MS) {
+        stale.add(m.peerId);
+        try {
+          ws.close(1001, 'sin señal');
+        } catch {
+          // ya estaba cerrado
+        }
+      } else {
+        alive.add(m.peerId);
+        remaining++;
+      }
+    }
+    for (const peerId of stale) {
+      if (alive.has(peerId)) continue;
+      await this.loadState();
+      await this.removePeerAndBroadcast(peerId);
+    }
+    if (remaining > 0) await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS);
   }
 
   private socketsOf(peerId: string): WebSocket[] {
@@ -198,6 +249,7 @@ export class RoomDurableObject {
     }
 
     const signalType = typeof body.type === 'string' ? body.type : '';
+    this.touch(ws);
     if (signalType === 'ping') {
       this.sendWs(ws, { type: 'pong', ts: Date.now() });
       return;
@@ -282,7 +334,8 @@ export class RoomDurableObject {
 
 
       if (room.meta.waitingRoom && !shouldBeHost && !room.admittedClientIds.includes(clientId)) {
-        this.setMeta(ws, { peerId, status: 'waiting' });
+        this.setMeta(ws, { peerId, status: 'waiting', seen: Date.now() });
+        await this.scheduleSweep();
         if (!room.waiting.some((w) => w.peerId === peerId)) {
           room.waiting.push({
             peerId,
@@ -326,8 +379,9 @@ export class RoomDurableObject {
         handRaised: existing?.handRaised ?? false,
         screenSharing: isEmitter,
         speaking: false,
-        callsSessionId: typeof body.callsSessionId === 'string' ? body.callsSessionId : existing?.callsSessionId ?? null,
-        camTrackName: typeof body.camTrackName === 'string' ? body.camTrackName : existing?.camTrackName ?? null,
+        // Al reconectar siempre se sube video nuevo: la sesión vieja ya no sirve
+        callsSessionId: typeof body.callsSessionId === 'string' ? body.callsSessionId : null,
+        camTrackName: typeof body.camTrackName === 'string' ? body.camTrackName : null,
         joinedAt: existing?.joinedAt ?? Date.now(),
       };
 
@@ -335,7 +389,8 @@ export class RoomDurableObject {
       if (idx >= 0) room.peers[idx] = peerInfo;
       else room.peers.push(peerInfo);
 
-      this.setMeta(ws, { peerId, status: 'active' });
+      this.setMeta(ws, { peerId, status: 'active', seen: Date.now() });
+      await this.scheduleSweep();
       await this.saveState();
 
       const visibleMessages = room.messages.filter(
