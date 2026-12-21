@@ -209,7 +209,7 @@ export class RoomEngine {
     }
 
     const screenAudio = live(shared?.getAudioTracks())[0] || null;
-    const micAudio = live(local?.getAudioTracks()).find((t) => t.enabled) || null;
+    const micAudio = live(local?.getAudioTracks())[0] || null;
     if (screenAudio || micAudio) {
       tracks.push(screenAudio || micAudio);
     }
@@ -1027,13 +1027,28 @@ export class RoomEngine {
       const vTrack = pre.getVideoTracks()[0];
       vTrack.enabled = true;
       const tracks = [vTrack];
-      if (isUnlocked && opts.micOn && pre.getAudioTracks().length > 0) {
-        tracks.push(pre.getAudioTracks()[0]);
+      let aTrack = isUnlocked ? pre.getAudioTracks()[0] || null : null;
+      if (isUnlocked && !aTrack) {
+        try {
+          const ms = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+          aTrack = ms.getAudioTracks()[0] || null;
+        } catch {
+          aTrack = null;
+        }
+      }
+      if (aTrack) {
+        aTrack.enabled = Boolean(opts.micOn);
+        tracks.push(aTrack);
       }
       media = { stream: new MediaStream(tracks), mic: Boolean(isUnlocked && opts.micOn), cam: true };
     } else {
       if (pre) pre.getTracks().forEach((t) => t.stop());
-      media = await this._acquireLocalMedia(Boolean(opts.camOn), Boolean(opts.micOn));
+      media = await this._acquireLocalMedia(Boolean(opts.camOn), isUnlocked);
+      media.stream?.getAudioTracks().forEach((t) => {
+        t.enabled = Boolean(opts.micOn);
+      });
     }
 
     await this._loadIceServers();
@@ -1093,6 +1108,13 @@ export class RoomEngine {
     });
   }
 
+  _sfuAnnouncePatch() {
+    if (this.sfu && this.sfu.sid && this.sfu.ticket) {
+      return { callsSessionId: this.sfu.sid, camTrackName: this.sfu.ticket };
+    }
+    return {};
+  }
+
   async toggleMic() {
     if (!this.isMicUnlocked()) {
       this._emit({
@@ -1134,7 +1156,7 @@ export class RoomEngine {
       self: { ...current, micOn: nextMic },
       peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, micOn: nextMic } : p)),
     });
-    this._sendSignal({ type: 'peer:state', patch: { micOn: nextMic } });
+    this._sendSignal({ type: 'peer:state', patch: { micOn: nextMic, ...this._sfuAnnouncePatch() } });
   }
 
   async toggleCam() {
@@ -1162,7 +1184,7 @@ export class RoomEngine {
       self: { ...self, camOn: nextCam },
       peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, camOn: nextCam } : p)),
     });
-    this._sendSignal({ type: 'peer:state', patch: { camOn: nextCam } });
+    this._sendSignal({ type: 'peer:state', patch: { camOn: nextCam, ...this._sfuAnnouncePatch() } });
   }
 
   claimEmitter(sourceType = 'screen', mediaTitle = null) {

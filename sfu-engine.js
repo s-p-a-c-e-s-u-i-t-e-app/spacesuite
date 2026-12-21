@@ -41,7 +41,7 @@
     maxTries: 6,              // reintentos por persona antes de marcarla "perdida"
     retryBaseMs: 700,         // espera antes del 1er reintento (se duplica cada vez)
     retryMaxMs: 8000,         // espera máxima entre reintentos
-    connectTimeoutMs: 12000,  // si no conecta en este tiempo, se reintenta
+    connectTimeoutMs: 7000,   // si no conecta en este tiempo, se reintenta
     disconnectGraceMs: 3500,  // "disconnected" dura más que esto = se rehace
     iceTtlMs: 8 * 60 * 1000,  // cuánto se reusa el STUN/TURN antes de pedirlo otra vez
     iceGatherMs: 3000,        // máximo esperando candidatos ICE
@@ -351,15 +351,15 @@
       let pc = null;
       try {
         dropPc(p);
-        pc = new RTCPeerConnection(await iceConfig(p.tries >= 2));
+        pc = new RTCPeerConnection(await iceConfig(p.tries >= 1));
         if (!alive()) { try { pc.close(); } catch (_) {} return; }
         p.pc = pc;
         const stream = new MediaStream();
-        let announced = false;
         pc.ontrack = (ev) => {
           if (p.pc !== pc) return;
           if (!stream.getTracks().includes(ev.track)) stream.addTrack(ev.track);
-          if (!announced) { announced = true; p.hasStream = true; emit('onStream', p.uid, stream); }
+          // Se avisa por CADA pista que llega (video y audio), para que el audio no se pierda
+          p.hasStream = true; emit('onStream', p.uid, stream);
         };
         pc.onconnectionstatechange = () => onPeerState(p, pc, gen);
         const r = await T.pull({ remoteSid: p.sid, ticket: p.ticket });

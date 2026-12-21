@@ -644,8 +644,15 @@ export class RoomController {
             if (!this.silentMode) playSound('join');
           }
         }
+        const prevNames = this._knownPeerNames || new Map();
+        for (const oldId of this._knownPeerIds) {
+          if (!currentPeerIds.has(oldId) && oldId !== st.self.peerId) {
+            this.showToast(`${prevNames.get(oldId) || 'Invitado'} salió de la sala`);
+          }
+        }
         this._knownPeerIds = currentPeerIds;
       }
+      this._knownPeerNames = new Map(st.peers.map((p) => [p.peerId, p.name]));
     } else {
       this._knownPeerIds = null;
     }
