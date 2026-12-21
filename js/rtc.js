@@ -1,6 +1,9 @@
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
-export const ROOM_CAPACITY = 12;
+// Personas que caben en una sala (el servidor usa el mismo número)
+export const ROOM_CAPACITY = 50;
+// Videos que un celular baja a la vez; los demás se ven como foto hasta que se acercan
+const MAX_LIVE_VIDEOS = 12;
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 640 },
@@ -160,7 +163,7 @@ export class RoomEngine {
     return [
       `sala=${this.roomCode || '-'} | estado=${this.state.status} | ws=${this.state.wsConnected}`,
       `turn=${this.state.turnReady ? 'sí' : 'no'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
-      `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${ROOM_CAPACITY}` : '0'}`,
+      `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${MAX_LIVE_VIDEOS}` : '0'}`,
     ].join('\n');
   }
 
@@ -310,7 +313,7 @@ export class RoomEngine {
 
     this.sfu = EngineApi.create({
       selfUid: this.peerId,
-      maxLive: ROOM_CAPACITY,
+      maxLive: MAX_LIVE_VIDEOS,
       transport,
       getIce: async () => {
         await this._loadIceServers();
@@ -531,7 +534,7 @@ export class RoomEngine {
 
   setVisibleViewerPeerIds(uids) {
     if (this.sfu && typeof this.sfu.setVisible === 'function') {
-      this.sfu.setVisible(Array.isArray(uids) ? uids.slice(0, ROOM_CAPACITY) : []);
+      this.sfu.setVisible(Array.isArray(uids) ? uids.slice(0, MAX_LIVE_VIDEOS) : []);
     }
   }
 

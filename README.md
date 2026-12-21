@@ -1,20 +1,24 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# spaceSUITE
 
-# Run and deploy your AI Studio app
+Videollamadas web en salas privadas. Corre como Worker de Cloudflare llamado `spacesuite`.
 
-This contains everything you need to run your app locally.
+## Piezas
+- `index.html`, `app.js`, `styles.css`, `js/`: la app (sin compilar).
+- `js/rtc.js`: sala, chat y conexión de video. `js/room-ui.js`: pantalla de la sala.
+- `sfu-engine.js`: motor de video (después NEXO). Avisa qué mostrar; no dibuja nada.
+- `workers/app.ts`: entrada del Worker. Ruta `/api/calls/sfu` habla con Cloudflare Calls.
+- `functions/`: API y la sala en tiempo real (`durable/RoomDurableObject.ts`).
+- `sw.js`: caché de la app. Súbele el número de versión cuando cambies archivos de la app.
+- `src/`: solo para el servidor local de pruebas (`dev-server.mjs`).
 
-View your app in AI Studio: https://ai.studio/apps/8d2241a9-1dd8-4306-af0f-6a6ac76bc877
+## Despliegue
+Se despliega con `wrangler.worker.toml`. Secretos en Cloudflare:
+`CLOUDFLARE_CALLS_APP_ID` y `CLOUDFLARE_CALLS_APP_SECRET`.
+Revisar `/api/health`: debe decir `"calls": true`.
 
-## Run Locally
+## Límites
+- 50 personas por sala (`MAX_ROOM_PARTICIPANTS` en `functions/_shared/cf.ts`).
+- Cada celular baja hasta 12 videos a la vez (`MAX_LIVE_VIDEOS` en `js/rtc.js`).
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Local
+`npm install` y `npm run dev`. Ver `.env.example`.

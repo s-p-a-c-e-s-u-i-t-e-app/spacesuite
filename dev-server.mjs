@@ -20,7 +20,6 @@ const ALLOWED_ROOT_FILES = new Set([
   '/manifest.webmanifest',
   '/sw.js',
   '/favicon.ico',
-  '/spacesuite-completo.html',
 ]);
 const ALLOWED_PREFIXES = ['/js/', '/assets/'];
 
@@ -128,7 +127,7 @@ const runtimeEnv = {
               ok: true,
               code,
               participants: wsHub.getRoomCount(code),
-              maxParticipants: 8,
+              maxParticipants: 50,
             }),
             { headers: { 'Content-Type': 'application/json; charset=utf-8' } },
           );

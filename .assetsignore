@@ -27,3 +27,13 @@ README.md
 src
 src/**
 build-web.mjs
+
+_worker.js
+_redirects
+www
+www/**
+public
+public/**
+metadata.json
+firebase-applet-config.json
+build-web.mjs
