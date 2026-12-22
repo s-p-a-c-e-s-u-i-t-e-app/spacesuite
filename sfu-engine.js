@@ -226,8 +226,8 @@
     function tune() {
       if (!pub || stopped) return;
       const n = peers.size + 1;
-      const kbps = n <= 4 ? 1500 : n <= 8 ? 800 : n <= 12 ? 450 : n <= 20 ? 300 : 220;
-      const down = n <= 12 ? 1 : n <= 20 ? 1.5 : 2;
+      const kbps = n <= 4 ? 2000 : n <= 6 ? 1500 : n <= 9 ? 900 : n <= 12 ? 600 : n <= 20 ? 350 : 220;
+      const down = n <= 6 ? 1 : n <= 9 ? 1.5 : n <= 12 ? 2 : n <= 20 ? 3 : 4;
       pub.getSenders().forEach((s) => {
         if (!s.track || s.track.kind !== 'video') return;
         let pr; try { pr = s.getParameters(); } catch (_) { return; }
@@ -235,7 +235,7 @@
         const st = s.track.getSettings ? s.track.getSettings() : {};
         const screen = s.track.contentHint === 'detail' || !!st.displaySurface;
         pr.encodings[0].maxBitrate = (screen ? Math.max(kbps, 800) : kbps) * 1000;
-        pr.encodings[0].maxFramerate = screen ? 15 : (n <= 8 ? 30 : 24);
+        pr.encodings[0].maxFramerate = screen ? 15 : (n <= 9 ? 30 : 24);
         if (!screen) pr.encodings[0].scaleResolutionDownBy = down;
         try { const r = s.setParameters(pr); if (r && r.catch) r.catch(() => {}); } catch (_) {}
       });

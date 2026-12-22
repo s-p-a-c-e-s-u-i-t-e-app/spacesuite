@@ -6,9 +6,9 @@ export const ROOM_CAPACITY = 50;
 const MAX_LIVE_VIDEOS = 12;
 
 export const VIEWER_CAM_CONSTRAINTS = {
-  width: { ideal: 640 },
-  height: { ideal: 480 },
-  frameRate: { ideal: 24, max: 30 },
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 30, max: 30 },
 };
 
 export const SCREEN_CONSTRAINTS = {
