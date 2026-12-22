@@ -25,7 +25,7 @@ function meteredHost(value: string): string {
   return /^[a-z0-9-]+\.metered\.live$/.test(full) ? full : '';
 }
 
-export async function onRequestGet(context: PagesContext): Promise<Response> {
+export async function onRequestPost(context: PagesContext): Promise<Response> {
   const env = context.env as Record<string, unknown>;
   const username = text(env.TURN_USERNAME);
   const credential = text(env.TURN_CREDENTIAL);

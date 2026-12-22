@@ -8,11 +8,12 @@
 
 - Ronda 6: el video solo lo usa quien está dentro de la sala; tope por persona; se quitaron las rutas de video sin uso.
 
+- Ronda 7: el relevo (TURN) solo se entrega a quien está dentro de una sala.
+
 ## Si algo falla
-Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6).
+Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6) o `cf408c9` (antes de la ronda 7).
 
 ## Pendiente
 - Probar en 2 celulares el video protegido.
-- Proteger `/api/turn` (hoy cualquiera puede pedir datos del relevo).
 - NEXO. Galería + MODO. Reconexión móvil más fina.
 - Quitar `@google/genai` de `package.json` junto con `bun.lock` (sin uso en el código).

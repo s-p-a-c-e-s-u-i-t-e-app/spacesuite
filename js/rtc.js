@@ -216,7 +216,11 @@ export class RoomEngine {
 
   async _loadIceServers() {
     try {
-      const res = await fetch('/api/turn');
+      const res = await fetch('/api/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomCode: this.roomCode, peerId: this.peerId, clientId: this.clientId }),
+      });
       const json = await res.json();
       if (res.ok && Array.isArray(json.iceServers) && json.iceServers.length > 0) {
         this.iceServers = json.iceServers;
@@ -1098,7 +1102,6 @@ export class RoomEngine {
       });
     }
 
-    await this._loadIceServers();
     if (this._destroyed) {
       media.stream?.getTracks().forEach((t) => t.stop());
       return false;

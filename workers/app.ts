@@ -4,7 +4,7 @@ import { canUseVideo } from '../functions/_shared/video-access.ts';
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
-import { onRequestGet as turnHandler } from '../functions/api/turn.ts';
+import { onRequestPost as turnHandler } from '../functions/api/turn.ts';
 import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
@@ -154,7 +154,19 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
         const e: any = env;
         return jsonResponse({ ...data, calls: Boolean(e.CLOUDFLARE_CALLS_APP_ID && e.CLOUDFLARE_CALLS_APP_SECRET) });
       }
-      if (path === '/api/turn' && method === 'GET') return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      if (path === '/api/turn' && method === 'POST') {
+        // El relevo de video cuesta: solo se entrega a quien está dentro de una sala
+        const b: any = await sfuBody(request);
+        const access = await videoAccess(env, sfuCode(b.roomCode || ''), {
+          peerId: String(b.peerId || ''),
+          clientId: String(b.clientId || ''),
+          op: 'join',
+          sid: '',
+          ticket: '',
+        });
+        if (access !== 'ok') return jsonResponse({ ok: false, error: 'Primero entra a la sala' }, access === 'busy' ? 429 : 403);
+        return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
       if (path === '/api/salud') return saludHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
 
       if (path === '/api/auth/status' && method === 'GET') {
