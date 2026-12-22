@@ -1596,10 +1596,10 @@ export class RoomController {
           <span class="lb">Cámara</span>
         </button>
         ${
-          canShareScreen() || isSelfEmitter
-            ? `<button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener compartir pantalla' : 'Compartir pantalla'}">
+          canBroadcast() || isSelfEmitter
+            ? `<button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener transmisión' : canShareScreen() ? 'Compartir pantalla' : 'Transmitir video'}">
           ${iconScreenShare()}
-          <span class="lb">${isSelfEmitter ? 'Detener' : 'Compartir'}</span>
+          <span class="lb">${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Compartir' : 'Transmitir'}</span>
         </button>`
             : ''
         }
@@ -2322,7 +2322,10 @@ export class RoomController {
           this.engine.stopBroadcast();
           this.showToast('Pantalla compartida detenida');
         } else if (emitterId) {
-          this.showToast('Alguien más ya está compartiendo pantalla');
+          this.showToast('Alguien más ya está transmitiendo');
+        } else if (!canShareScreen()) {
+          // En celular no se comparte pantalla: se abre la transmisión de videos
+          this._setSheet('broadcast');
         } else {
           this.engine.startScreenBroadcast().then((ok) => {
             if (ok) this.showToast('Compartiendo pantalla en alta definición');

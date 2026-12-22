@@ -1,16 +1,24 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut,
-} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+// Google (Firebase) se descarga aparte para que la app abra sin esperarlo
+const FIREBASE = 'https://www.gstatic.com/firebasejs/13.4.0';
+let sdk = null;
+let sdkPromise = null;
+
+function loadSdk() {
+  sdkPromise ||= Promise.all([import(`${FIREBASE}/firebase-app.js`), import(`${FIREBASE}/firebase-auth.js`)])
+    .then(([app, auth]) => (sdk = { ...app, ...auth }))
+    .catch(() => {
+      sdkPromise = null;
+      throw new Error('No se pudo cargar el acceso con Google. Cierra y abre la app.');
+    });
+  return sdkPromise;
+}
 
 let cachedConfig = null;
 let cachedAuth = null;
 
 async function getFirebaseAuth() {
   if (cachedAuth) return cachedAuth;
+  await loadSdk();
   if (!cachedConfig) {
     const res = await fetch('/api/auth/firebase');
     const json = await res.json().catch(() => null);
@@ -19,19 +27,23 @@ async function getFirebaseAuth() {
     }
     cachedConfig = json.config;
   }
-  const app = initializeApp(cachedConfig);
-  cachedAuth = getAuth(app);
+  cachedAuth ||= sdk.getAuth(sdk.initializeApp(cachedConfig));
   return cachedAuth;
+}
+
+// Se adelanta en la pantalla de acceso para que el toque en el botón responda al momento
+export function preloadGoogle() {
+  getFirebaseAuth().catch(() => {});
 }
 
 export async function signInWithGooglePopup() {
   const auth = await getFirebaseAuth();
-  const provider = new GoogleAuthProvider();
+  const provider = new sdk.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
   let result;
   try {
-    result = await signInWithPopup(auth, provider);
+    result = await sdk.signInWithPopup(auth, provider);
   } catch (error) {
     const code = error && typeof error === 'object' ? String(error.code || '') : '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -60,7 +72,7 @@ export async function signInWithGooglePopup() {
 export async function signOutFirebase() {
   if (!cachedAuth) return;
   try {
-    await signOut(cachedAuth);
+    await sdk.signOut(cachedAuth);
   } catch {
     // ignore sign-out errors
   }

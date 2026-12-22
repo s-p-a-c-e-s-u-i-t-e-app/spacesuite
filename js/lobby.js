@@ -43,7 +43,7 @@ import {
   renderMiniTiendaHtml,
   renderShareSheetHtml,
 } from './sheets.js';
-import { signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
+import { preloadGoogle, signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
 
 export class LobbyController {
   constructor(mountEl, { user, deferredPrompt, onUserChange, onEnterRoom }) {
@@ -456,6 +456,7 @@ export class LobbyController {
     const exitBtn = u && this.screen !== 'home'
       ? `<button type="button" class="tr-exit-float" data-act="logout" aria-label="Salir de mi cuenta" title="Salir de mi cuenta">${iconLeave()}<span>Salir</span></button>`
       : '';
+    if (!u) preloadGoogle();
     this.tourEl.innerHTML = `${backBtn}${exitBtn}${body}`;
   }
 

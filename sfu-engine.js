@@ -250,6 +250,15 @@
       return true;
     }
 
+    async function replaceAudio(track) {
+      if (!pub || !track) return false;
+      const tr = pub.getTransceivers().find((x) => x.receiver && x.receiver.track && x.receiver.track.kind === 'audio');
+      if (!tr || !tr.sender) return false;
+      if (tr.sender.track === track) return true;
+      try { await tr.sender.replaceTrack(track); } catch (_) { return false; }
+      return true;
+    }
+
     /* =========================== PERSONAS (bajadas) =========================== */
     const peers = new Map();   // uid -> persona (una sola entrada por ID = cuadro fijo)
     const queue = [];
@@ -503,7 +512,7 @@
     }
 
     return {
-      start, stop, setPeer, removePeer, setVisible, replaceVideo,
+      start, stop, setPeer, removePeer, setVisible, replaceVideo, replaceAudio,
       retryAll: () => netKick('manual'),
       counts,
       get pc() { return pub; },
