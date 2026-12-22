@@ -1589,7 +1589,7 @@ export class RoomController {
       <div class="ctl ss-hud-dock" id="dock">
         <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}">
           ${iconMic(!st.self.micOn)}
-          <span class="lb">Micrófono</span>
+          <span class="lb">Micro</span>
         </button>
         <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
           ${iconCam(!st.self.camOn)}

@@ -452,7 +452,8 @@ export class LobbyController {
       `;
     }
 
-    const exitBtn = u
+    // En la pantalla principal ya hay un "Salir" abajo; el flotante tapaba botones
+    const exitBtn = u && this.screen !== 'home'
       ? `<button type="button" class="tr-exit-float" data-act="logout" aria-label="Salir de mi cuenta" title="Salir de mi cuenta">${iconLeave()}<span>Salir</span></button>`
       : '';
     this.tourEl.innerHTML = `${backBtn}${exitBtn}${body}`;
