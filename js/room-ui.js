@@ -882,6 +882,7 @@ export class RoomController {
 
   _hasAttachableVideo(p, stream) {
     if (!p?.camOn || !stream) return false;
+    if (this.engine.state.frozenPeers?.[p.peerId]) return false;
     return stream.getVideoTracks().some((t) => t.readyState === 'live');
   }
 

@@ -59,6 +59,7 @@ export class RoomEngine {
       speakingIds: {},
       localAudioLevel: 0,
       weakConnection: false,
+      frozenPeers: {},
       mediaNotice: null,
       lastWave: null,
       lastReaction: null,
@@ -337,6 +338,9 @@ export class RoomEngine {
       onStreamEnd: (uid) => {
         this._detachRemoteStream(uid);
       },
+      onVideoFrozen: (uid, frozen) => {
+        this._emit({ frozenPeers: { ...this.state.frozenPeers, [uid]: frozen } });
+      },
       onStatus: (sfuStatus) => {
         this._emit({
           weakConnection: sfuStatus === 'reconnecting' || sfuStatus === 'failed',
@@ -464,7 +468,7 @@ export class RoomEngine {
       this._unlockAudio = null;
     }
     this._remoteScreen = null;
-    this._emit({ remoteStreams: {}, remoteBroadcastStream: null, weakConnection: false });
+    this._emit({ remoteStreams: {}, remoteBroadcastStream: null, weakConnection: false, frozenPeers: {} });
   }
 
   _syncP2PWithRoomPeers() {

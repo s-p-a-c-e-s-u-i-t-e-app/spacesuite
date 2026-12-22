@@ -15,10 +15,10 @@
 - Se borraron los archivos de la versión anterior (Pages).
 
 - Ronda 10: tras apagar y prender la pantalla vuelven video y micrófono; botón "Transmitir" visible en Android; la app abre sin esperar a Google ni avisos.
-- Por confirmar en celular: imagen pegada al salir del otro teléfono.
+- Ronda 11: si la otra persona sale a otra app o bloquea, en vez de imagen pegada se muestra su inicial (por probar en celular).
 
 ## Si algo falla
-Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6) o `cf408c9` (antes de la ronda 7) o `0dc1aa9` (antes de la ronda 8) o `dc07cf1` (antes de la ronda 9) o `97e4229` (antes de la ronda 10).
+Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6) o `cf408c9` (antes de la ronda 7) o `0dc1aa9` (antes de la ronda 8) o `dc07cf1` (antes de la ronda 9) o `97e4229` (antes de la ronda 10) o `a88518c` (antes de la ronda 11).
 
 ## Pendiente
 - Probar en 2 celulares el video protegido.

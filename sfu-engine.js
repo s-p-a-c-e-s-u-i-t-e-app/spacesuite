@@ -285,7 +285,20 @@
       p.pc = null; pc.onconnectionstatechange = null; pc.ontrack = null;
       try { pc.close(); } catch (_) {}
     }
-    function endStream(p) { if (p.hasStream) { p.hasStream = false; emit('onStreamEnd', p.uid); } }
+    async function framesOf(pc) {
+      try {
+        const rep = await pc.getStats();
+        let n = null;
+        rep.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') n = (n || 0) + (r.framesDecoded || 0); });
+        return n;
+      } catch (_) { return null; }
+    }
+    function setFrozen(p, frozen) {
+      if (Boolean(p.frozen) === frozen) return;
+      p.frozen = frozen;
+      emit('onVideoFrozen', p.uid, frozen);
+    }
+    function endStream(p) { p.lastFrames = null; setFrozen(p, false); if (p.hasStream) { p.hasStream = false; emit('onStreamEnd', p.uid); } }
     function resetPeer(p) {
       p.gen++; clearTimeout(p.timer); clearTimeout(p.dtimer);
       dropPc(p); endStream(p);
@@ -454,6 +467,13 @@
           if (p.state !== 'live' || !p.pc) continue;
           const pc = p.pc, gen = p.gen, b = await bytesOf(pc, 'inbound-rtp');
           if (stopped || p.pc !== pc || p.gen !== gen || b === null) continue;
+          // Imagen detenida (la otra persona salió a otra app o bloqueó): se avisa para mostrar su inicial
+          const frames = await framesOf(pc);
+          if (stopped || p.pc !== pc || p.gen !== gen) continue;
+          if (frames !== null) {
+            setFrozen(p, frames === p.lastFrames);
+            p.lastFrames = frames;
+          }
           if (b === p.lastBytes) {
             if (++p.stall >= cfg.stallChecks) {
               p.stall = 0; p.lastBytes = -1;
