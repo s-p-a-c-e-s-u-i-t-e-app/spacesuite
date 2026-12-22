@@ -1,4 +1,4 @@
-# CHECKPOINT spaceSUITE — 21 dic 2026
+# CHECKPOINT spaceSUITE — 22 dic 2026
 
 ## Hecho
 - Video por Cloudflare Calls funcionando (audio y cámara probados con 2 y 3 personas).
@@ -6,10 +6,13 @@
 - Ronda 5: conexión de video más rápida (sin esperar 3 s de ICE), detección de congelado en 12 s, ruta de video con consultas en paralelo.
 - Limpieza: se quitó `www/`, zips, capturas y configs viejas. Tope de sala en 50.
 
+- Ronda 6: el video solo lo usa quien está dentro de la sala; tope por persona; se quitaron las rutas de video sin uso.
+
 ## Si algo falla
-Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5).
+Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6).
 
 ## Pendiente
-- Proteger mejor la ruta de video (límites por sala).
+- Probar en 2 celulares el video protegido.
+- Proteger `/api/turn` (hoy cualquiera puede pedir datos del relevo).
 - NEXO. Galería + MODO. Reconexión móvil más fina.
 - Quitar `@google/genai` de `package.json` junto con `bun.lock` (sin uso en el código).

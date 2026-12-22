@@ -295,7 +295,7 @@ export class RoomEngine {
       const res = await fetch('/api/calls/sfu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op, roomCode: this.roomCode, ...data }),
+        body: JSON.stringify({ op, roomCode: this.roomCode, peerId: this.peerId, clientId: this.clientId, ...data }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
