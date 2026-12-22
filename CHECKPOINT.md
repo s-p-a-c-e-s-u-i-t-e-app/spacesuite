@@ -12,6 +12,8 @@
 
 - Ronda 8: cámara en 720p; con hasta 6 personas ya no se baja la calidad.\n\n- Ronda 9: revisión de botones encimados en celular (Salir flotante y etiqueta de Micrófono).
 
+- Se borraron los archivos de la versión anterior (Pages).
+
 ## Si algo falla
 Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6) o `cf408c9` (antes de la ronda 7) o `0dc1aa9` (antes de la ronda 8) o `dc07cf1` (antes de la ronda 9).
 

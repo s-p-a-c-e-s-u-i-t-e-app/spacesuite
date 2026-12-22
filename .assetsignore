@@ -11,8 +11,6 @@ functions/**
 workers
 workers/**
 dev-server.mjs
-wrangler.toml
-wrangler.do.toml
 package.json
 bun.lock
 .gitignore
@@ -26,9 +24,7 @@ CHECKPOINT.md
 README.md
 src
 src/**
-build-web.mjs
 
-_worker.js
 _redirects
 www
 www/**
@@ -36,4 +32,3 @@ public
 public/**
 metadata.json
 firebase-applet-config.json
-build-web.mjs
