@@ -8,6 +8,7 @@ Videollamadas web en salas privadas. Corre como Worker de Cloudflare llamado `sp
 - `sfu-engine.js`: motor de video (después NEXO). Avisa qué mostrar; no dibuja nada.
 - `workers/app.ts`: entrada del Worker. Ruta `/api/calls/sfu` habla con Cloudflare Calls.
 - `functions/`: API y la sala en tiempo real (`durable/RoomDurableObject.ts`).
+- `js/update.js` y `version.json`: aviso de actualización. Al publicar, sube el número en los dos.
 - `sw.js`: caché de la app. Súbele el número de versión cuando cambies archivos de la app.
 - `src/`: solo para el servidor local de pruebas (`dev-server.mjs`).
 

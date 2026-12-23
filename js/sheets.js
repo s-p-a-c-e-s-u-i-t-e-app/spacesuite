@@ -1,3 +1,4 @@
+import { APP_VERSION } from './update.js';
 import {
   esc,
   formatDuration,
@@ -1431,6 +1432,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <button type="button" class="orb sm" data-act="switch-app">${iconShare()}</button>
           </div>
           <div class="row">
+            <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
+            <button type="button" class="orb sm" data-act="app-update" aria-label="Actualizar app">↻</button>
+          </div>
+          <div class="row">
             <span><b>Reconectar cámara/mic</b></span>
             <button type="button" class="orb sm" data-act="retry-media">${iconCam()}</button>
           </div>
@@ -1471,6 +1476,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="row">
             <span><b>Tienda de Latidos</b></span>
             <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-tienda">${iconReaction('heartbeat')}</button>
+          </div>
+          <div class="row">
+            <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
+            <button type="button" class="orb sm" data-act="app-update" aria-label="Actualizar app">↻</button>
           </div>
           <div class="row">
             <span><b>Mi cuenta</b></span>

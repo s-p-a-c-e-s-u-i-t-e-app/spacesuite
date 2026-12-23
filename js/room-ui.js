@@ -1,3 +1,4 @@
+import { updateApp } from './update.js';
 import {
   esc,
   formatDuration,
@@ -2503,6 +2504,7 @@ export class RoomController {
         this.engine.leaveRoom();
         return;
       }
+      if (act === 'app-update') return updateApp();
       if (act === 'open-invite') return this._openInviteSafe();
       if (act === 'open-view') return this._setSheet('view');
       if (act === 'open-broadcast') return this._setSheet('broadcast');

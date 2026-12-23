@@ -5458,6 +5458,23 @@ body:not(.fit) #ss-stage-vid {
   color: #fca5a5 !important;
 }
 
+.ss-update-banner {
+  position: fixed;
+  top: calc(var(--sat, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  width: min(92vw, 400px);
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
 .av-ed-body {
   display: flex;
   flex-direction: column;
