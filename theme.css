@@ -1,0 +1,50 @@
+/* Vestido del prototipo v2: negro, azul cobalto, video protagonista y botones sin cuadros.
+   Solo apariencia. Para volver al estilo anterior, quitar la línea de theme.css en index.html. */
+
+/* Portada */
+body #landing-screen .brand-title { flex-direction: row !important; gap: 0.35em; font-size: clamp(1.9rem, 9.5vw, 2.6rem) !important; letter-spacing: 0.1em !important; line-height: 1.1 !important; white-space: nowrap; }
+body #landing-screen .brand-title span { font-size: inherit !important; }
+body #landing-screen .brand-subtitle { font-size: 0.72rem; letter-spacing: 0.22em; }
+body #landing-screen .brand-subtitle .crimson { border: 0; color: inherit; }
+body #landing-screen .brand-subtitle .crimson::after { display: none; }
+body #landing-screen .action-group { flex-direction: column !important; align-items: center; gap: 10px; width: min(88vw, 360px); }
+body #landing-screen .action-group:not([hidden]) { display: flex !important; margin-top: clamp(24px, 14vh, 130px); }
+body #landing-screen .action-group::before { content: 'LO QUE BUSCAS, AHORA.\A Tu llave al acceso privado'; white-space: pre; text-align: center; font-weight: 600; font-size: 0.95rem; line-height: 1.9; color: #fff; }
+body #landing-screen .action-group .btn-suite { width: 100% !important; max-width: none !important; flex: 0 0 auto !important; border-radius: 999px !important; min-height: 50px; }
+body #landing-screen .action-group .btn-enter { box-shadow: 0 0 34px rgba(37, 99, 235, 0.45); }
+body #landing-screen .action-group .btn-install { background: transparent !important; border: 0 !important; min-height: 36px; color: #93c5fd !important; letter-spacing: 0.04em; }
+body #landing-screen .action-group::after { content: 'Solo mayores de 18 años'; font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); }
+
+/* Sala: video de borde a borde */
+body #room-root #ss-workspace:not(.has-screen):not(.mode-cinema) #ss-carousel-track > .ss-carousel-page { gap: 2px !important; padding: calc(58px + env(safe-area-inset-top, 0px)) 0 calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
+body #room-root #ss-workspace:not(.has-screen):not(.mode-cinema) #ss-carousel-track > .ss-carousel-page:has(> .ss-ctile:only-child) { padding: 0 !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile { border: 0 !important; border-radius: 0 !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-speaking { box-shadow: inset 0 0 0 2px #00d589 !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile:only-child .ss-ctile-name { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+body #room-root #ss-workspace .ss-ctile-name { background: transparent !important; border: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+
+/* Aviso de conexión: debajo de los avisos, sin taparse con ellos */
+body #pill.pill { top: calc(168px + env(safe-area-inset-top, 0px)); background: rgba(0, 0, 0, 0.75); }
+
+/* Barra de arriba */
+#ui .ss-hud-top::before { content: ''; position: absolute; inset: -14px -10px -18px; background: linear-gradient(rgba(0, 0, 0, 0.75), transparent); pointer-events: none; z-index: -1; }
+#ui .ss-hud-counter, #ui .ss-hud-actions .orb { background: transparent !important; border-color: transparent !important; box-shadow: none !important; text-shadow: 0 1px 4px #000; }
+#ui .ss-hud-actions .orb svg { filter: drop-shadow(0 1px 3px #000); }
+#ui .ss-hud-actions .orb.active-mint { color: #60a5fa; }
+
+/* Botones de abajo: flotantes, sin cuadros */
+#dock.ss-hud-dock { left: 0 !important; bottom: 0 !important; transform: none !important; width: 100% !important; max-width: 100% !important; justify-content: center !important; border-radius: 0 !important; padding: 18px 8px calc(14px + env(safe-area-inset-bottom, 0px)) !important; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+#dock.ss-hud-dock .orb:not(.leave) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: #fff !important; text-shadow: 0 1px 4px #000; }
+#dock.ss-hud-dock .orb:not(.leave) .lb { color: inherit !important; }
+#dock.ss-hud-dock .orb.tg[data-dock='mic'][aria-pressed='false'],
+#dock.ss-hud-dock .orb.tg[data-dock='cam'][aria-pressed='false'] { color: #dc143c !important; }
+#dock.ss-hud-dock .orb.tg[data-dock='studio'][aria-pressed='true'],
+#dock.ss-hud-dock .orb.ss-broadcast-btn.is-live { color: #60a5fa !important; }
+#dock.ss-hud-dock .orb.leave { border-radius: 999px !important; }
+
+/* Ventanas y menús */
+#modal .sheet, #room-sheet-slot > * { background-color: rgba(0, 0, 0, 0.88); border-color: rgba(255, 255, 255, 0.08); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+
+/* Cine va de borde a borde: los nombres suben para no quedar bajo los botones */
+body #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile .ss-ctile-name { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+@media (max-height: 500px) { body #pill.pill { top: calc(116px + env(safe-area-inset-top, 0px)); } }

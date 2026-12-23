@@ -15,6 +15,7 @@ const FUNCTIONS_DIR = path.join(ROOT_DIR, 'functions');
 const ALLOWED_ROOT_FILES = new Set([
   '/index.html',
   '/styles.css',
+  '/theme.css',
   '/app.js',
   '/sfu-engine.js',
   '/manifest.webmanifest',
