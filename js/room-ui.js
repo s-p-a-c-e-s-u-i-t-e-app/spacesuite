@@ -122,7 +122,6 @@ export class RoomController {
 
     this.nameInput = initialName || user?.name || getStoredName('');
     this.passInput = initialPass || '';
-    this.preMicOn = false; // siempre se entra con el micrófono apagado
     this.preCamOn = true;
     this.previewStream = null;
     this.permState = 'checking';
@@ -507,7 +506,6 @@ export class RoomController {
     if (!navigator.mediaDevices?.getUserMedia) {
       this.previewStream = null;
       this.preCamOn = false;
-      this.preMicOn = false;
       this.permState = 'ready';
       this.permError = 'Sin acceso a cámara ni micrófono · podrás participar en el chat en vivo.';
       this._updatePreJoinDynamic();
@@ -540,7 +538,7 @@ export class RoomController {
         t.enabled = this.preCamOn;
       });
       stream.getAudioTracks().forEach((t) => {
-        t.enabled = this.preMicOn;
+        t.enabled = false; // siempre se entra con el micrófono apagado
       });
       this.previewStream = stream;
       this.permState = 'ready';
@@ -548,7 +546,6 @@ export class RoomController {
     } catch {
       this.previewStream = null;
       this.preCamOn = false;
-      this.preMicOn = false;
       this.permState = 'ready';
       this.permError = 'Sin cámara ni micrófono disponible · podrás ver la llamada y usar el chat.';
     }
@@ -560,14 +557,6 @@ export class RoomController {
       this.permState === 'ready' &&
       this.preCamOn &&
       Boolean(this.previewStream?.getVideoTracks().some((t) => t.readyState === 'live' && t.enabled))
-    );
-  }
-
-  _isMicActiveForJoin() {
-    return (
-      this.permState === 'ready' &&
-      this.preMicOn &&
-      Boolean(this.previewStream?.getAudioTracks().some((t) => t.readyState === 'live' && t.enabled))
     );
   }
 
@@ -989,14 +978,11 @@ export class RoomController {
   _updatePreJoinDynamic() {
     if (!this._preJoinMounted) return;
     const isCamActive = this._isCamActiveForJoin();
-    const isMicActive = this._isMicActiveForJoin();
     const vid = this.prejoinSlot.querySelector('#pre-vid');
     const fb = this.prejoinSlot.querySelector('#pre-fallback');
     const av = this.prejoinSlot.querySelector('#pre-avatar');
     const camPill = this.prejoinSlot.querySelector('#pre-cam-pill');
-    const micPill = this.prejoinSlot.querySelector('#pre-mic-pill');
     const camBtn = this.prejoinSlot.querySelector('#pre-cam-btn');
-    const micBtn = this.prejoinSlot.querySelector('#pre-mic-btn');
     const errEl = this.prejoinSlot.querySelector('#pre-err');
     const permBtn = this.prejoinSlot.querySelector('#pre-perm-btn');
     const joinBtn = this.prejoinSlot.querySelector('#pre-join-btn');
@@ -1023,21 +1009,10 @@ export class RoomController {
       camPill.textContent = `Cámara: ${isCamActive ? 'Activa' : this.permState === 'checking' ? 'Verificando…' : 'Apagada'}`;
     }
 
-    if (micPill) {
-      micPill.className = `perm-pill ${this.preMicOn ? 'ok' : ''}`;
-      micPill.textContent = `Micro: ${this.preMicOn ? 'Activo' : 'Silenciado'}`;
-    }
-
     if (camBtn) {
       camBtn.className = `orb sm ${isCamActive ? 'active-mint' : 'rm'}`;
       camBtn.setAttribute('aria-label', isCamActive ? 'Apagar cámara' : 'Encender cámara');
       camBtn.innerHTML = iconCam(!isCamActive);
-    }
-
-    if (micBtn) {
-      micBtn.className = `orb sm ${this.preMicOn ? 'active-mint' : 'rm'}`;
-      micBtn.setAttribute('aria-label', this.preMicOn ? 'Silenciar micrófono' : 'Activar micrófono');
-      micBtn.innerHTML = iconMic(!this.preMicOn);
     }
 
     if (errEl) {
@@ -2226,14 +2201,6 @@ export class RoomController {
       if (e.target.closest('#pre-back')) {
         this._stopPreviewStream();
         this.onExitHome();
-      } else if (e.target.closest('#pre-mic-btn')) {
-        this.preMicOn = !this.preMicOn;
-        if (this.previewStream) {
-          this.previewStream.getAudioTracks().forEach((t) => {
-            t.enabled = this.preMicOn;
-          });
-        }
-        this._updatePreJoinDynamic();
       } else if (e.target.closest('#pre-cam-btn')) {
         if (!this.previewStream || this.previewStream.getVideoTracks().length === 0) {
           this.preCamOn = true;

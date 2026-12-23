@@ -1068,14 +1068,15 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Deseas abandonar la SUITE?</h2>
           <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
             isHost
-              ? 'Al salir, la sala se cerrará para todos los participantes.'
+              ? 'Puedes salir y dejar la sala abierta, o cerrarla para todos.'
               : 'Saldrás de la transmisión actual.'
           }</p>
         </div>
         <div class="ss-leave-acts">
-          <button type="button" class="tr-b ss-leave-confirm-btn" data-act="${isHost ? 'confirm-leave-all' : 'confirm-leave'}">
-            ${isHost ? 'Abandonar y cerrar SUITE' : 'Abandonar SUITE'}
+          <button type="button" class="tr-b ss-leave-confirm-btn" data-act="confirm-leave">
+            ${isHost ? 'Salir dejando sala abierta' : 'Abandonar SUITE'}
           </button>
+          ${isHost ? '<button type="button" class="tr-g ss-leave-all-btn" data-act="confirm-leave-all">Cerrar para todos</button>' : ''}
           <button type="button" class="tr-g" data-act="close">Cancelar</button>
         </div>
       </section>

@@ -4932,6 +4932,21 @@ body:not(.fit) #ss-stage-vid {
   pointer-events: none;
 }
 
+.ss-ctile.is-away .ss-ctile-av,
+.ss-ctile.is-away video {
+  opacity: 0.45;
+}
+
+.ss-ctile.is-away .ss-ctile-name {
+  white-space: normal;
+}
+
+.ss-ctile.is-away .ss-ctile-name::after {
+  content: '· ausente';
+  display: block;
+  color: #fcd34d;
+}
+
 .ss-carousel-dots {
   position: absolute;
   bottom: 3px;
@@ -5436,6 +5451,11 @@ body:not(.fit) #ss-stage-vid {
   width: 100%;
   background: var(--brand) !important;
   color: #ffffff !important;
+}
+
+.ss-leave-all-btn {
+  width: 100%;
+  color: #fca5a5 !important;
 }
 
 .av-ed-body {
