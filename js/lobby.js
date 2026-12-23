@@ -277,7 +277,7 @@ export class LobbyController {
       body = `
         <div class="tr-body" style="padding-top:1.25rem">
           <div style="text-align:center;margin-bottom:1rem">
-            <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(96,165,250,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
+            <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="84" height="84" style="border-radius:22px;object-fit:cover;border:1.5px solid rgba(79, 107, 224,0.4);box-shadow:0 12px 36px rgba(0,0,0,0.75);margin:0 auto 10px" />
             <h2 style="font-size:1.45rem;font-weight:800;color:#ffffff;margin:0 0 2px">spaceSUITE</h2>
             <p style="font-size:0.82rem;color:#94a3b8;margin:0">Video privado HD</p>
           </div>
@@ -310,7 +310,7 @@ export class LobbyController {
               ${iconSuperKey()}
               <span>SUPER KEY</span>
             </button>
-            <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(37, 99, 235,0.3);background:rgba(37, 99, 235,0.08);color:#60A5FA">
+            <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(31, 63, 209,0.3);background:rgba(31, 63, 209,0.08);color:#4f6be0">
               ${iconReaction('heartbeat')}
               <span>Tienda</span>
             </button>
@@ -562,7 +562,7 @@ export class LobbyController {
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
             ${
               avatar
-                ? `<img src="${esc(avatar)}" alt="${esc(u.name)}" width="52" height="52" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(96,165,250,0.45)" />`
+                ? `<img src="${esc(avatar)}" alt="${esc(u.name)}" width="52" height="52" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(79, 107, 224,0.45)" />`
                 : `<i class="av" style="width:52px;height:52px;font-size:1.25rem">${esc((u.name || 'S').charAt(0).toUpperCase())}</i>`
             }
             <div>

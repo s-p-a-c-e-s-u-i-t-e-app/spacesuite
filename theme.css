@@ -11,8 +11,8 @@ body #landing-screen .action-group { flex-direction: column !important; align-it
 body #landing-screen .action-group:not([hidden]) { display: flex !important; margin-top: clamp(24px, 14vh, 130px); }
 body #landing-screen .action-group::before { content: 'LO QUE BUSCAS, AHORA.\A Tu llave al acceso privado'; white-space: pre; text-align: center; font-weight: 600; font-size: 0.95rem; line-height: 1.9; color: #fff; }
 body #landing-screen .action-group .btn-suite { width: 100% !important; max-width: none !important; flex: 0 0 auto !important; border-radius: 999px !important; min-height: 50px; }
-body #landing-screen .action-group .btn-enter { box-shadow: 0 0 34px rgba(37, 99, 235, 0.45); }
-body #landing-screen .action-group .btn-install { background: transparent !important; border: 0 !important; min-height: 36px; color: #93c5fd !important; letter-spacing: 0.04em; }
+body #landing-screen .action-group .btn-enter { box-shadow: 0 0 34px rgba(31, 63, 209, 0.45); }
+body #landing-screen .action-group .btn-install { background: transparent !important; border: 0 !important; min-height: 36px; color: #93a5ee !important; letter-spacing: 0.04em; }
 body #landing-screen .action-group::after { content: 'Solo mayores de 18 años'; font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); }
 
 /* Sala: video de borde a borde */
@@ -30,7 +30,7 @@ body #pill.pill { top: calc(168px + env(safe-area-inset-top, 0px)); background: 
 #ui .ss-hud-top::before { content: ''; position: absolute; inset: -14px -10px -18px; background: linear-gradient(rgba(0, 0, 0, 0.75), transparent); pointer-events: none; z-index: -1; }
 #ui .ss-hud-counter, #ui .ss-hud-actions .orb { background: transparent !important; border-color: transparent !important; box-shadow: none !important; text-shadow: 0 1px 4px #000; }
 #ui .ss-hud-actions .orb svg { filter: drop-shadow(0 1px 3px #000); }
-#ui .ss-hud-actions .orb.active-mint { color: #60a5fa; }
+#ui .ss-hud-actions .orb.active-mint { color: #4f6be0; }
 
 /* Botones de abajo: flotantes, sin cuadros */
 #dock.ss-hud-dock { left: 0 !important; bottom: 0 !important; transform: none !important; width: 100% !important; max-width: 100% !important; justify-content: center !important; border-radius: 0 !important; padding: 18px 8px calc(14px + env(safe-area-inset-bottom, 0px)) !important; background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
@@ -39,7 +39,7 @@ body #pill.pill { top: calc(168px + env(safe-area-inset-top, 0px)); background: 
 #dock.ss-hud-dock .orb.tg[data-dock='mic'][aria-pressed='false'],
 #dock.ss-hud-dock .orb.tg[data-dock='cam'][aria-pressed='false'] { color: #dc143c !important; }
 #dock.ss-hud-dock .orb.tg[data-dock='studio'][aria-pressed='true'],
-#dock.ss-hud-dock .orb.ss-broadcast-btn.is-live { color: #60a5fa !important; }
+#dock.ss-hud-dock .orb.ss-broadcast-btn.is-live { color: #4f6be0 !important; }
 #dock.ss-hud-dock .orb.leave { border-radius: 999px !important; }
 
 /* Ventanas y menús */
@@ -54,12 +54,12 @@ body #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile .ss-ctile-n
 #dock.ss-hud-dock .orb, #dock.ss-hud-dock .orb.leave { position: relative; flex: 0 0 44px !important; width: 44px !important; height: 48px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #dock.ss-hud-dock .orb svg { width: 23px !important; height: 23px !important; stroke-width: 1.4; filter: drop-shadow(0 2px 6px #000); }
 #dock.ss-hud-dock .orb.leave { color: #f87171 !important; }
-#dock.ss-hud-dock .orb.active-mint { color: #60a5fa !important; filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.55)); }
+#dock.ss-hud-dock .orb.active-mint { color: #4f6be0 !important; filter: drop-shadow(0 0 8px rgba(79, 107, 224, 0.55)); }
 #dock.ss-hud-dock .orb .bdg, #ui .ss-hud-actions .orb .bdg { position: absolute; top: 4px; right: 4px; min-width: 15px; height: 15px; border-radius: 999px; background: #dc143c; color: #fff; font: 800 0.6rem/15px sans-serif; font-style: normal; text-align: center; }
 #ui .ss-fan { position: absolute; left: 0; right: 0; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; align-items: flex-end; gap: 6px; padding: 26px 6px 8px; z-index: 66; pointer-events: auto; background: linear-gradient(transparent, rgba(0, 0, 0, 0.82) 45%); }
 #ui .ss-fan-item { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 62px; padding: 6px 2px; background: none; border: 0; color: #fff; font-size: 0.7rem; font-weight: 300; letter-spacing: 0.04em; text-shadow: 0 2px 8px #000; animation: ss-fan-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 #ui .ss-fan-item svg { width: 22px; height: 22px; filter: drop-shadow(0 2px 8px #000); }
-#ui .ss-fan-item.on { color: #60a5fa; }
+#ui .ss-fan-item.on { color: #4f6be0; }
 #ui .ss-fan-item:nth-child(2) { animation-delay: 0.04s; }
 #ui .ss-fan-item:nth-child(3) { animation-delay: 0.08s; }
 #ui .ss-fan-item:nth-child(4) { animation-delay: 0.12s; }
@@ -83,3 +83,37 @@ body #room-root .sheet, body #modal .sheet { background: rgba(4, 6, 12, 0.58) !i
 body #chatp, body #chatp:not(.is-embedded) { background: rgba(4, 6, 12, 0.55) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
 body #room-root #toast { background: rgba(4, 6, 12, 0.6) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 #dock.ss-hud-dock .orb svg { stroke: currentColor !important; }
+
+/* ===== Acabado final: azul rey mate, letra fina, sin sombras ni brillos, todo transparente ===== */
+:root { --cobalt: #1f3fd1; }
+*, *::before, *::after { box-shadow: none !important; text-shadow: none !important; }
+body svg, #dock.ss-hud-dock .orb, #dock.ss-hud-dock .orb svg, #ui .ss-fan-item svg { filter: none !important; }
+body, body button, body input, body select, body textarea, body b, body strong, body span, body small, body p, body h1, body h2, body h3, body div { font-weight: 300 !important; }
+body #landing-screen .brand-title, body #landing-screen .brand-title span { font-weight: 400 !important; }
+body .brand-s, body #modal h2 { font-weight: 400 !important; }
+
+/* Video en toda la pantalla, sin franjas ni paneles */
+body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile .ss-ctile-name { bottom: 8px !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-low:not(.is-spotlight) .ss-ctile-name { bottom: 6px !important; }
+#ui .ss-hud-top::before { display: none !important; }
+#dock.ss-hud-dock, #ui .ss-fan { background: transparent !important; }
+#ui .ss-hud-counter { background: transparent !important; border: 0 !important; }
+#dock.ss-hud-dock .orb svg, #ui .ss-fan-item svg, #ui .ss-hud-actions .orb svg { stroke-width: 1.2 !important; }
+#ui .ss-hud-brand { font-weight: 400 !important; letter-spacing: 0.16em; font-size: 0.82rem; }
+#ui .ss-fan-item { font-weight: 200 !important; }
+
+/* Ventanas como vidrio claro: el video se ve detrás */
+body #modal .veil, body .veil { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body #room-root .sheet, body #modal .sheet, body #chatp, body #chatp:not(.is-embedded), body #room-root #toast, body #pill.pill, body #room-root #note { background: rgba(0, 0, 0, 0.34) !important; border-color: rgba(255, 255, 255, 0.1) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; }
+body #modal .sheet button:not(.tr-b):not(.on), body #modal .sheet input { background-color: transparent !important; }
+body #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { padding: 0 0 calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
+body #room-root #ss-workspace .ss-ctile-name { font-weight: 300 !important; letter-spacing: 0.02em; }
+body #landing-screen .action-group::before { font-weight: 300 !important; }
+
+/* Menú principal y "Antes de entrar": sin cuadros, solo trazos */
+body .lb-tiles .lb-t, body .lb-tiles .lb-t.g { background: transparent !important; border: 0 !important; }
+body .lb-t svg { stroke-width: 1.2; }
+body .lb-card { background: transparent !important; border: 0 !important; border-top: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 0 !important; }
+body .tr-card, body .tr-body { background: rgba(0, 0, 0, 0.3) !important; border-color: transparent !important; }

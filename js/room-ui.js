@@ -622,7 +622,7 @@ export class RoomController {
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText =
       'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;margin:0;padding:6px 8px;' +
-      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#60A5FA;background:rgba(2,3,10,.88);' +
+      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#4f6be0;background:rgba(2,3,10,.88);' +
       'border:1px solid rgba(16,185,129,.35);border-radius:8px;white-space:pre-wrap;pointer-events:none;';
     document.body.appendChild(el);
     this._debugEl = el;
@@ -1342,6 +1342,11 @@ export class RoomController {
       if (pageEl.children[idx] !== btn) {
         pageEl.insertBefore(btn, pageEl.children[idx] || null);
       }
+    });
+
+    // Los nombres de la fila de abajo suben para no quedar bajo los botones
+    window.requestAnimationFrame(() => {
+      desiredBtns.forEach((b) => b.classList.toggle('is-low', b.getBoundingClientRect().bottom > window.innerHeight - 90));
     });
 
     const visibleRemoteIds = [];

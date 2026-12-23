@@ -388,7 +388,7 @@ export class AdminPanelController {
       <section class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-adm="close" aria-label="Cerrar">${iconClose()}</button>
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(96,165,250,0.3)" />
+          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(79, 107, 224,0.3)" />
           <div>
             <h2 id="sh" style="margin:0;font-size:1.15rem">Admin</h2>
             <p id="sp" style="margin:1px 0 0;font-size:0.75rem">Tiempo real</p>
@@ -1065,7 +1065,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
       <section class="sheet ss-leave-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <div style="text-align:center;padding:8px 0 4px">
-          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(96,165,250,0.35);box-shadow:0 0 28px rgba(37,99,235,0.28)" />
+          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(79, 107, 224,0.35);box-shadow:0 0 28px rgba(31, 63, 209,0.28)" />
           <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Deseas abandonar la SUITE?</h2>
           <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
             isHost
@@ -1402,7 +1402,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
           ${
             avatar
-              ? `<img src="${esc(avatar)}" alt="${esc(displayName)}" width="48" height="48" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(96,165,250,0.45)" />`
+              ? `<img src="${esc(avatar)}" alt="${esc(displayName)}" width="48" height="48" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(79, 107, 224,0.45)" />`
               : `<i class="av" style="width:48px;height:48px;font-size:1.25rem">${esc((displayName || 'S').charAt(0).toUpperCase())}</i>`
           }
           <div>
