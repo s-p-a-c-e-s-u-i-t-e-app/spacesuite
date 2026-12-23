@@ -20,7 +20,6 @@ body #room-root #ss-workspace:not(.has-screen):not(.mode-cinema) #ss-carousel-tr
 body #room-root #ss-workspace:not(.has-screen):not(.mode-cinema) #ss-carousel-track > .ss-carousel-page:has(> .ss-ctile:only-child) { padding: 0 !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile { border: 0 !important; border-radius: 0 !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-speaking { box-shadow: inset 0 0 0 2px #00d589 !important; }
-body #room-root #ss-workspace:not(.has-screen) .ss-ctile:only-child .ss-ctile-name { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 body #room-root #ss-workspace .ss-ctile-name { background: transparent !important; border: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
 
 /* Aviso de conexión: debajo de los avisos, sin taparse con ellos */
@@ -45,8 +44,6 @@ body #pill.pill { top: calc(168px + env(safe-area-inset-top, 0px)); background: 
 /* Ventanas y menús */
 #modal .sheet, #room-sheet-slot > * { background-color: rgba(0, 0, 0, 0.88); border-color: rgba(255, 255, 255, 0.08); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
 
-/* Cine va de borde a borde: los nombres suben para no quedar bajo los botones */
-body #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile .ss-ctile-name { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (max-height: 500px) { body #pill.pill { top: calc(116px + env(safe-area-inset-top, 0px)); } }
 
 /* Comandos del prototipo: iconos finos sin letras ni cuadros, y abanicos flotantes */
@@ -117,3 +114,23 @@ body .lb-tiles .lb-t, body .lb-tiles .lb-t.g { background: transparent !importan
 body .lb-t svg { stroke-width: 1.2; }
 body .lb-card { background: transparent !important; border: 0 !important; border-top: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 0 !important; }
 body .tr-card, body .tr-body { background: rgba(0, 0, 0, 0.3) !important; border-color: transparent !important; }
+
+/* ===== Nada encimado ===== */
+/* Aviso de conexión: solo el icono, junto al escudo */
+body #pill.pill, body #room-root #pill.pill { top: calc(17px + env(safe-area-inset-top, 0px)) !important; right: 54px !important; gap: 0; padding: 7px; font-size: 0 !important; }
+/* Inicial de quien tiene la cámara apagada: pequeña, y arriba del nombre */
+body #room-root #ss-workspace .ss-ctile .ss-ctile-av { width: 52px !important; height: 52px !important; min-width: 0 !important; min-height: 0 !important; font-size: 1.1rem !important; }
+body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) .ss-ctile.is-low .ss-ctile-av { margin-bottom: 96px !important; }
+body #room-root #ss-workspace.mode-focus .ss-ctile:not(.is-spotlight) .ss-ctile-av { width: 36px !important; height: 36px !important; margin-bottom: 18px !important; font-size: 0.8rem !important; }
+body:has(.ss-fan) #ss-workspace .ss-ctile.is-low .ss-ctile-av { opacity: 0; }
+@media (max-height: 500px) { body:has(#modal.open) #dock { visibility: hidden; } }
+/* Teléfonos angostos */
+#dock.ss-hud-dock .orb, #dock.ss-hud-dock .orb.leave { flex: 0 1 44px !important; min-width: 0 !important; }
+#ui .ss-fan-item { flex: 0 1 62px; min-width: 0; }
+@media (max-width: 340px) { #dock.ss-hud-dock { gap: 0 !important; padding-left: 2px !important; padding-right: 2px !important; } #ui #clock, #ui .ss-hud-sep { display: none !important; } #ui .ss-fan { gap: 2px; } }
+
+/* Con una ventana abierta, los botones de abajo se esconden para no encimarse */
+body.open #dock { visibility: hidden; }
+body #room-root #ss-workspace.mode-focus .ss-ctile:not(.is-spotlight) .ss-ctile-av { display: none !important; }
+body #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { grid-template-rows: 1fr 96px !important; grid-auto-rows: 96px !important; gap: 2px !important; }
+body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spotlight) .ss-ctile-name { bottom: 6px !important; }
