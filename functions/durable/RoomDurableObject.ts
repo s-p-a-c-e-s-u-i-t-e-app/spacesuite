@@ -17,6 +17,8 @@ interface StoredRoomSnapshot {
   messages: ChatMessage[];
   blockedClientIds: string[];
   admittedClientIds: string[];
+  // Dueño original de la sala: si regresa, recupera el mando aunque otro lo haya tomado
+  hostClientId?: string | null;
   ended: boolean;
 }
 
@@ -60,6 +62,8 @@ type SocketMeta = { peerId: string; status: 'active' | 'waiting'; seen?: number 
 // (se apagó, perdió señal), se le saca de la sala para que nadie vea un "fantasma".
 const GHOST_AFTER_MS = 35000;
 const SWEEP_EVERY_MS = 10000;
+// Quien se va sin despedirse (segundo plano, sin señal) queda "ausente" este tiempo antes de salir de verdad
+const AWAY_GRACE_MS = 90000;
 
 type HibernatableSocket = WebSocket & {
   serializeAttachment(value: unknown): void;
@@ -122,9 +126,31 @@ export class RoomDurableObject {
     for (const peerId of stale) {
       if (alive.has(peerId)) continue;
       await this.loadState();
-      await this.removePeerAndBroadcast(peerId);
+      await this.dropOrAway(peerId);
     }
-    if (remaining > 0) await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS);
+    // Los ausentes que no regresaron a tiempo salen de la sala
+    const room = await this.loadState();
+    const expired = room.peers.filter((p) => p.away && now - (p.awayAt ?? now) > AWAY_GRACE_MS && !alive.has(p.peerId));
+    for (const p of expired) await this.removePeerAndBroadcast(p.peerId);
+    const anyAway = room.peers.some((p) => p.away);
+    if (remaining > 0 || anyAway) await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS);
+  }
+
+  // Sale sin despedirse: el cuadro se queda como "ausente" y no se pierde el lugar ni el mando
+  private async dropOrAway(peerId: string): Promise<void> {
+    const room = await this.loadState();
+    const peer = room.peers.find((p) => p.peerId === peerId);
+    if (!peer) {
+      await this.removePeerAndBroadcast(peerId); // si estaba en espera, se quita de la lista
+      return;
+    }
+    if (!peer.away) {
+      peer.away = true;
+      peer.awayAt = Date.now();
+      await this.saveState();
+      this.broadcastState();
+    }
+    await this.scheduleSweep();
   }
 
   private socketsOf(peerId: string): WebSocket[] {
@@ -270,6 +296,7 @@ export class RoomDurableObject {
         room.meta.locked = false;
         room.meta.waitingRoom = true;
         room.meta.hostId = null;
+        room.hostClientId = null;
         room.meta.emitterPeerId = null;
         room.meta.broadcast = defaultBroadcast();
         room.blockedClientIds = [];
@@ -300,10 +327,12 @@ export class RoomDurableObject {
         return;
       }
 
+      const isOriginalHost = Boolean(room.hostClientId && room.hostClientId === clientId);
       const shouldBeHost =
         (!room.meta.hostId && wantHost) ||
         (room.peers.length === 0 && wantHost) ||
-        existing?.role === 'host';
+        existing?.role === 'host' ||
+        isOriginalHost;
 
       if (shouldBeHost && cleanPass && !room.meta.pass) {
         room.meta.pass = cleanPass;
@@ -362,7 +391,12 @@ export class RoomDurableObject {
       const isNormal = room.meta.mode === 'normal';
 
       const role: PeerInfo['role'] = shouldBeHost ? 'host' : 'guest';
-      if (role === 'host') room.meta.hostId = peerId;
+      if (role === 'host') {
+        room.meta.hostId = peerId;
+        if (!room.hostClientId) room.hostClientId = clientId;
+        // Si otro tomó el mando mientras el dueño no estaba, se lo devuelve
+        for (const p of room.peers) if (p.peerId !== peerId && p.role === 'host') p.role = 'guest';
+      }
       if (!room.admittedClientIds.includes(clientId)) room.admittedClientIds.push(clientId);
 
       const isEmitter = room.meta.emitterPeerId === peerId;
@@ -434,6 +468,11 @@ export class RoomDurableObject {
         sender.camOn = room.meta.emitterPeerId === peerId ? false : rawPatch.camOn;
       }
       if (typeof rawPatch.handRaised === 'boolean') sender.handRaised = rawPatch.handRaised;
+      if (typeof rawPatch.away === 'boolean') {
+        sender.away = rawPatch.away;
+        sender.awayAt = rawPatch.away ? Date.now() : undefined;
+        if (rawPatch.away) await this.scheduleSweep();
+      }
       if (typeof rawPatch.callsSessionId === 'string' || rawPatch.callsSessionId === null) {
         sender.callsSessionId = rawPatch.callsSessionId;
       }
@@ -836,7 +875,7 @@ export class RoomDurableObject {
       room.meta.spotlightPeerId = null;
     }
     if (room.meta.hostId === peerId) {
-      const nextHost = room.peers[0];
+      const nextHost = room.peers.find((p) => !p.away) || room.peers[0];
       if (nextHost) {
         nextHost.role = 'host';
         room.meta.hostId = nextHost.peerId;
@@ -856,7 +895,7 @@ export class RoomDurableObject {
     const others = this.socketsOf(meta.peerId).filter((s) => s !== ws);
     if (others.length === 0) {
       await this.loadState();
-      await this.removePeerAndBroadcast(meta.peerId);
+      await this.dropOrAway(meta.peerId);
     }
   }
 

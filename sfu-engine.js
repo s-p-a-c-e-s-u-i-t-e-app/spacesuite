@@ -45,6 +45,7 @@
     disconnectGraceMs: 3500,  // "disconnected" dura más que esto = se rehace
     iceTtlMs: 8 * 60 * 1000,  // cuánto se reusa el STUN/TURN antes de pedirlo otra vez
     iceGatherMs: 3000,        // máximo esperando candidatos ICE (solo cuando se obliga a usar TURN)
+    publishReadyMs: 6000,     // espera máxima a que mi subida conecte antes de avisar a la sala
     iceQuickMs: 350,          // espera corta normal: el servidor de video acepta la conexión sin esperar más
     watchdogMs: 4000,         // cada cuánto se revisa que de verdad corran datos
     stallChecks: 3,           // revisiones seguidas sin datos = conexión muerta
@@ -115,6 +116,24 @@
       });
     }
 
+    // Espera a que la conexión esté realmente lista (o se acabe el tiempo)
+    function waitConnected(pc, maxMs) {
+      return new Promise((resolve) => {
+        if (pc.connectionState === 'connected') return resolve(true);
+        let t = null;
+        const on = () => {
+          if (pc.connectionState === 'connected') finish(true);
+          else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') finish(false);
+        };
+        const finish = (ok) => { clearTimeout(t); pc.removeEventListener('connectionstatechange', on); resolve(ok); };
+        t = setTimeout(() => finish(false), maxMs);
+        pc.addEventListener('connectionstatechange', on);
+      });
+    }
+
+    // Tiempos de la última conexión (para el texto de diagnóstico)
+    const timings = { pubMs: 0, pullMs: 0 };
+
     async function bytesOf(pc, type) {
       try {
         const rep = await pc.getStats();
@@ -130,7 +149,7 @@
 
     /* ======================= MI ENVÍO (una sola subida) ======================= */
     let pub = null, pubSid = null, pubTicket = null;
-    let pubGen = 0, pubBusy = false, pubTries = 0, pubDiscTimer = null;
+    let pubGen = 0, pubBusy = false, pubTries = 0, pubDiscTimer = null, pubWaiting = false;
 
     function closePub() {
       clearTimeout(pubDiscTimer);
@@ -140,6 +159,7 @@
 
     async function publishOnce(forceRelay) {
       const gen = ++pubGen;
+      const t0 = Date.now();
       closePub();
       const pc = new RTCPeerConnection(await iceConfig(forceRelay));
       if (stopped || gen !== pubGen) { try { pc.close(); } catch (_) {} return null; }
@@ -157,6 +177,13 @@
       if (stopped || gen !== pubGen) { try { pc.close(); } catch (_) {} return null; }
       await pc.setRemoteDescription({ type: 'answer', sdp: j.sdp });
       pubSid = j.sessionId; pubTicket = j.ticket;
+      // Se avisa a la sala hasta que mi video ya puede fluir: así nadie baja una sesión vacía
+      pubWaiting = true;
+      let ready = false;
+      try { ready = await waitConnected(pc, cfg.publishReadyMs); } finally { pubWaiting = false; }
+      if (stopped || gen !== pubGen) { try { pc.close(); } catch (_) {} return null; }
+      if (!ready && pc.connectionState === 'failed') throw new Error('mi video no conectó');
+      timings.pubMs = Date.now() - t0;
       return { sid: pubSid, ticket: pubTicket };
     }
 
@@ -165,6 +192,7 @@
       const s = pc.connectionState;
       clearTimeout(pubDiscTimer);
       if (s === 'connected') { pubTries = 0; setStatus('live'); return; }
+      if (pubWaiting) return;   // todavía conectando por primera vez: lo decide publishOnce
       if (s === 'disconnected') {
         setStatus('reconnecting', 'disconnected');
         pubDiscTimer = setTimeout(() => { if (pc === pub && pc.connectionState !== 'connected') repairPub('disconnected'); }, cfg.disconnectGraceMs);
@@ -245,8 +273,19 @@
       if (!pub || !track) return false;
       const tr = pub.getTransceivers().find((x) => x.receiver && x.receiver.track && x.receiver.track.kind === 'video');
       if (!tr || !tr.sender) return false;
-      try { await tr.sender.replaceTrack(track); } catch (_) { return false; }
+      if (tr.sender.track !== track) {
+        try { await tr.sender.replaceTrack(track); } catch (_) { return false; }
+      }
       tuneSoon();
+      return true;
+    }
+
+    async function replaceAudio(track) {
+      if (!pub || !track) return false;
+      const tr = pub.getTransceivers().find((x) => x.receiver && x.receiver.track && x.receiver.track.kind === 'audio');
+      if (!tr || !tr.sender) return false;
+      if (tr.sender.track === track) return true;
+      try { await tr.sender.replaceTrack(track); } catch (_) { return false; }
       return true;
     }
 
@@ -347,6 +386,7 @@
 
     async function connectPeer(p) {
       const gen = ++p.gen;
+      p.t0 = Date.now();
       p.state = 'pulling';
       const alive = () => !stopped && peers.get(p.uid) === p && p.gen === gen && p.wanted;
       let pc = null;
@@ -389,6 +429,7 @@
       if (s === 'connected') {
         clearTimeout(p.timer);
         p.state = 'live'; p.tries = 0; p.stall = 0;
+        if (p.t0) { timings.pullMs = Date.now() - p.t0; p.t0 = 0; }
         emit('onPeers', counts());
         return;
       }
@@ -503,7 +544,8 @@
     }
 
     return {
-      start, stop, setPeer, removePeer, setVisible, replaceVideo,
+      start, stop, setPeer, removePeer, setVisible, replaceVideo, replaceAudio,
+      timings: () => ({ pubMs: timings.pubMs, pullMs: timings.pullMs }),
       retryAll: () => netKick('manual'),
       counts,
       get pc() { return pub; },

@@ -98,55 +98,117 @@ export class RoomEngine {
     this._destroyed = false;
     this._typingPruneInterval = window.setInterval(() => this._pruneTyping(), 600);
 
+    // Al esconder la app o cerrarla NO se sale de la sala: solo se avisa "ausente".
+    // El cuadro se queda (con tu foto) y si regresas a tiempo todo sigue igual.
     this._onPageHide = () => {
-      const code = this.roomCode;
-      if (!code || this.manualLeave) return;
-      this._leftByHide = true;
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        try {
-          this.ws.send(JSON.stringify({ type: 'room:leave', peerId: this.peerId, clientId: this.clientId }));
-        } catch {
-          // ignore
-        }
-      }
-      fetch(`/api/room/${encodeURIComponent(code)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'room:leave', peerId: this.peerId, clientId: this.clientId }),
-        keepalive: true,
-      }).catch(() => {});
+      if (!this.roomCode || this.manualLeave) return;
+      this._sendAway(true);
     };
     window.addEventListener('pagehide', this._onPageHide);
-    // Al volver a la app (después de bloquear el cel), se revisa que la conexión siga viva
     this._onVisible = () => {
-      if (document.visibilityState !== 'visible' || this.manualLeave || this._destroyed) return;
-      // Si el celular avisó "salí" al esconder la app, el servidor ya me sacó: hay que volver a entrar
-      if (this._leftByHide && this.joinConfig) {
-        this._leftByHide = false;
-        this._connectWebSocket({
-          ...this.joinConfig,
-          camOn: this.state.self?.camOn ?? this.joinConfig.camOn,
-          micOn: this.state.self?.micOn ?? this.joinConfig.micOn,
-        });
-        return;
-      }
-      if (this.state.status !== 'connected' || !this.ws) return;
-      if (this.ws.readyState === WebSocket.OPEN) {
-        try {
-          this.ws.send(JSON.stringify({ type: 'ping' }));
-        } catch {
-          // ignore
-        }
-        this._lastWsMsg = Math.min(this._lastWsMsg || 0, Date.now() - 15000);
-      } else {
-        try {
-          this.ws.close();
-        } catch {
-          // ignore
-        }
-      }
+      if (this.manualLeave || this._destroyed) return;
+      if (document.visibilityState === 'visible') this._returnToApp();
+      else this._sendAway(true);
     };
     document.addEventListener('visibilitychange', this._onVisible);
+  }
+
+  _sendAway(away) {
+    if (this.state.status !== 'connected' || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    try {
+      this.ws.send(JSON.stringify({ type: 'peer:state', peerId: this.peerId, clientId: this.clientId, patch: { away } }));
+    } catch {
+      // ignore
+    }
+  }
+
+  // Manda un ping y espera respuesta: sirve para saber si la conexión sigue viva de verdad
+  _probeWs(ms) {
+    return new Promise((resolve) => {
+      const ws = this.ws;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return resolve(false);
+      const t0 = Date.now();
+      try {
+        ws.send(JSON.stringify({ type: 'ping' }));
+      } catch {
+        return resolve(false);
+      }
+      const timer = window.setInterval(() => {
+        if (this.ws !== ws) {
+          window.clearInterval(timer);
+          return resolve(false);
+        }
+        if ((this._lastWsMsg || 0) >= t0) {
+          window.clearInterval(timer);
+          return resolve(true);
+        }
+        if (Date.now() - t0 > ms) {
+          window.clearInterval(timer);
+          resolve(false);
+        }
+      }, 120);
+    });
+  }
+
+  // Al regresar a la app: comprobar conexión, volver a entrar si hace falta y recuperar cámara/micro
+  async _returnToApp() {
+    const status = this.state.status;
+    if (status !== 'connected' && status !== 'waiting') return;
+    if (this._returning) return;
+    this._returning = true;
+    try {
+      const alive = await this._probeWs(2500);
+      if (this._destroyed || this.manualLeave) return;
+      if (!alive && this.joinConfig) {
+        // Conexión muerta: se vuelve a entrar ya (también si estabas en espera del anfitrión)
+        this._connectWebSocket({
+          ...this.joinConfig,
+          micOn: this.state.self?.micOn ?? false,
+          camOn: this.state.self?.camOn ?? this.joinConfig.camOn,
+        });
+      } else if (status === 'connected') {
+        this._sendAway(false);
+      }
+      if (status === 'connected') {
+        if (this.sfu && typeof this.sfu.retryAll === 'function') this.sfu.retryAll();
+        await this._recoverLocalMedia();
+        this._sendAway(false);
+      }
+    } finally {
+      this._returning = false;
+    }
+  }
+
+  // El celular suele apagar la cámara o el micro al esconder la app: se vuelven a pedir si quedaron muertos
+  async _recoverLocalMedia() {
+    if (this._recovering || this._destroyed || this.manualLeave || !this.state.self) return;
+    this._recovering = true;
+    try {
+      await new Promise((r) => window.setTimeout(r, 700)); // muchas veces vuelven solos
+      if (this._destroyed || this.manualLeave) return;
+      const self = this.state.self;
+      const v = this.state.localStream?.getVideoTracks()[0];
+      if (self?.camOn && v && (v.readyState === 'ended' || v.muted)) {
+        const media = await this._acquireLocalMedia(true);
+        const t = media.stream?.getVideoTracks()[0];
+        if (t) this._replaceLocalVideo(t);
+      }
+      const a = this.state.localStream?.getAudioTracks()[0];
+      if (a && a.readyState === 'ended' && this.isMicUnlocked()) {
+        const media = await this._acquireLocalMedia(false, true);
+        const t = media.stream?.getAudioTracks()[0];
+        if (t) {
+          t.enabled = Boolean(this.state.self?.micOn);
+          const keep = (this.state.localStream?.getTracks() || []).filter((x) => x.kind !== 'audio');
+          this._emit({ localStream: new MediaStream([...keep, t]) });
+          this._syncLocalTracks();
+        }
+      }
+    } catch {
+      // se reintenta la próxima vez que regreses
+    } finally {
+      this._recovering = false;
+    }
   }
 
   isMicUnlocked() {
@@ -164,6 +226,7 @@ export class RoomEngine {
       `sala=${this.roomCode || '-'} | estado=${this.state.status} | ws=${this.state.wsConnected}`,
       `turn=${this.state.turnReady ? 'sí' : 'no'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
       `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${MAX_LIVE_VIDEOS}` : '0'}`,
+      `subida=${this.sfu?.timings ? this.sfu.timings().pubMs : 0}ms | bajada=${this.sfu?.timings ? this.sfu.timings().pullMs : 0}ms`,
     ].join('\n');
   }
 
@@ -232,23 +295,75 @@ export class RoomEngine {
     const local = this.state.localStream;
     const live = (list) => list?.filter((t) => t && t.readyState === 'live') || [];
 
-    const tracks = [];
     const screenVideo = live(shared?.getVideoTracks())[0] || null;
     const camVideo =
       this.state.meta?.emitterPeerId === this.peerId
         ? null
         : live(local?.getVideoTracks()).find((t) => t.enabled) || null;
-    if (screenVideo || camVideo) {
-      tracks.push(screenVideo || camVideo);
-    }
-
     const screenAudio = live(shared?.getAudioTracks())[0] || null;
     const micAudio = live(local?.getAudioTracks())[0] || null;
-    if (screenAudio || micAudio) {
-      tracks.push(screenAudio || micAudio);
-    }
 
-    return tracks;
+    // Siempre se envían las dos pistas (con relleno negro/silencio si no hay cámara o micro).
+    // Así encender o apagar algo solo cambia la pista: no se reconecta y no hay retraso.
+    return [
+      screenVideo || camVideo || this._placeholderTrack('video'),
+      screenAudio || micAudio || this._placeholderTrack('audio'),
+    ].filter(Boolean);
+  }
+
+  _placeholderTrack(kind) {
+    this._ph = this._ph || {};
+    const cur = this._ph[kind];
+    if (cur && cur.readyState === 'live') return cur;
+    let track = null;
+    try {
+      if (kind === 'video') {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 48;
+        const g = c.getContext('2d');
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, 64, 48);
+        track = c.captureStream(1).getVideoTracks()[0] || null;
+        window.clearInterval(this._phTimer);
+        this._phTimer = window.setInterval(() => {
+          try {
+            g.fillRect(0, 0, 64, 48);
+          } catch {
+            // ignore
+          }
+        }, 1000);
+      } else {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          this._phCtx = this._phCtx || new AC();
+          track = this._phCtx.createMediaStreamDestination().stream.getAudioTracks()[0] || null;
+        }
+      }
+    } catch {
+      track = null;
+    }
+    this._ph[kind] = track;
+    return track;
+  }
+
+  _stopPlaceholders() {
+    window.clearInterval(this._phTimer);
+    this._phTimer = null;
+    for (const t of Object.values(this._ph || {})) {
+      try {
+        t?.stop();
+      } catch {
+        // ignore
+      }
+    }
+    this._ph = {};
+    try {
+      this._phCtx?.close();
+    } catch {
+      // ignore
+    }
+    this._phCtx = null;
   }
 
   _sendRpcToRoom(type, payload = {}) {
@@ -321,7 +436,6 @@ export class RoomEngine {
       },
       getTracks: () => this._activePublishTracks(),
       onPublished: (info) => {
-        this._sentKinds = this._activePublishTracks().map((t) => t.kind);
         this._sendSignal({
           type: 'peer:state',
           patch: { callsSessionId: info?.sid || null, camTrackName: info?.ticket || null },
@@ -416,17 +530,9 @@ export class RoomEngine {
     if (!this.sfu || this._destroyed) return;
     const tracks = this._activePublishTracks();
     const videoTrack = tracks.find((t) => t.kind === 'video') || null;
-    // Si el micrófono o la cámara llegan tarde, se vuelve a enviar todo
-    if (this._sentKinds && tracks.some((t) => !this._sentKinds.includes(t.kind))) {
-      this._sentKinds = null;
-      this.sfu.stop();
-      this.sfu = null;
-      this._startOrRefreshSfuPublish();
-      return;
-    }
-    if (videoTrack && typeof this.sfu.replaceVideo === 'function') {
-      this.sfu.replaceVideo(videoTrack).catch(() => {});
-    }
+    const audioTrack = tracks.find((t) => t.kind === 'audio') || null;
+    if (videoTrack) this.sfu.replaceVideo(videoTrack).catch(() => {});
+    if (audioTrack) this.sfu.replaceAudio(audioTrack).catch(() => {});
     if (tracks.length > 0 && this.sfu.status === 'idle' && this.state.status === 'connected') {
       this._startOrRefreshSfuPublish();
     }
@@ -673,7 +779,7 @@ export class RoomEngine {
       this._disableLocalCamForEmitter();
     }
     if (this.state.status === 'connected') {
-      if (!wasConnected) {
+      if (!wasConnected || !this.sfu) {
         this._startOrRefreshSfuPublish();
       }
       this._syncP2PWithRoomPeers();
@@ -760,7 +866,11 @@ export class RoomEngine {
 
     if (msg.type === 'room:joined' && msg.self) {
       this.reconnectAttempts = 0;
-      this._closeAllP2P();
+      // Si el video sigue conectado y el servidor conservó mi sesión, no se reinicia nada
+      const keepVideo = Boolean(
+        this.sfu && this.sfu.status === 'live' && msg.self?.callsSessionId && msg.self.callsSessionId === this.sfu.sid,
+      );
+      if (!keepVideo) this._closeAllP2P();
       const incomingPeers = Array.isArray(msg.peers) ? msg.peers : [msg.self];
       if (msg.meta?.mode) this.roomMode = msg.meta.mode;
       this._applyRoomStatePatch({
@@ -888,6 +998,9 @@ export class RoomEngine {
             micOn: Boolean(joinPayload.micOn),
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
+            // Si mi video sigue vivo, se avisa para conservarlo al reentrar
+            callsSessionId: this.sfu && this.sfu.status === 'live' ? this.sfu.sid || undefined : undefined,
+            camTrackName: this.sfu && this.sfu.status === 'live' ? this.sfu.ticket || undefined : undefined,
           }),
         );
 
@@ -1061,6 +1174,7 @@ export class RoomEngine {
   async joinRoom(opts) {
     this.roomMode = opts.mode === 'duo' ? 'duo' : opts.mode === 'normal' ? 'normal' : 'broadcast';
     this.manualLeave = false;
+    opts = { ...opts, micOn: false }; // siempre se entra con el micrófono apagado
     this._emit({ rejectionMessage: '', mediaNotice: null, status: 'joining' });
 
     let media;
@@ -1075,6 +1189,7 @@ export class RoomEngine {
       vTrack.enabled = true;
       const tracks = [vTrack];
       let aTrack = isUnlocked ? pre.getAudioTracks()[0] || null : null;
+      opts = { ...opts, micOn: false };
       if (isUnlocked && !aTrack) {
         try {
           const ms = await navigator.mediaDevices.getUserMedia({
@@ -1133,6 +1248,7 @@ export class RoomEngine {
     this._stopPolling();
     this.roomCode = '';
     this._closeAllP2P();
+    this._stopPlaceholders();
     if (this.state.localStream) {
       this.state.localStream.getTracks().forEach((t) => t.stop());
     }
@@ -1594,6 +1710,7 @@ export class RoomEngine {
     this._stopSocket();
     this._stopPolling();
     this._closeAllP2P();
+    this._stopPlaceholders();
     if (this.state.localStream) {
       this.state.localStream.getTracks().forEach((t) => t.stop());
     }

@@ -127,6 +127,9 @@ export interface PeerInfo {
   speaking: boolean;
   callsSessionId?: string | null;
   camTrackName?: string | null;
+  // Ausente: la app quedó en segundo plano o perdió señal; el cuadro se queda unos minutos
+  away?: boolean;
+  awayAt?: number;
   joinedAt: number;
 }
 

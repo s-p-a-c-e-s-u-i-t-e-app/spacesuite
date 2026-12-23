@@ -122,7 +122,7 @@ export class RoomController {
 
     this.nameInput = initialName || user?.name || getStoredName('');
     this.passInput = initialPass || '';
-    this.preMicOn = true;
+    this.preMicOn = false; // siempre se entra con el micrófono apagado
     this.preCamOn = true;
     this.previewStream = null;
     this.permState = 'checking';
@@ -881,7 +881,7 @@ export class RoomController {
   }
 
   _hasAttachableVideo(p, stream) {
-    if (!p?.camOn || !stream) return false;
+    if (!p?.camOn || p.away || !stream) return false;
     return stream.getVideoTracks().some((t) => t.readyState === 'live');
   }
 
@@ -959,12 +959,10 @@ export class RoomController {
             <div class="pre-top-status">
               <div class="perm-row">
                 <span class="perm-pill" id="pre-cam-pill"></span>
-                <span class="perm-pill" id="pre-mic-pill"></span>
               </div>
             </div>
             <div class="pre-bottom-card">
               <div class="pre-cam-bar">
-                <button type="button" class="orb sm" id="pre-mic-btn" aria-label="Micrófono"></button>
                 <button type="button" class="orb sm" id="pre-cam-btn"></button>
               </div>
               <p class="perm-err" id="pre-err" hidden></p>
@@ -1214,7 +1212,7 @@ export class RoomController {
     const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
     const isSpot = this.viewMode === 'focus' && peer.peerId === this.spotlightPeerId;
     const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
-    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
+    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${peer.away ? 'is-away' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
   }
 
   _getOrCreateCarouselTile(peer) {
@@ -2268,7 +2266,7 @@ export class RoomController {
         pass: this.passInput.trim().toUpperCase() || undefined,
         name: cleanName,
         mode: 'normal',
-        micOn: this._isMicActiveForJoin(),
+        micOn: false,
         camOn: this._isCamActiveForJoin(),
         wantHost: this.wantHost,
         precheckedStream: this.previewStream,
