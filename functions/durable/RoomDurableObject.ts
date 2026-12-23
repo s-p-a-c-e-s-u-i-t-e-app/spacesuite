@@ -9,6 +9,10 @@ import {
   type RoomMeta,
   type WaitingGuest,
 } from '../_shared/cf.ts';
+import { canUseVideo } from '../_shared/video-access.ts';
+
+// Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
+const VIDEO_CALLS_PER_MINUTE = 240;
 
 interface StoredRoomSnapshot {
   meta: RoomMeta;
@@ -73,6 +77,7 @@ type HibernatableSocket = WebSocket & {
 export class RoomDurableObject {
   private ctx: DurableObjectState;
   private state: StoredRoomSnapshot | null = null;
+  private videoUse = new Map<string, { since: number; count: number }>();
 
   constructor(ctx: DurableObjectState) {
     this.ctx = ctx;
@@ -244,6 +249,21 @@ export class RoomDurableObject {
     const url = new URL(request.url);
     const roomCode = normalizeRoomCode(url.searchParams.get('room') || request.headers.get('X-Room-Code') || '');
     const room = await this.loadState(roomCode);
+
+    // Consulta interna del Worker: ¿esta persona puede usar el video de la sala?
+    if (url.pathname === '/video-access') {
+      const who = (await request.json()) as Parameters<typeof canUseVideo>[1];
+      let access = canUseVideo(room.peers, who) ? 'ok' : 'no';
+      if (access === 'ok') {
+        const now = Date.now();
+        let use = this.videoUse.get(who.peerId);
+        if (!use || now - use.since > 60000) use = { since: now, count: 0 };
+        use.count++;
+        this.videoUse.set(who.peerId, use);
+        if (use.count > VIDEO_CALLS_PER_MINUTE) access = 'busy';
+      }
+      return new Response(JSON.stringify({ access }), { headers: { 'Content-Type': 'application/json' } });
+    }
 
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response(

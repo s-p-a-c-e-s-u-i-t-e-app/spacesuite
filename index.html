@@ -65,11 +65,22 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- OneSignal Push Notifications SDK -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" async></script>
 
     <!-- Estilos base del proyecto -->
     <link rel="preload" as="image" href="/assets/icon-512.png?v=9" />
     <link rel="stylesheet" href="/styles.css" />
+    <link rel="modulepreload" href="/app.js" />
+    <link rel="modulepreload" href="/sfu-engine.js" />
+    <link rel="modulepreload" href="/js/identity.js" />
+    <link rel="modulepreload" href="/js/icons.js" />
+    <link rel="modulepreload" href="/js/push.js" />
+    <link rel="modulepreload" href="/js/lobby.js" />
+    <link rel="modulepreload" href="/js/room-ui.js" />
+    <link rel="modulepreload" href="/js/sheets.js" />
+    <link rel="modulepreload" href="/js/media-playlist.js" />
+    <link rel="modulepreload" href="/js/rtc.js" />
+    <link rel="modulepreload" href="/js/firebase-client.js" />
 
     <style>
       /* 1. PORTADA PRINCIPAL SPACE SUITE */

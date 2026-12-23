@@ -1342,7 +1342,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <button type="button" class="orb sm ${facingMode === 'environment' ? 'active-mint' : ''}" data-view="flip">${iconSwap()}</button>
           </div>
           ${
-            canDisplay
+            canDisplay || typeof globalThis.HTMLMediaElement?.prototype.captureStream === 'function'
               ? `<div class="row">
                   <span><b>Emisión</b><small>Pantalla o multimedia</small></span>
                   <button type="button" class="orb sm ${screenSharing ? 'active-mint' : ''}" data-act="open-broadcast">${iconBroadcastPro(screenSharing)}</button>

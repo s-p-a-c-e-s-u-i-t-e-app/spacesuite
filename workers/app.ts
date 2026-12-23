@@ -1,17 +1,15 @@
 import { parseJsonBody as sfuBody, normalizeRoomCode as sfuCode } from '../functions/_shared/cf.ts';
-import { getRoomSummary as sfuSummary } from '../functions/_shared/store.ts';
+import { getRoomParticipants as sfuPeople } from '../functions/_shared/store.ts';
+import { canUseVideo } from '../functions/_shared/video-access.ts';
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
-import { onRequestGet as turnHandler } from '../functions/api/turn.ts';
+import { onRequestPost as turnHandler } from '../functions/api/turn.ts';
 import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
 import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
-import { onRequestPost as callsSessionHandler } from '../functions/api/calls/session.ts';
-import { onRequestPost as callsTracksPostHandler, onRequestPut as callsTracksPutHandler } from '../functions/api/calls/tracks.ts';
-import { onRequestPut as callsRenegotiateHandler } from '../functions/api/calls/renegotiate.ts';
 import { onRequestPost as geminiSuperKeyHandler } from '../functions/api/gemini/super-key.ts';
 import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metrics.ts';
 import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/users/create.ts';
@@ -34,6 +32,31 @@ interface WorkerExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+type VideoWho = { peerId: string; clientId: string; op: string; sid: string; ticket: string };
+
+// Revisa en la sala en vivo y, si ahí no está (modo de respaldo), en la base de datos
+async function videoAccess(env: any, room: string, who: VideoWho): Promise<'ok' | 'no' | 'busy'> {
+  if (env.ROOM_DO) {
+    try {
+      const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
+      const res = await stub.fetch(`https://room-do/video-access?room=${encodeURIComponent(room)}`, {
+        method: 'POST',
+        body: JSON.stringify(who),
+      });
+      const { access }: any = await res.json();
+      if (access === 'ok' || access === 'busy') return access;
+    } catch {
+      // se revisa la base
+    }
+  }
+  try {
+    const { active } = await sfuPeople(env, room);
+    return canUseVideo(active, who) ? 'ok' : 'no';
+  } catch {
+    return 'no';
+  }
+}
+
 // Video: el teléfono habla aquí y aquí se habla con Cloudflare Calls
 async function sfuRoute(request: Request, env: any): Promise<Response> {
   const fail = (error: string, status: number) => jsonResponse({ ok: false, error }, status);
@@ -41,22 +64,19 @@ async function sfuRoute(request: Request, env: any): Promise<Response> {
   const secret = String(env.CLOUDFLARE_CALLS_APP_SECRET || '').trim();
   if (!id || !secret) return fail('Faltan las claves de Cloudflare Calls', 503);
   const b: any = await sfuBody(request);
+  // Solo quien está dentro de la sala (con su llave de sesión) puede usar el video
   const room = sfuCode(b.roomCode || '');
-  // La base y la sala se consultan al mismo tiempo (antes era una después de otra)
-  const fromDb = sfuSummary(env, room).then((r: any) => r.participants as number).catch(() => 0);
-  const fromRoom: Promise<number> = env.ROOM_DO
-    ? (async () => {
-        try {
-          const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
-          const snap: any = await (await stub.fetch(`https://room-do/snapshot?room=${encodeURIComponent(room)}`)).json();
-          return Number(snap.participants) || 0;
-        } catch {
-          return 0; // se usa el conteo de la base
-        }
-      })()
-    : Promise.resolve(0);
-  const people = Math.max(...(await Promise.all([fromDb, fromRoom])));
-  if (people < 1) return fail('Primero entra a la sala', 403);
+  const who = {
+    peerId: String(b.peerId || ''),
+    clientId: String(b.clientId || ''),
+    op: String(b.op || ''),
+    sid: String(b.op === 'pull' ? b.remoteSid || '' : b.sessionId || ''),
+    ticket: String(b.ticket || ''),
+  };
+  if (!who.peerId || !who.clientId) return fail('Primero entra a la sala', 403);
+  const access = await videoAccess(env, room, who);
+  if (access === 'busy') return fail('Demasiados intentos de video. Espera un momento.', 429);
+  if (access !== 'ok') return fail('Primero entra a la sala', 403);
 
   const api = async (path: string, method: string, body?: unknown) => {
     const res = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${id}/sessions/${path}`, {
@@ -134,7 +154,19 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
         const e: any = env;
         return jsonResponse({ ...data, calls: Boolean(e.CLOUDFLARE_CALLS_APP_ID && e.CLOUDFLARE_CALLS_APP_SECRET) });
       }
-      if (path === '/api/turn' && method === 'GET') return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      if (path === '/api/turn' && method === 'POST') {
+        // El relevo de video cuesta: solo se entrega a quien está dentro de una sala
+        const b: any = await sfuBody(request);
+        const access = await videoAccess(env, sfuCode(b.roomCode || ''), {
+          peerId: String(b.peerId || ''),
+          clientId: String(b.clientId || ''),
+          op: 'join',
+          sid: '',
+          ticket: '',
+        });
+        if (access !== 'ok') return jsonResponse({ ok: false, error: 'Primero entra a la sala' }, access === 'busy' ? 429 : 403);
+        return turnHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
       if (path === '/api/salud') return saludHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
 
       if (path === '/api/auth/status' && method === 'GET') {
@@ -156,19 +188,6 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       }
       if (path === '/api/auth/firebase' && method === 'POST') {
         return authGoogleLoginHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-
-      if (path === '/api/calls/session' && method === 'POST') {
-        return callsSessionHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/calls/tracks' && method === 'POST') {
-        return callsTracksPostHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/calls/tracks' && method === 'PUT') {
-        return callsTracksPutHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
-      }
-      if (path === '/api/calls/renegotiate' && method === 'PUT') {
-        return callsRenegotiateHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
 
       if (path === '/api/gemini/super-key' && method === 'POST') {

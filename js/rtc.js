@@ -6,9 +6,9 @@ export const ROOM_CAPACITY = 50;
 const MAX_LIVE_VIDEOS = 12;
 
 export const VIEWER_CAM_CONSTRAINTS = {
-  width: { ideal: 640 },
-  height: { ideal: 480 },
-  frameRate: { ideal: 24, max: 30 },
+  width: { ideal: 1280 },
+  height: { ideal: 720 },
+  frameRate: { ideal: 30, max: 30 },
 };
 
 export const SCREEN_CONSTRAINTS = {
@@ -279,7 +279,11 @@ export class RoomEngine {
 
   async _loadIceServers() {
     try {
-      const res = await fetch('/api/turn');
+      const res = await fetch('/api/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomCode: this.roomCode, peerId: this.peerId, clientId: this.clientId }),
+      });
       const json = await res.json();
       if (res.ok && Array.isArray(json.iceServers) && json.iceServers.length > 0) {
         this.iceServers = json.iceServers;
@@ -410,7 +414,7 @@ export class RoomEngine {
       const res = await fetch('/api/calls/sfu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op, roomCode: this.roomCode, ...data }),
+        body: JSON.stringify({ op, roomCode: this.roomCode, peerId: this.peerId, clientId: this.clientId, ...data }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
@@ -530,9 +534,21 @@ export class RoomEngine {
     if (!this.sfu || this._destroyed) return;
     const tracks = this._activePublishTracks();
     const videoTrack = tracks.find((t) => t.kind === 'video') || null;
+    // Si el micrófono o la cámara llegan tarde, se vuelve a enviar todo
+    if (this._sentKinds && tracks.some((t) => !this._sentKinds.includes(t.kind))) {
+      this._sentKinds = null;
+      this.sfu.stop();
+      this.sfu = null;
+      this._startOrRefreshSfuPublish();
+      return;
+    }
+    if (videoTrack && typeof this.sfu.replaceVideo === 'function') {
+      this.sfu.replaceVideo(videoTrack).catch(() => {});
+    }
     const audioTrack = tracks.find((t) => t.kind === 'audio') || null;
-    if (videoTrack) this.sfu.replaceVideo(videoTrack).catch(() => {});
-    if (audioTrack) this.sfu.replaceAudio(audioTrack).catch(() => {});
+    if (audioTrack && typeof this.sfu.replaceAudio === 'function') {
+      this.sfu.replaceAudio(audioTrack).catch(() => {});
+    }
     if (tracks.length > 0 && this.sfu.status === 'idle' && this.state.status === 'connected') {
       this._startOrRefreshSfuPublish();
     }
@@ -881,6 +897,11 @@ export class RoomEngine {
         meta: msg.meta || null,
         status: 'connected',
       });
+      // Al reconectar el motor de video se cerró: hay que encenderlo otra vez
+      this.state.localStream?.getAudioTracks().forEach((t) => {
+        t.enabled = Boolean(msg.self.micOn);
+      });
+      this._startOrRefreshSfuPublish();
       return;
     }
 
@@ -1051,6 +1072,7 @@ export class RoomEngine {
             this._connectWebSocket({
               ...this.joinConfig,
               camOn: this.state.self?.camOn ?? this.joinConfig.camOn,
+              micOn: this.state.self?.micOn ?? this.joinConfig.micOn,
             });
           }
         }, delay);
@@ -1213,7 +1235,6 @@ export class RoomEngine {
       });
     }
 
-    await this._loadIceServers();
     if (this._destroyed) {
       media.stream?.getTracks().forEach((t) => t.stop());
       return false;
@@ -1289,7 +1310,7 @@ export class RoomEngine {
     if (!current) return;
     const nextMic = !current.micOn;
 
-    let aTrack = this.state.localStream?.getAudioTracks().find((t) => t.readyState === 'live') || null;
+    let aTrack = this.state.localStream?.getAudioTracks().find((t) => t.readyState === 'live' && !t.muted) || null;
     if (nextMic) {
       if (!aTrack) {
         try {
@@ -1299,7 +1320,7 @@ export class RoomEngine {
           const newTrack = micStream.getAudioTracks()[0];
           if (newTrack) {
             newTrack.enabled = true;
-            this.state.localStream = new MediaStream([...(this.state.localStream?.getTracks() || []), newTrack]);
+            this._setLocalAudio(newTrack);
             aTrack = newTrack;
           }
         } catch {
@@ -1657,6 +1678,7 @@ export class RoomEngine {
         this._connectWebSocket({
           ...this.joinConfig,
           camOn: this.state.self?.camOn ?? this.joinConfig.camOn,
+          micOn: this.state.self?.micOn ?? this.joinConfig.micOn,
         });
       }
     } else {
@@ -1678,6 +1700,43 @@ export class RoomEngine {
       el.play().catch(() => this._armAudioUnlock());
     }
     this._syncLocalTracks();
+    this._reviveLocalMedia();
+  }
+
+  _setLocalAudio(track) {
+    const local = this.state.localStream;
+    local?.getAudioTracks().forEach((t) => t.stop());
+    this._emit({ localStream: new MediaStream([...(local?.getVideoTracks() || []), track]) });
+  }
+
+  // El celular puede cortar cámara o micrófono al apagar la pantalla
+  async _reviveLocalMedia() {
+    if (this._reviving) return;
+    this._reviving = true;
+    const dead = (t) => !t || t.readyState !== 'live' || t.muted;
+    try {
+      const self = this.state.self;
+      const emitting = this.state.meta?.emitterPeerId === this.peerId;
+      if (self?.camOn && !emitting && dead(this.state.localStream?.getVideoTracks()[0])) {
+        const media = await this._acquireLocalMedia(true);
+        const track = media.stream?.getVideoTracks()[0];
+        if (track) this._replaceLocalVideo(track);
+      }
+      if (this.isMicUnlocked() && this.state.self?.micOn && dead(this.state.localStream?.getAudioTracks()[0])) {
+        const media = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        const track = media.getAudioTracks()[0];
+        if (track) {
+          this._setLocalAudio(track);
+          this._syncLocalTracks();
+        }
+      }
+    } catch {
+      this._emit({ mediaNotice: 'Toca el botón de micrófono o cámara para volver a encender.' });
+    } finally {
+      this._reviving = false;
+    }
   }
 
   clearWave() {
