@@ -1,3 +1,4 @@
+import { APP_VERSION, updateApp } from './update.js';
 import {
   dob18,
   esc,
@@ -316,6 +317,7 @@ export class LobbyController {
           </div>
 
           ${pwaBtnHtml}
+          <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
         </div>
         <div class="tr-bar">
           <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1rem;padding:15px;font-weight:700">Entrar a mi SUITE</button>
@@ -387,6 +389,7 @@ export class LobbyController {
           </div>
 
           ${this._renderShareSuiteBtn(false)}
+          <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
         </div>
         <div class="tr-bar">
           <div class="tr-row2">
@@ -722,7 +725,8 @@ export class LobbyController {
       const actBtn = e.target.closest('[data-act]');
       if (!actBtn) return;
       const act = actBtn.getAttribute('data-act');
-      if (act === 'refresh') this._handleLobbyRefresh();
+      if (act === 'app-update') updateApp();
+      else if (act === 'refresh') this._handleLobbyRefresh();
       else if (act === 'install') this._handleInstall();
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');

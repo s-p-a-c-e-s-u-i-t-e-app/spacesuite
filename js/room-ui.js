@@ -1,4 +1,4 @@
-import { updateApp } from './update.js';
+import { APP_VERSION, updateApp } from './update.js';
 import {
   esc,
   formatDuration,
@@ -969,6 +969,7 @@ export class RoomController {
                 <button type="button" class="tr-b" id="pre-perm-btn" hidden></button>
                 <button type="submit" class="tr-b" id="pre-join-btn" hidden></button>
               </div>
+              <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
             </div>
           </form>
         </div>
@@ -2200,7 +2201,9 @@ export class RoomController {
       }
     });
     this.prejoinSlot.addEventListener('click', async (e) => {
-      if (e.target.closest('#pre-back')) {
+      if (e.target.closest('[data-act="app-update"]')) {
+        updateApp();
+      } else if (e.target.closest('#pre-back')) {
         this._stopPreviewStream();
         this.onExitHome();
       } else if (e.target.closest('#pre-cam-btn')) {
