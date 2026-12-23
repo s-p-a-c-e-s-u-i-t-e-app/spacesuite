@@ -48,3 +48,38 @@ body #pill.pill { top: calc(168px + env(safe-area-inset-top, 0px)); background: 
 /* Cine va de borde a borde: los nombres suben para no quedar bajo los botones */
 body #room-root #ss-workspace:not(.has-screen).mode-cinema .ss-ctile .ss-ctile-name { bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (max-height: 500px) { body #pill.pill { top: calc(116px + env(safe-area-inset-top, 0px)); } }
+
+/* Comandos del prototipo: iconos finos sin letras ni cuadros, y abanicos flotantes */
+#dock.ss-hud-dock { gap: 4px !important; }
+#dock.ss-hud-dock .orb, #dock.ss-hud-dock .orb.leave { position: relative; flex: 0 0 44px !important; width: 44px !important; height: 48px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+#dock.ss-hud-dock .orb svg { width: 23px !important; height: 23px !important; stroke-width: 1.4; filter: drop-shadow(0 2px 6px #000); }
+#dock.ss-hud-dock .orb.leave { color: #f87171 !important; }
+#dock.ss-hud-dock .orb.active-mint { color: #60a5fa !important; filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.55)); }
+#dock.ss-hud-dock .orb .bdg, #ui .ss-hud-actions .orb .bdg { position: absolute; top: 4px; right: 4px; min-width: 15px; height: 15px; border-radius: 999px; background: #dc143c; color: #fff; font: 800 0.6rem/15px sans-serif; font-style: normal; text-align: center; }
+#ui .ss-fan { position: absolute; left: 0; right: 0; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; align-items: flex-end; gap: 6px; padding: 26px 6px 8px; z-index: 66; pointer-events: auto; background: linear-gradient(transparent, rgba(0, 0, 0, 0.82) 45%); }
+#ui .ss-fan-item { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 62px; padding: 6px 2px; background: none; border: 0; color: #fff; font-size: 0.7rem; font-weight: 300; letter-spacing: 0.04em; text-shadow: 0 2px 8px #000; animation: ss-fan-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+#ui .ss-fan-item svg { width: 22px; height: 22px; filter: drop-shadow(0 2px 8px #000); }
+#ui .ss-fan-item.on { color: #60a5fa; }
+#ui .ss-fan-item:nth-child(2) { animation-delay: 0.04s; }
+#ui .ss-fan-item:nth-child(3) { animation-delay: 0.08s; }
+#ui .ss-fan-item:nth-child(4) { animation-delay: 0.12s; }
+#ui .ss-fan-item:nth-child(5) { animation-delay: 0.16s; }
+@keyframes ss-fan-in { from { opacity: 0; transform: translateY(18px) scale(0.86); } }
+#ui .ss-hud-brand { font-size: 0.95rem; letter-spacing: 0.08em; white-space: nowrap; }
+#ui .ss-hud-counter { padding-left: 2px !important; }
+#ui .ss-hud-brand { display: inline !important; }
+#room-root:has(.ss-fan) .ss-ctile-name { opacity: 0; }
+
+/* Ventana de transmitir: iconos a su tamaño y tarjetas ligeras */
+.ss-bc-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background: transparent; }
+.ss-bc-card-header { display: flex; align-items: center; gap: 12px; }
+.ss-bc-card-icon, .ss-bc-card-icon svg { width: 26px !important; height: 26px !important; flex: 0 0 26px; }
+.ss-bc-card-titles { display: flex; flex-direction: column; gap: 2px; }
+.ss-tx-picker-row { display: flex; gap: 8px; }
+
+/* Todo traslúcido: se ve el video detrás de menús, chat y ventanas */
+body #modal .veil, body .veil { background: rgba(0, 0, 0, 0.3) !important; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+body #room-root .sheet, body #modal .sheet { background: rgba(4, 6, 12, 0.58) !important; border-color: rgba(255, 255, 255, 0.1) !important; backdrop-filter: blur(20px) saturate(1.3) !important; -webkit-backdrop-filter: blur(20px) saturate(1.3) !important; }
+body #chatp, body #chatp:not(.is-embedded) { background: rgba(4, 6, 12, 0.55) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+body #room-root #toast { background: rgba(4, 6, 12, 0.6) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#dock.ss-hud-dock .orb svg { stroke: currentColor !important; }
