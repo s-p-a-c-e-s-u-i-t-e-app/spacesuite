@@ -15,6 +15,8 @@
 
 **Estado:** versión 7.4 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.4.
 
+**Ahora (24 dic, tarde):** el dueño va a señalar varios puntos de la app que no han mejorado o están mal (también visuales). Juntarlos, separarlos en lógica o imagen y ordenarlos con él antes de cambiar código. Reparto entre chats sin confirmar (propuesta: uno estructura y lógica, otro visuales). La verificación de correo no es falla (cerrado). La rama `arreglo-correo` (otro chat) tiene una limpieza sin publicar: no pisarla.
+
 **Producto:** reuniones de adultos para convivir, inicio en México, 15-20 por reunión. Base gratis y pagos fáciles; lo principal: que no los bloqueen y conectarse cuando sea, sin límite de tiempo.
 
 **Pendiente, en orden**
