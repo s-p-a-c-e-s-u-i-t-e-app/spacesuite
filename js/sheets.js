@@ -1622,15 +1622,8 @@ export class SuperKeyController {
         </header>
         <div class="sk-body" id="sk-messages">
           <div class="sk-msg assistant">
-            Qué onda. Soy tu SUPER KEY, tu compañero inteligente dentro de spaceSUITE. Aquí tienes un espacio seguro, privado y sin barreras para sentir y conectar. Cuéntame qué necesitas y lo resolvemos de volada.
+            Qué onda, qué gusto que estés aquí. Soy SUPER KEY. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.
           </div>
-        </div>
-        <div class="sk-chips" id="sk-chips">
-          <button type="button" class="sk-chip" data-sk-prompt="Explícame cómo funcionan los Latidos para pedir un 1:1">Latidos y 1:1</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Cómo funciona el audio espacial en la sala?">Audio Espacial</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Cómo activo los subtítulos limpios en vivo?">Subtítulos</button>
-          <button type="button" class="sk-chip" data-sk-prompt="Adapta tu lenguaje a LSM o frases directas sin rodeos">LSM / Directo</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Qué recompensas puedo desbloquear en la Mini Tienda?">Mini Tienda</button>
         </div>
         <form class="sk-footer" id="sk-form">
           <input type="text" class="sk-input" id="sk-input" placeholder="Escribe a SUPER KEY…" maxlength="400" autocomplete="off" />
@@ -1684,7 +1677,7 @@ export class SuperKeyController {
 
     const typingDiv = document.createElement('div');
     typingDiv.className = 'sk-msg assistant';
-    typingDiv.innerHTML = '<span style="opacity:0.65">Pensando de volada…</span>';
+    typingDiv.innerHTML = '<span style="opacity:0.65">Te leo con calma…</span>';
     msgsEl.appendChild(typingDiv);
     msgsEl.scrollTop = msgsEl.scrollHeight;
 
@@ -1692,7 +1685,7 @@ export class SuperKeyController {
       const res = await fetch('/api/gemini/super-key', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: this.history }),
+        body: JSON.stringify({ message: text, history: this.history.slice(0, -1) }),
       });
       const data = await res.json().catch(() => null);
       typingDiv.remove();
