@@ -14,6 +14,9 @@ import { canUseVideo } from '../_shared/video-access.ts';
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
 const VIDEO_CALLS_PER_MINUTE = 240;
 
+// Hasta este número de personas el video va directo de teléfono a teléfono
+const DIRECT_MAX_PEERS = 4;
+
 interface StoredRoomSnapshot {
   meta: RoomMeta;
   peers: PeerInfo[];
@@ -189,6 +192,17 @@ export class RoomDurableObject {
       ended: false,
     };
     return this.state;
+  }
+
+  // Una vez que la sala pasa al servidor de video se queda ahí hasta vaciarse (no anda cambiando)
+  private syncTransport(room: StoredRoomSnapshot): void {
+    // Por ahora solo en salas cuyo anfitrión activó la prueba
+    if (!room.meta.directTest) {
+      room.meta.transport = 'sfu';
+      return;
+    }
+    if (room.peers.length > DIRECT_MAX_PEERS || room.peers.some((p) => !p.direct)) room.meta.directOff = true;
+    room.meta.transport = room.meta.directOff ? 'sfu' : 'direct';
   }
 
   private async saveState(): Promise<void> {
@@ -421,6 +435,7 @@ export class RoomDurableObject {
             micOn: false,
             camOn: Boolean(body.camOn),
             requestedAt: Date.now(),
+            direct: body.direct === true,
           });
         }
         await this.saveState();
@@ -464,11 +479,16 @@ export class RoomDurableObject {
         callsSessionId: typeof body.callsSessionId === 'string' ? body.callsSessionId : null,
         camTrackName: typeof body.camTrackName === 'string' ? body.camTrackName : null,
         joinedAt: existing?.joinedAt ?? Date.now(),
+        direct: body.direct === true,
       };
+
+      if (room.peers.every((p) => p.peerId === peerId)) room.meta.directOff = false;
 
       const idx = room.peers.findIndex((p) => p.peerId === peerId);
       if (idx >= 0) room.peers[idx] = peerInfo;
       else room.peers.push(peerInfo);
+      if (role === 'host') room.meta.directTest = body.directTest === true;
+      this.syncTransport(room);
 
       this.setMeta(ws, { peerId, status: 'active', seen: Date.now() });
       await this.scheduleSweep();
@@ -505,6 +525,17 @@ export class RoomDurableObject {
       const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
       if (target && target !== peerId && body.data && typeof body.data === 'object') {
         this.broadcastAll({ type: 'webrtc:signal', fromPeerId: peerId, data: body.data }, new Set([target]));
+      }
+      return;
+    }
+
+    // Dos teléfonos no lograron conectarse directo: toda la sala pasa al servidor de video
+    if (signalType === 'transport:fallback') {
+      if (room.meta.transport === 'direct') {
+        room.meta.directOff = true;
+        this.syncTransport(room);
+        await this.saveState();
+        this.broadcastState();
       }
       return;
     }
@@ -822,8 +853,10 @@ export class RoomDurableObject {
               screenSharing: false,
               speaking: false,
               joinedAt: Date.now(),
+              direct: waitGuest.direct,
             };
             room.peers.push(info);
+            this.syncTransport(room);
             if (socks) {
               for (const s of socks) {
                 this.setMeta(s, { peerId: targetPeerId, status: 'active' });
