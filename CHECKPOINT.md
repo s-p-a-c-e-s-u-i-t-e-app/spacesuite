@@ -13,7 +13,7 @@
 
 **Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.4 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.4.
+**Estado:** versión 7.5 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `c98f209`.
 
 **Ahora (24 dic, tarde):** el dueño va a señalar varios puntos de la app que no han mejorado o están mal (también visuales). Juntarlos, separarlos en lógica o imagen y ordenarlos con él antes de cambiar código. Reparto entre chats sin confirmar (propuesta: uno estructura y lógica, otro visuales). La verificación de correo no es falla (cerrado). La rama `arreglo-correo` (otro chat) tiene una limpieza sin publicar: no pisarla.
 

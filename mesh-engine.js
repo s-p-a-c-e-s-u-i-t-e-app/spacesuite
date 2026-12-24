@@ -10,7 +10,7 @@
   const TICK_MS = 2000;
   const RETRY_AFTER_MS = 6000; // sin conectar: se vuelve a ofrecer
   const GIVE_UP_NEW_MS = 16000; // nunca conectó: se rinde
-  const GIVE_UP_LOST_MS = 30000; // se cayó y no volvió
+  const GIVE_UP_LOST_MS = 50000; // se cayó y no volvió
   const MAX_BITRATE = [1500000, 1500000, 900000, 600000];
 
   const newId = () => Math.random().toString(36).slice(2, 10);
