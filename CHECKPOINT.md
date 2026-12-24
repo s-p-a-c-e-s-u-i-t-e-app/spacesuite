@@ -23,6 +23,7 @@
 1. Probar en teléfonos: versión 7.4, dictado, traducción, compartir pantalla. Revisado en código el 24 dic (sin teléfono): sintaxis correcta; la traducción no se pudo probar en vivo. Compartir pantalla normalmente no funciona en navegadores de celular (Android ni iPhone); no contarlo como falla nueva. La idea de hacer APK quedó de lado.
 2. Planes, prueba y ventana de pago con aprobación del dueño (en el servidor). Propuesta sin confirmar: Gratis (sala de 4, sin límite de tiempo), prueba 7 días, Noche $49, Semana $99, Mes $179 MXN. Cobro manual al inicio (transferencia, depósito en tienda, Clip). Hoy la app no cobra nada y "Latidos"/prueba se guardan solo en el teléfono.
 3. Salas de 4 directas entre teléfonos (aprobado junto con Cloudflare para salas de pago).
+   - EN PRUEBA (rama `salas-directas`, sin publicar): `mesh-engine.js` + `meta.transport` en la sala. Solo se activa si el anfitrión abre la app con `?directo=1` (`?directo=0` lo apaga). Con 5 personas, app vieja o conexión fallida pasa solo al servidor de video y ahí se queda hasta vaciarse. Probado con 4 teléfonos simulados; falta en teléfonos reales. Ojo privacidad: en directo los participantes pueden ver la IP de los demás. Para activarlo para todos: quitar la condición `directTest` en `syncTransport`.
 4. Bajar consumo de video y probar con 10-20 personas. Material para redes.
 
 ## Notas del dueño (de otros chats)

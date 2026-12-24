@@ -113,6 +113,8 @@ export interface PublishedTrackRef {
 }
 
 export interface PeerInfo {
+  // Su app sabe conectar video directo
+  direct?: boolean;
   peerId: string;
   clientId: string;
   name: string;
@@ -134,6 +136,7 @@ export interface PeerInfo {
 }
 
 export interface WaitingGuest {
+  direct?: boolean;
   peerId: string;
   clientId: string;
   name: string;
@@ -196,6 +199,9 @@ export interface RoomBroadcastState {
 }
 
 export interface RoomMeta {
+  transport?: 'direct' | 'sfu';
+  directOff?: boolean;
+  directTest?: boolean;
   code: string;
   pass?: string;
   locked: boolean;

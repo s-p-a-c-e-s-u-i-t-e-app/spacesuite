@@ -1,7 +1,26 @@
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
+// Video directo entre teléfonos para salas pequeñas (window.MeshEngine)
+import '../mesh-engine.js';
 // Personas que caben en una sala (el servidor usa el mismo número)
 export const ROOM_CAPACITY = 50;
+
+// Interruptor de prueba del video directo: abrir la app con ?directo=1 (o ?directo=0 para apagarlo).
+// Solo cuenta el del teléfono anfitrión.
+const DIRECT_TEST_KEY = 'spacesuite_directo';
+try {
+  const flag = new URLSearchParams(window.location.search).get('directo');
+  if (flag) window.localStorage.setItem(DIRECT_TEST_KEY, flag === '1' ? '1' : '0');
+} catch {
+  // sin almacenamiento no hay modo de prueba
+}
+function directTestOn() {
+  try {
+    return window.localStorage.getItem(DIRECT_TEST_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 // Videos que un celular baja a la vez; los demás se ven como foto hasta que se acercan
 const MAX_LIVE_VIDEOS = 12;
 
@@ -403,9 +422,15 @@ export class RoomEngine {
     }
   }
 
+  // La sala decide: directo entre teléfonos (pocos) o por el servidor de video (muchos)
+  _wantedTransport() {
+    return this.state.meta?.transport === 'direct' && window.MeshEngine ? 'direct' : 'sfu';
+  }
+
   _ensureSfuEngine() {
     if (this.sfu || this._destroyed) return this.sfu;
-    const EngineApi = typeof window !== 'undefined' ? window.SfuEngine : null;
+    const kind = this._wantedTransport();
+    const EngineApi = typeof window !== 'undefined' ? (kind === 'direct' ? window.MeshEngine : window.SfuEngine) : null;
     if (!EngineApi || typeof EngineApi.create !== 'function') {
       this._emit({ mediaNotice: 'No se encontró el motor de video en la página.' });
       return null;
@@ -435,6 +460,9 @@ export class RoomEngine {
       selfUid: this.peerId,
       maxLive: MAX_LIVE_VIDEOS,
       transport,
+      signal: (targetPeerId, data) => this._sendSignal({ type: 'webrtc:signal', targetPeerId, data }),
+      isAway: (uid) => Boolean(this.state.peers.find((p) => p.peerId === uid)?.away),
+      onDirectFailed: () => this._sendSignal({ type: 'transport:fallback' }),
       getIce: async () => {
         await this._loadIceServers();
         return { iceServers: this.iceServers };
@@ -468,6 +496,11 @@ export class RoomEngine {
       },
     });
 
+    if (this.state.meta?.directTest) {
+      this._emit({
+        mediaNotice: kind === 'direct' ? 'Prueba: video directo entre teléfonos' : 'Prueba: video por el servidor',
+      });
+    }
     this._syncSfuWithRoomPeers();
     return this.sfu;
   }
@@ -595,7 +628,8 @@ export class RoomEngine {
 
     for (const peer of this.state.peers) {
       if (!peer?.peerId || peer.peerId === this.peerId) continue;
-      if (peer.callsSessionId && peer.camTrackName) {
+      const sameEngine = (peer.callsSessionId === 'direct') === (this.sfu.kind === 'direct');
+      if (peer.callsSessionId && peer.camTrackName && sameEngine) {
         withVideo.add(peer.peerId);
         this.sfu.setPeer({
           uid: peer.peerId,
@@ -795,6 +829,9 @@ export class RoomEngine {
 
     this._emit(nextStatePatch);
 
+    // La sala cambió de forma de conectar (entró la quinta persona, o el directo falló)
+    if (this.sfu && (this.sfu.kind || 'sfu') !== this._wantedTransport()) this._closeAllP2P();
+
     if (nextEmitter === this.peerId && prevEmitter !== this.peerId) {
       this._disableLocalCamForEmitter();
     }
@@ -879,6 +916,11 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'webrtc:signal') {
+      if (msg.data?.k === 'direct') this.sfu?.onSignal?.(msg.fromPeerId, msg.data);
+      return;
+    }
+
     if (msg.type === 'room:waiting') {
       this._emit({ status: 'waiting' });
       return;
@@ -888,7 +930,9 @@ export class RoomEngine {
       this.reconnectAttempts = 0;
       // Si el video sigue conectado y el servidor conservó mi sesión, no se reinicia nada
       const keepVideo = Boolean(
-        this.sfu && this.sfu.status === 'live' && msg.self?.callsSessionId && msg.self.callsSessionId === this.sfu.sid,
+        this.sfu && this.sfu.status === 'live' && msg.self?.callsSessionId && msg.self.callsSessionId === this.sfu.sid &&
+          msg.self.camTrackName === this.sfu.ticket &&
+          (this.sfu.kind || 'sfu') === (msg.meta?.transport || 'sfu'),
       );
       if (!keepVideo) this._closeAllP2P();
       const incomingPeers = Array.isArray(msg.peers) ? msg.peers : [msg.self];
@@ -1023,6 +1067,8 @@ export class RoomEngine {
             micOn: Boolean(joinPayload.micOn),
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
+            direct: Boolean(window.MeshEngine),
+            directTest: directTestOn(),
             // Si mi video sigue vivo, se avisa para conservarlo al reentrar
             callsSessionId: this.sfu && this.sfu.status === 'live' ? this.sfu.sid || undefined : undefined,
             camTrackName: this.sfu && this.sfu.status === 'live' ? this.sfu.ticket || undefined : undefined,
