@@ -1,4 +1,26 @@
-# CHECKPOINT spaceSUITE — 22 dic 2026
+# CHECKPOINT spaceSUITE — 24 dic 2026
+
+## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
+**Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
+**Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
+
+**Cómo trabajar con el dueño**
+- Español, breve, sin tecnicismos; decirle solo lo que debe hacer él. Trabaja desde el celular, sin computadora.
+- Entregar al terminar un bloque; revisar antes la app completa (sintaxis, lógica, funciones, encimados). Ahorrar pasos y tokens.
+- Nunca pedir ni pegar claves en el chat (van en variables de Cloudflare). No publicar datos personales.
+- Solo recursos sin costo. Pedir permiso antes de publicar en `main`. Solo una cuenta publica.
+
+**Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado.
+
+**Estado:** versión 7.2 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.2.
+
+**Producto:** reuniones de adultos para convivir, inicio en México, 15-20 por reunión. Base gratis y pagos fáciles; lo principal: que no los bloqueen y conectarse cuando sea, sin límite de tiempo.
+
+**Pendiente, en orden**
+1. Probar en teléfonos: versión 7.2, dictado, traducción, compartir pantalla.
+2. Planes, prueba y ventana de pago con aprobación del dueño (en el servidor). Propuesta sin confirmar: Gratis (sala de 4, sin límite de tiempo), prueba 7 días, Noche $49, Semana $99, Mes $179 MXN. Cobro manual al inicio (transferencia, depósito en tienda, Clip). Hoy la app no cobra nada y "Latidos"/prueba se guardan solo en el teléfono.
+3. Salas de 4 directas entre teléfonos (aprobado junto con Cloudflare para salas de pago).
+4. Bajar consumo de video y probar con 10-20 personas. Material para redes.
 
 ## Hecho
 - Video por Cloudflare Calls funcionando (audio y cámara probados con 2 y 3 personas).
