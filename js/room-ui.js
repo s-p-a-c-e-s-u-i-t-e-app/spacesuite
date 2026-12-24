@@ -65,6 +65,8 @@ import {
   renderShareSheetHtml,
 } from './sheets.js';
 
+import { SuperKeyBubble } from './superkey-bubble.js';
+
 const VIDEO_FILTERS = [
   { id: 'natural', label: 'Original' },
   { id: 'emerald', label: 'Cine' },
@@ -362,6 +364,14 @@ export class RoomController {
     this.backShieldEl = this.mountEl.querySelector('#back-shield');
     this.backPillEl = this.mountEl.querySelector('#back-pill');
     this.endEl = this.mountEl.querySelector('#end');
+
+    this.skBubble = new SuperKeyBubble(this.mountEl.querySelector('#room-root') || this.mountEl, {
+      send: (text) => this.engine.sendChat(text, null),
+      show: () => this._setSheet('broadcast'),
+      ask: () => this._setSheet('superkey'),
+      moderate: () => this._setSheet('people'),
+      toast: (text) => this.showToast(text),
+    });
 
     this.chatHud = new ChatHudController(this.mountEl.querySelector('#room-chat-slot'), {
       embedded: false,
@@ -727,6 +737,8 @@ export class RoomController {
       );
     }
     this._prevWaitingCount = st.waiting.length;
+
+    this.skBubble?.update(st, { hidden: this.chatOpen });
 
     const latestMsg = st.messages?.[st.messages.length - 1];
     if (latestMsg && latestMsg.id !== this._lastMsgNotifiedId) {
@@ -1511,6 +1523,7 @@ export class RoomController {
   }
 
   _renderUiAndDock() {
+    if (this.skBubble) this.skBubble.update(this.engine.state, { hidden: this.chatOpen });
     const st = this.engine.state;
     const show = st.status === 'connected' && Boolean(st.self);
     this.uiEl.hidden = !show;
@@ -2176,7 +2189,7 @@ export class RoomController {
         this.fan = null;
         this._renderUiAndDock();
       }
-      if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile-name, #chatp')) {
+      if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile-name, #chatp, #skb')) {
         this._resetHudTimer();
         return;
       }
@@ -2944,6 +2957,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    this.skBubble?.destroy();
     if (this.speechRecognizer) {
       try {
         this.speechRecognizer.onend = null;
