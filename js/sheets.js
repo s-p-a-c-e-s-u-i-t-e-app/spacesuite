@@ -727,6 +727,7 @@ export class ChatHudController {
     this.mountEl.innerHTML = `
       <div id="chatp" class="chat-hud ${this.embedded ? 'is-embedded' : ''}" ${this.embedded ? '' : 'hidden'}>
         <div class="chat-hud-head">
+          <h2 class="chat-title">Chat</h2>
           <div id="ctabs"></div>
           <div class="chat-head-acts">
             <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
