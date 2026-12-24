@@ -4942,9 +4942,9 @@ body:not(.fit) #ss-stage-vid {
 }
 
 .ss-ctile.is-away .ss-ctile-name::after {
-  content: '· ausente';
+  content: '· ya vuelve';
   display: block;
-  color: #fcd34d;
+  color: #93a5ee;
 }
 
 .ss-carousel-dots {

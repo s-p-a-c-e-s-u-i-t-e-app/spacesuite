@@ -161,3 +161,8 @@ body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spot
 #skb .skb-badge b { font-size: 1.15rem; }
 #skb .skb-badge span { letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.75rem; color: #8fa3ee; }
 body.open #skb .skb-orb, body:has(.ss-fan) #skb .skb-orb { display: none; }
+
+/* La S de la marca en lugar de la inicial */
+.ss-smark { width: 56%; height: 56%; display: block; color: #fff; flex: none; }
+.row i.av .ss-smark { margin: auto; }
+body #room-root #ss-workspace .ss-ctile .ss-ctile-av { border: 1px solid rgba(147, 165, 238, 0.7) !important; background: rgba(31, 63, 209, 0.18) !important; box-shadow: none !important; }

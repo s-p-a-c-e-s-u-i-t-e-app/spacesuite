@@ -44,6 +44,7 @@ import {
   iconWave,
   playSpatialHeartbeatSound,
   renderLinkedTextHtml,
+  S_MARK,
 } from './icons.js';
 import {
   ACCENT_TOKENS,
@@ -1272,7 +1273,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
               const isEmitting = emitterId === p.peerId || p.isEmitter;
               return `
                 <div class="row">
-                  <i class="av" style="background:${getPeerTint(p.peerId)}">${esc(p.initial)}</i>
+                  <i class="av" style="background:${getPeerTint(p.peerId)}">${S_MARK}</i>
                   <span>
                     <b>${isMe ? 'Tú' : esc(p.name)}</b>
                     <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''}</small>

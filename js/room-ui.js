@@ -36,6 +36,7 @@ import {
   iconWifi,
   playSound,
   playSpatialHeartbeatSound,
+  S_MARK,
 } from './icons.js';
 import {
   addLatidos,
@@ -1016,7 +1017,7 @@ export class RoomController {
       if (avatar) {
         av.innerHTML = `<img src="${esc(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
       } else {
-        av.textContent = (this.nameInput.trim()[0] || this.user?.name?.[0] || 'S').toUpperCase();
+        av.innerHTML = S_MARK;
       }
     }
 
@@ -1374,7 +1375,7 @@ export class RoomController {
       if (isSelf && selfAvatar) {
         entry.av.innerHTML = `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
       } else {
-        entry.av.textContent = (peer.initial || peer.name?.[0] || 'S').toUpperCase();
+        entry.av.innerHTML = S_MARK;
       }
       const micStatus = peer.micOn ? '' : ' · sin mic';
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
@@ -1824,7 +1825,7 @@ export class RoomController {
         v.style.position = 'absolute';
         v.style.inset = '0';
         const sp = document.createElement('span');
-        sp.textContent = this.peekPeer.initial;
+        sp.innerHTML = S_MARK;
         pv.appendChild(v);
         pv.appendChild(sp);
         this._peekVideoEl = v;
@@ -2267,8 +2268,6 @@ export class RoomController {
     this.prejoinSlot.addEventListener('input', (e) => {
       if (e.target.id === 'pre-name') {
         this.nameInput = e.target.value;
-        const av = this.prejoinSlot.querySelector('#pre-avatar');
-        if (av) av.textContent = (this.nameInput.trim()[0] || this.user?.name?.[0] || 'S').toUpperCase();
       } else if (e.target.id === 'pre-pass') {
         this.passInput = e.target.value.toUpperCase();
         e.target.value = this.passInput;
