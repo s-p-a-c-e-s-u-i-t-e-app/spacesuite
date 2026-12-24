@@ -245,3 +245,7 @@ body #landing-screen .brand-subtitle { text-shadow: 0 1px 8px #000; }
 .qr-sheet p, .suite-legal { font-weight: 300; font-size: 0.8rem; opacity: 0.7; }
 .suite-legal { text-align: center; margin-top: 18px; }
 .suite-legal a { color: inherit; }
+
+/* La insignia no tapa las ventanas abiertas */
+body.open #skb .skb-badge { display: none; }
+#skb:has(.skb-panel:not([hidden])) .skb-badge { top: 9%; }
