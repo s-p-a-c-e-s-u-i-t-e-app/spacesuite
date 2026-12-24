@@ -306,21 +306,16 @@ export class RoomController {
           </div>
 
           <div id="end-promo" class="ss-promo-stage" hidden>
-            <div class="ss-promo-banner">
-              <img class="ss-promo-cover" src="/assets/brand/spacesuite-x-card-1200x675.jpg" alt="SPACE SUITE" />
-              <div class="ss-promo-badge">
-                <img src="/assets/icon-512.png?v=7" alt="" width="36" height="36" />
-                <div>
-                  <b>SPACE SUITE</b>
-                  <small id="dur">Duración · 00:00</small>
-                </div>
-              </div>
+            <div class="ss-fin-marca">
+              <img src="/assets/icon-512.png?v=9" alt="" width="84" height="84" />
+              <b>SPACE SUITE</b>
             </div>
             <h2 id="end-title">SUITE finalizada</h2>
-            <p class="ss-promo-copy">Tu espacio privado de video en alta definición, audio espacial y salas protegidas.</p>
+            <p class="ss-fin-en" id="end-en">ROOM ENDED</p>
+            <small id="dur">Duración · 00:00</small>
             <div class="bs">
-              <button class="tr-b p" id="end-share" type="button">Compartir spaceSUITE</button>
-              <button class="tr-b" id="mine" type="button" hidden>Crear mi propia SUITE</button>
+              <button class="tr-b p" id="end-share" type="button">Compartir enlace</button>
+              <button class="tr-b" id="mine" type="button" hidden>Nueva Suite</button>
               <button class="tr-g" id="home" type="button">Ir al inicio</button>
             </div>
           </div>
@@ -2050,7 +2045,9 @@ export class RoomController {
       }
       return;
     }
-    this.endEl.querySelector('#end-title').textContent = this.endTitle || 'SUITE finalizada';
+    const left = this.endTitle === 'Sesión finalizada' || this.endTitle === 'Hasta pronto';
+    this.endEl.querySelector('#end-title').textContent = left ? 'Saliste de la sala' : 'Sala terminada';
+    this.endEl.querySelector('#end-en').textContent = left ? 'YOU LEFT THE ROOM' : 'ROOM ENDED';
     this.endEl.querySelector('#dur').textContent = `Duración · ${formatDuration(this.finalDurationSec)}`;
     this.endEl.querySelector('#mine').hidden = !this.user;
     if (wasHidden) {

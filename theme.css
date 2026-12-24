@@ -177,3 +177,32 @@ body #chatp .cb input, body #chatp .cb input:focus { background: none; border: 0
 body #chatp .cb .orb { background: none; border: 0; box-shadow: none; color: #fff; margin-right: -10px; }
 body #chatp .cb .orb svg { width: 22px; height: 22px; stroke-width: 1.2; }
 body #chatp .cb:focus-within { border-top-color: #1f3fd1; }
+/* Portada con foto (maqueta) */
+body #landing-screen { background: #000 !important; justify-content: flex-start !important; padding-top: calc(28px + env(safe-area-inset-top, 0px)) !important; }
+body #landing-screen .portada-foto { position: absolute; left: 50%; translate: -50% 0; top: 18%; bottom: 0; width: 100%; max-width: 560px; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: linear-gradient(#000 0, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.9) 84%, #000 100%), url('/assets/brand/portada.jpg') center top / cover no-repeat; }
+body #landing-screen.con-foto .portada-foto { opacity: 1; }
+body #landing-screen > :not(.portada-foto) { position: relative; z-index: 1; }
+body #landing-screen .brand-icon { width: 76px !important; height: 76px !important; margin: 0 0 12px !important; flex: none; }
+body #landing-screen .brand-icon-img, body #landing-screen .brand-s { width: 100% !important; height: 100% !important; }
+body #landing-screen .brand-title { font-size: 1.7rem !important; line-height: 1.1 !important; margin: 0 !important; letter-spacing: 0.08em !important; display: flex; flex-direction: row !important; gap: 0.35em; }
+body #landing-screen .brand-subtitle { font-size: 0.7rem !important; font-weight: 300 !important; letter-spacing: 0.18em !important; margin: 8px 0 0 !important; }
+body #landing-screen .action-group, body #landing-screen .consent { margin-top: auto !important; margin-bottom: env(safe-area-inset-bottom, 0px) !important; }
+body #landing-screen .action-group .btn-enter { max-width: 230px !important; align-self: center; }
+body #landing-screen .action-group .btn-install { min-height: 36px; background: none !important; border: 0 !important; box-shadow: none !important; font-weight: 300 !important; font-size: 0.75rem !important; }
+@media (max-height: 500px) { body #landing-screen .portada-foto { top: 0; opacity: 0; } body #landing-screen.con-foto .portada-foto { opacity: 0.45; } }
+/* Pantalla final (maqueta) */
+body #room-root .end { background: linear-gradient(transparent 12%, #000 54%), url('/assets/brand/sala-fin.jpg') top center / 100% 55% no-repeat #000 !important; }
+body #room-root .end .ss-promo-stage { background: none; border: 0; box-shadow: none; text-align: center; }
+.ss-fin-marca { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 34px; }
+.ss-fin-marca img { border-radius: 20px; }
+.ss-fin-marca b { font-size: 1.35rem; letter-spacing: 0.08em; }
+body #room-root .end h2 { text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
+body #room-root .end .ss-fin-en { margin: 4px 0 10px; font-weight: 300; letter-spacing: 0.14em; opacity: 0.7; }
+body #room-root .end #dur { display: block; margin-bottom: 30px; opacity: 0.55; font-weight: 300; }
+body #room-root .end .bs { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+body #room-root .end .bs button { width: 240px; min-height: 48px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; font-size: 0.82rem; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; box-shadow: none; }
+body #room-root .end .bs #mine { border-color: #1f3fd1; order: -1; }
+body #room-root .end .bs #home { border: 0; background: none; text-transform: none; font-weight: 300; }
+body #room-root .end .bs button[hidden] { display: none; }
+body #landing-screen .brand-title, .ss-fin-marca b { font-family: var(--sys) !important; font-weight: 500 !important; }
+body #landing-screen .brand-subtitle { text-shadow: 0 1px 8px #000; }
