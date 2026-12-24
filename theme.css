@@ -138,9 +138,15 @@ body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spot
 /* Chat: la transparencia elegida en Ajustes sí se aplica */
 body #chatp, body #chatp:not(.is-embedded) { background: rgba(0, 0, 0, var(--chat-alpha, 0.45)) !important; }
 .chat-head-acts [hidden] { display: none !important; }
-.suite-h { margin: 18px 0 8px; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
 #suite-chat { max-height: none; overflow: visible; flex: none; padding: 0; }
 /* De lado: las ventanas no tapan la barra de arriba */
 @media (orientation: landscape) and (max-height: 500px) {
   body #room-root .sheet { max-height: calc(100dvh - 100px) !important; }
 }
+/* Ajustes en pestañas */
+.suite-tabs { display: flex; margin: 0 0 8px; flex: none; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.suite-tabs button { flex: 1; min-height: 44px; padding: 0 4px; background: none; border: 0; border-bottom: 2px solid transparent; color: inherit; font: 300 0.92rem var(--sys); opacity: 0.6; cursor: pointer; }
+.suite-tabs button[aria-selected="true"] { opacity: 1; border-bottom-color: #1f3fd1; }
+.suite-sheet #suite-chat { margin-top: 12px; }
+/* Mismo alto en todas: las pestañas no brincan al cambiar */
+body #room-root .sheet.suite-sheet { height: min(460px, calc(100dvh - 180px)); }

@@ -1458,61 +1458,41 @@ export function renderRoomSheetHtml(sheet, ctx) {
     const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
+    const tabs = [['sala', 'Sala'], ['chat', 'Chat'], ['cuenta', 'Cuenta'], ['suite', 'Suite']];
+    const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'sala';
+    const row = (title, sub, act, icon, extra = '') => `
+          <div class="row">
+            <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+            <button type="button" class="orb sm" aria-label="${title}" data-act="${act}" ${extra}>${icon}</button>
+          </div>`;
+    const panels = {
+      sala: () =>
+        row('Invitar', isRoomFull ? 'Llena' : 'Enlace o clave', 'open-invite', iconShare(), isRoomFull ? 'disabled' : '') +
+        row('Modo de vista', 'Mosaico, Foco o Cine', 'open-view', iconGrid()) +
+        row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`) +
+        row('Reconectar cámara/mic', '', 'retry-media', iconCam()) +
+        (isHost ? row('Control de sala', waitingCount > 0 ? `${waitingCount} en espera` : '', 'open-mod', iconShield()) : ''),
+      chat: () =>
+        row('Sonidos y alertas', silentMode ? 'Silenciado' : 'Activo', 'toggle-silent', iconBell(silentMode), `aria-pressed="${!silentMode}"`) +
+        `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
+      cuenta: () =>
+        row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
+        row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
+        (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : ''),
+      suite: () =>
+        row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
+        row('SUPER KEY', 'Tu guía', 'open-superkey', iconSuperKey()),
+    };
     return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Ajustes</h2>
-        <div id="sf">
-          <div class="row">
-            <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
-            <button type="button" class="orb sm" data-act="app-update" aria-label="Actualizar app">↻</button>
-          </div>
-          <div class="row">
-            <span><b>Invitar</b><small>${isRoomFull ? 'Llena' : 'Enlace o clave'}</small></span>
-            <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite">${iconShare()}</button>
-          </div>
-          <div class="row">
-            <span><b>Modo de vista</b><small>Mosaico, Foco o Cine</small></span>
-            <button type="button" class="orb sm" data-act="open-view">${iconGrid()}</button>
-          </div>
-          <div class="row">
-            <span><b>Subtítulos</b><small>${subtitlesActive ? 'Activos' : 'Apagados'}</small></span>
-            <button type="button" class="orb sm ${subtitlesActive ? 'active-mint' : ''}" aria-pressed="${subtitlesActive}" data-act="toggle-subtitles">${iconSubtitles()}</button>
-          </div>
-          <div class="row">
-            <span><b>Sonidos y alertas</b><small>${silentMode ? 'Silenciado' : 'Activo'}</small></span>
-            <button type="button" class="orb sm ${!silentMode ? 'active-mint' : ''}" aria-pressed="${!silentMode}" data-act="toggle-silent">${iconBell(silentMode)}</button>
-          </div>
-          <div class="row">
-            <span><b>SUPER KEY</b></span>
-            <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-superkey">${iconSuperKey()}</button>
-          </div>
-          <div class="row">
-            <span><b>Tienda de Latidos</b></span>
-            <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-tienda">${iconReaction('heartbeat')}</button>
-          </div>
-          <div class="row">
-            <span><b>Mi cuenta</b></span>
-            <button type="button" class="orb sm" data-act="open-acct">${iconUsers()}</button>
-          </div>
-          ${
-            isHost
-              ? `<div class="row">
-                  <span><b>Control de sala</b>${waitingCount > 0 ? `<small style="color:var(--cobalt-hi)">${waitingCount} en espera</small>` : ''}</span>
-                  <button type="button" class="orb sm ${waitingCount > 0 ? 'active-mint' : ''}" data-act="open-mod">${iconShield()}</button>
-                </div>`
-              : ''
-          }
-          ${
-            isAdmin
-              ? `<div class="row">
-                  <span><b>Admin</b></span>
-                  <button type="button" class="orb sm active-mint" data-act="open-admin">${iconChart()}</button>
-                </div>`
-              : ''
-          }
-          <h3 class="suite-h">Chat</h3>
-          <div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>
+        <div class="suite-tabs" role="tablist">
+          ${tabs
+            .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-stab="${k}">${l}${k === 'sala' && isHost && waitingCount > 0 ? ' •' : ''}</button>`)
+            .join('')}
+        </div>
+        <div id="sf">${panels[tab]()}
         </div>
       </section>
     `;

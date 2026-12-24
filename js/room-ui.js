@@ -1680,7 +1680,7 @@ export class RoomController {
     } else if (this.sheet === 'acct') {
       sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
-      sheetSig += `|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.suiteTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     } else if (this.sheet === 'leave-confirm') {
@@ -1781,6 +1781,7 @@ export class RoomController {
           draftName: this.draftName,
           silentMode: this.silentMode,
           chatSettings: this.chatSettings,
+          suiteTab: this.suiteTab,
           subtitlesActive: this.subtitlesActive,
           waitingCount: st.waiting.length,
           broadcastSnapshot,
@@ -2595,6 +2596,11 @@ export class RoomController {
       if (csBtn) {
         const fs = csBtn.getAttribute('data-cs-fs');
         return this._setChatSettings(fs ? { fontSize: fs } : { accent: csBtn.getAttribute('data-cs-acc') });
+      }
+      const stab = e.target.closest('[data-stab]')?.getAttribute('data-stab');
+      if (stab) {
+        this.suiteTab = stab;
+        return this._renderAll();
       }
       if (act === 'close') return this._setSheet(null);
       if (act === 'confirm-leave-all') {
