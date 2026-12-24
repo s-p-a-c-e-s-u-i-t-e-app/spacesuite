@@ -947,6 +947,7 @@
   <body class="rd">
     <!-- PORTADA PRINCIPAL -->
     <main id="landing-screen" aria-label="Inicio de SPACE SUITE">
+      <div class="portada-foto" aria-hidden="true"></div>
       <div class="brand-icon" aria-hidden="true">
         <img class="brand-icon-img" src="/assets/icon-512.png?v=9" alt="SPACE SUITE" width="146" height="146" />
         <svg class="brand-s" viewBox="0 0 512 512">
@@ -960,12 +961,12 @@
       </h1>
 
       <p class="brand-subtitle">
-        SALAS DE <span class="crimson">VIDEO PRIVADAS</span>
+        SALA PRIVADA · PRIVATE SUITE
       </p>
 
       <div class="action-group" id="landing-actions" hidden>
         <button id="btn-enter-suite" type="button" class="btn-suite btn-enter">
-          ENTRAR A LA SUITE →
+          ENTRAR →
         </button>
         <button id="btn-install-app" type="button" class="btn-suite btn-install" hidden>
           INSTALAR
@@ -1011,6 +1012,7 @@
           accepted = Boolean(window.localStorage.getItem(CONSENT_KEY));
         } catch (_) {}
         window.__SS_CONSENT__ = accepted;
+        if (accepted) landing.classList.add('con-foto');
 
         // Con enlace de invitación entra directo; si no, apertura animada
         if (directRoom && accepted) {
@@ -1033,6 +1035,7 @@
             window.localStorage.setItem(CONSENT_KEY, new Date().toISOString());
           } catch (_) {}
           window.__SS_CONSENT__ = true;
+          landing.classList.add('con-foto');
           consent.hidden = true;
           if (directRoom) landing.classList.add('hidden');
           else actions.hidden = false;

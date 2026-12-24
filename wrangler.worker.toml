@@ -21,3 +21,16 @@ new_sqlite_classes = ["RoomDurableObject"]
 binding = "DB"
 database_name = "spacesuite"
 database_id = "dc6bc4bc-70ea-43b4-a1d3-138ab850156b"
+
+# Vistas previas de ramas (no heredan lo de arriba).
+# OJO: usan la MISMA base de cuentas que la app real.
+[previews]
+
+[[previews.durable_objects.bindings]]
+name = "ROOM_DO"
+class_name = "RoomDurableObject"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "spacesuite"
+database_id = "dc6bc4bc-70ea-43b4-a1d3-138ab850156b"
