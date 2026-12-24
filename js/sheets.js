@@ -20,7 +20,6 @@ import {
   iconLoop,
   iconMediaPlaylist,
   iconMic,
-  iconMinimize,
   iconMuteAll,
   iconNext,
   iconPause,
@@ -44,6 +43,7 @@ import {
   iconWave,
   playSpatialHeartbeatSound,
   renderLinkedTextHtml,
+  iconChevronDown,
 } from './icons.js';
 import {
   ACCENT_TOKENS,
@@ -635,6 +635,51 @@ function formatMessageTime(ts) {
   }
 }
 
+export function chatSettingsHtml(settings) {
+  return `
+      <div class="cs-row">
+        <div class="cs-label"><b>Transparencia</b><span>${settings.opacity}%</span></div>
+        <input type="range" min="20" max="85" step="5" value="${settings.opacity}" class="cs-slider" data-cs-opacity aria-label="Transparencia del fondo" />
+      </div>
+      <div class="cs-row">
+        <div class="cs-label"><b>Tamaño de texto</b></div>
+        <div class="cs-seg">
+          ${[
+            ['sm', 'Chico'],
+            ['md', 'Normal'],
+            ['lg', 'Grande'],
+          ]
+            .map(
+              ([k, lbl]) =>
+                `<button type="button" class="${settings.fontSize === k ? 'on' : ''}" data-cs-fs="${k}">${lbl}</button>`,
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="cs-row">
+        <div class="cs-label"><b>Color de tus burbujas</b></div>
+        <div class="cs-accents">
+          ${Object.keys(ACCENT_TOKENS)
+            .map((k) => {
+              const tok = ACCENT_TOKENS[k];
+              return `<button type="button" class="cs-swatch ${settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i style="background:${tok.swatch}"></i><span>${tok.label}</span></button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+      <div class="cs-switches">
+        <label class="cs-switch">
+          <span>Sonido de mensajes</span>
+          <input type="checkbox" ${settings.soundEnabled ? 'checked' : ''} data-cs-sound />
+        </label>
+        <label class="cs-switch">
+          <span>Vista previa flotante</span>
+          <input type="checkbox" ${settings.toastEnabled ? 'checked' : ''} data-cs-toast />
+        </label>
+      </div>
+  `;
+}
+
 export class ChatHudController {
   constructor(mountEl, { embedded = false, onSend, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
@@ -684,9 +729,9 @@ export class ChatHudController {
         <div class="chat-hud-head">
           <div id="ctabs"></div>
           <div class="chat-head-acts">
-            <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat espacial" title="Minimizar chat para ampliar cámaras">${iconMinimize()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat">${iconSettings()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" ${this.embedded ? 'hidden' : ''}>${iconClose()}</button>
+            <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat" hidden>${iconSettings()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" hidden>${iconClose()}</button>
           </div>
         </div>
         <div id="chat-settings-box" class="chat-settings" role="region" aria-label="Ajustes del chat" hidden></div>
@@ -718,6 +763,11 @@ export class ChatHudController {
     this.jumpBtn = this.mountEl.querySelector('#chat-jump');
     this.formEl = this.mountEl.querySelector('#cb');
     this.inputEl = this.mountEl.querySelector('#ci');
+
+    // Tocar un botón no debe cerrar el teclado: si se cierra, el panel se mueve y el toque se pierde.
+    this.hudEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) e.preventDefault();
+    });
 
     if (this.minBtn) {
       this.minBtn.addEventListener('click', () => this.onToggleMinimize());
@@ -823,6 +873,7 @@ export class ChatHudController {
       this.hudEl.style.bottom = '';
       this.hudEl.style.maxHeight = '';
     }
+    this.hudEl.style.setProperty('--chat-alpha', alpha);
     this.hudEl.style.setProperty('--chat-bubble-bg', accent.bg);
     this.hudEl.style.setProperty('--chat-bubble-border', accent.border);
     this.hudEl.style.setProperty('--chat-msg-size', fontSizeCss);
@@ -834,48 +885,7 @@ export class ChatHudController {
     this.bodyBox.style.display = this.settingsOpen ? 'none' : 'flex';
     if (!this.settingsOpen) return;
 
-    this.settingsBox.innerHTML = `
-      <div class="cs-row">
-        <div class="cs-label"><b>Transparencia</b><span>${this.settings.opacity}%</span></div>
-        <input type="range" min="20" max="85" step="5" value="${this.settings.opacity}" class="cs-slider" data-cs-opacity aria-label="Transparencia del fondo" />
-      </div>
-      <div class="cs-row">
-        <div class="cs-label"><b>Tamaño de texto</b></div>
-        <div class="cs-seg">
-          ${[
-            ['sm', 'Chico'],
-            ['md', 'Normal'],
-            ['lg', 'Grande'],
-          ]
-            .map(
-              ([k, lbl]) =>
-                `<button type="button" class="${this.settings.fontSize === k ? 'on' : ''}" data-cs-fs="${k}">${lbl}</button>`,
-            )
-            .join('')}
-        </div>
-      </div>
-      <div class="cs-row">
-        <div class="cs-label"><b>Color de tus burbujas</b></div>
-        <div class="cs-accents">
-          ${Object.keys(ACCENT_TOKENS)
-            .map((k) => {
-              const tok = ACCENT_TOKENS[k];
-              return `<button type="button" class="cs-swatch ${this.settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i style="background:${tok.swatch}"></i><span>${tok.label}</span></button>`;
-            })
-            .join('')}
-        </div>
-      </div>
-      <div class="cs-switches">
-        <label class="cs-switch">
-          <span>Sonido de mensajes</span>
-          <input type="checkbox" ${this.settings.soundEnabled ? 'checked' : ''} data-cs-sound />
-        </label>
-        <label class="cs-switch">
-          <span>Vista previa flotante</span>
-          <input type="checkbox" ${this.settings.toastEnabled ? 'checked' : ''} data-cs-toast />
-        </label>
-      </div>
-    `;
+    this.settingsBox.innerHTML = chatSettingsHtml(this.settings);
   }
 
   update({ open, selfPeerId, peers, messages, typingPeers, chatTarget, settings }) {
@@ -1445,13 +1455,13 @@ export function renderRoomSheetHtml(sheet, ctx) {
   }
 
   if (sheet === 'suite') {
-    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull } = ctx;
+    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Suite</h2>
+        <h2 id="sh">Ajustes</h2>
         <div id="sf">
           <div class="row">
             <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
@@ -1501,6 +1511,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
                 </div>`
               : ''
           }
+          <h3 class="suite-h">Chat</h3>
+          <div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>
         </div>
       </section>
     `;

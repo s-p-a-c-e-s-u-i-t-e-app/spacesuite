@@ -134,3 +134,13 @@ body.open #dock { visibility: hidden; }
 body #room-root #ss-workspace.mode-focus .ss-ctile:not(.is-spotlight) .ss-ctile-av { display: none !important; }
 body #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { grid-template-rows: 1fr 96px !important; grid-auto-rows: 96px !important; gap: 2px !important; }
 body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spotlight) .ss-ctile-name { bottom: 6px !important; }
+
+/* Chat: la transparencia elegida en Ajustes sí se aplica */
+body #chatp, body #chatp:not(.is-embedded) { background: rgba(0, 0, 0, var(--chat-alpha, 0.45)) !important; }
+.chat-head-acts [hidden] { display: none !important; }
+.suite-h { margin: 18px 0 8px; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+#suite-chat { max-height: none; overflow: visible; flex: none; padding: 0; }
+/* De lado: las ventanas no tapan la barra de arriba */
+@media (orientation: landscape) and (max-height: 500px) {
+  body #room-root .sheet { max-height: calc(100dvh - 100px) !important; }
+}

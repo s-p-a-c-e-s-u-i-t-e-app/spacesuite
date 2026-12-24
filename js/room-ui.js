@@ -1680,7 +1680,7 @@ export class RoomController {
     } else if (this.sheet === 'acct') {
       sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
-      sheetSig += `|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     } else if (this.sheet === 'leave-confirm') {
@@ -1780,6 +1780,7 @@ export class RoomController {
           editingName: this.editingName,
           draftName: this.draftName,
           silentMode: this.silentMode,
+          chatSettings: this.chatSettings,
           subtitlesActive: this.subtitlesActive,
           waitingCount: st.waiting.length,
           broadcastSnapshot,
@@ -1999,6 +2000,12 @@ export class RoomController {
     `;
   }
 
+  _setChatSettings(patch) {
+    this.chatSettings = { ...this.chatSettings, ...patch };
+    saveChatSettings(this.chatSettings);
+    this._renderAll();
+  }
+
   _renderChat() {
     const st = this.engine.state;
     if (this.chatOpen) {
@@ -2172,6 +2179,11 @@ export class RoomController {
 
     // Single tap on workspace toggles HUD visibility
     this.workspaceEl.addEventListener('pointerup', (e) => {
+      if (this.chatOpen && !e.target.closest('#chatp, #dock, .orb, button, input, textarea, a')) {
+        this.chatOpen = false;
+        this._renderAll();
+        return;
+      }
       if (this.fan && !e.target.closest('.ss-fan, #dock')) {
         this.fan = null;
         this._renderUiAndDock();
@@ -2545,6 +2557,8 @@ export class RoomController {
     });
 
     this.sheetSlot.addEventListener('change', async (e) => {
+      if (e.target.matches('#suite-chat [data-cs-sound]')) return this._setChatSettings({ soundEnabled: e.target.checked });
+      if (e.target.matches('#suite-chat [data-cs-toast]')) return this._setChatSettings({ toastEnabled: e.target.checked });
       if (e.target.id === 'bc-file-input' && e.target.files?.length) {
         const files = e.target.files;
         const result = this.broadcastHub
@@ -2562,6 +2576,10 @@ export class RoomController {
     });
 
     this.sheetSlot.addEventListener('input', (e) => {
+      if (e.target.matches('#suite-chat [data-cs-opacity]')) {
+        e.target.parentElement.querySelector('.cs-label span').textContent = `${e.target.value}%`;
+        return this._setChatSettings({ opacity: Number(e.target.value) });
+      }
       if (e.target.id === 'room-draft-name') {
         this.draftName = e.target.value;
       } else if (e.target.id === 'bc-seek') {
@@ -2573,6 +2591,11 @@ export class RoomController {
 
     this.sheetSlot.addEventListener('click', async (e) => {
       const act = e.target.closest('[data-act]')?.getAttribute('data-act');
+      const csBtn = e.target.closest('#suite-chat [data-cs-fs], #suite-chat [data-cs-acc]');
+      if (csBtn) {
+        const fs = csBtn.getAttribute('data-cs-fs');
+        return this._setChatSettings(fs ? { fontSize: fs } : { accent: csBtn.getAttribute('data-cs-acc') });
+      }
       if (act === 'close') return this._setSheet(null);
       if (act === 'confirm-leave-all') {
         this.endTitle = 'SUITE cerrada';
