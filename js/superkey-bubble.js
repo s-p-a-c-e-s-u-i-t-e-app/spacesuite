@@ -255,6 +255,10 @@ export class SuperKeyBubble {
       const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=Autodetect|${encodeURIComponent(to)}`);
       const data = await res.json();
       const result = data?.responseData?.translatedText;
+      if (/DISTINCT LANGUAGES/i.test(String(data?.responseDetails || result || ''))) {
+        out.textContent = 'El texto ya está en ese idioma. Elige otro y vuelve a tocar Traducir.';
+        return;
+      }
       if (!res.ok || Number(data?.responseStatus) !== 200 || !result) throw new Error('sin traducción');
       out.textContent = result;
       row.hidden = false;

@@ -13,15 +13,20 @@
 
 **Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.3 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.2.
+**Estado:** versión 7.3 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.3. Lista sin publicar la 7.4 (rama `relevo-7.4`): aviso claro en Traducir cuando el texto ya está en el idioma elegido.
 
 **Producto:** reuniones de adultos para convivir, inicio en México, 15-20 por reunión. Base gratis y pagos fáciles; lo principal: que no los bloqueen y conectarse cuando sea, sin límite de tiempo.
 
 **Pendiente, en orden**
-1. Probar en teléfonos: versión 7.2, dictado, traducción, compartir pantalla.
+1. Probar en teléfonos: versión 7.3 (o 7.4 si ya se publicó), dictado, traducción, compartir pantalla. Revisado en código el 24 dic (sin teléfono): sintaxis correcta; la traducción no se pudo probar en vivo. Compartir pantalla normalmente no funciona en navegadores de celular (Android ni iPhone); no contarlo como falla nueva. La idea de hacer APK quedó de lado.
 2. Planes, prueba y ventana de pago con aprobación del dueño (en el servidor). Propuesta sin confirmar: Gratis (sala de 4, sin límite de tiempo), prueba 7 días, Noche $49, Semana $99, Mes $179 MXN. Cobro manual al inicio (transferencia, depósito en tienda, Clip). Hoy la app no cobra nada y "Latidos"/prueba se guardan solo en el teléfono.
 3. Salas de 4 directas entre teléfonos (aprobado junto con Cloudflare para salas de pago).
 4. Bajar consumo de video y probar con 10-20 personas. Material para redes.
+
+## Notas del dueño (de otros chats)
+- SUPER KEY: quiere más funciones de pago después: guardar imágenes y videos, grabar, mostrar o transmitir cosas sin cambiar de pantalla.
+- La cuenta de Google del dueño es la administradora (variable `ADMIN_EMAIL` en Cloudflare).
+- Quiere material promocional para redes y pagar/cobrar sin complicaciones; calcula unas 5 personas que paguen por reunión.
 
 ## Hecho
 - Video por Cloudflare Calls funcionando (audio y cámara probados con 2 y 3 personas).
@@ -45,7 +50,7 @@
 - 7.1 (24 dic): chat y Ajustes en pestañas, lupa en botones, portada y pantalla final con fotos, QR, administración, SUPER KEY nuevo, imágenes promocionales. Para volver atrás: `7d261b3` (7.0).
 - 7.2 (24 dic): une el trabajo de las dos cuentas: burbuja SUPER KEY flotante (js/superkey-bubble.js), sin entradas duplicadas, S del logo en lugar de la inicial, "· ya vuelve". Para volver atrás: `4514f64` (7.1). Pendiente: planes/pagos con aprobación; salas de 4 directas. Regla: solo recursos sin costo.
 
-- 7.3 (24 dic, chat de estructura y lógica): contorno fino e iconos de 25 px. Para volver atrás: `9f6ebf6` (7.2). Por revisar: la verificación de correo al registrarse (antes de cobrar).
+- 7.3 (24 dic, chat de estructura y lógica): contorno fino e iconos de 25 px. Para volver atrás: `9f6ebf6` (7.2). Por revisar: la verificación de correo al registrarse (antes de cobrar); en pantalla solo se vio el botón de Google, confirmar si el registro por correo del servidor sigue en uso.
 
 ## Trabajo con dos cuentas
 - Solo una publica código en `main`. Antes de cambiar algo: traer lo último de `main` y leer este archivo.
