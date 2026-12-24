@@ -333,6 +333,32 @@ export class RoomDurableObject {
         return;
       }
 
+      // Una pestaña que ya fue reemplazada no vuelve a sacar a la nueva
+      const snapshot = room as typeof room & { replacedPeerIds?: string[] };
+      if (snapshot.replacedPeerIds?.includes(peerId)) {
+        this.sendWs(ws, { type: 'room:rejected', reason: 'replaced', message: 'Abriste la sala en otra pestaña.' });
+        return;
+      }
+
+      // La misma persona (mismo teléfono) vuelve a entrar: se reemplaza su entrada anterior, no se duplica
+      const olds = [...room.peers, ...room.waiting].filter((p) => p.clientId === clientId && p.peerId !== peerId);
+      const previous = room.peers.find((p) => p.clientId === clientId && p.peerId !== peerId);
+      if (olds.length) {
+        const oldIds = olds.map((p) => p.peerId);
+        for (const oldId of oldIds) {
+          for (const s of this.socketsOf(oldId)) {
+            this.sendWs(s, { type: 'room:rejected', reason: 'replaced', message: 'Abriste la sala en otra pestaña.' });
+          }
+        }
+        room.peers = room.peers.filter((p) => !oldIds.includes(p.peerId));
+        room.waiting = room.waiting.filter((p) => !oldIds.includes(p.peerId));
+        snapshot.replacedPeerIds = [...(snapshot.replacedPeerIds || []), ...oldIds].slice(-200);
+        if (room.meta.emitterPeerId && oldIds.includes(room.meta.emitterPeerId)) {
+          room.meta.emitterPeerId = null;
+          room.meta.broadcast = defaultBroadcast();
+        }
+      }
+
       const existing = room.peers.find((p) => p.peerId === peerId);
       if (existing && existing.clientId !== clientId) {
         this.sendWs(ws, { type: 'room:rejected', reason: 'session', message: 'Sesión no válida.' });
@@ -352,6 +378,7 @@ export class RoomDurableObject {
         (!room.meta.hostId && wantHost) ||
         (room.peers.length === 0 && wantHost) ||
         existing?.role === 'host' ||
+        previous?.role === 'host' ||
         isOriginalHost;
 
       if (shouldBeHost && cleanPass && !room.meta.pass) {
