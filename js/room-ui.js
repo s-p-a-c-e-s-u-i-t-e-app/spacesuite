@@ -134,6 +134,7 @@ export class RoomController {
 
     this.fitContain = true;
     this.viewMode = 'grid';
+    this.fan = null;
     this.spotlightPeerId = null;
     this.carouselPage = 0;
     this.carouselTiles = new Map();
@@ -621,7 +622,7 @@ export class RoomController {
     el.setAttribute('aria-hidden', 'true');
     el.style.cssText =
       'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;margin:0;padding:6px 8px;' +
-      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#60A5FA;background:rgba(2,3,10,.88);' +
+      'font:10px/1.35 ui-monospace,Menlo,monospace;color:#4f6be0;background:rgba(2,3,10,.88);' +
       'border:1px solid rgba(16,185,129,.35);border-radius:8px;white-space:pre-wrap;pointer-events:none;';
     document.body.appendChild(el);
     this._debugEl = el;
@@ -1343,6 +1344,11 @@ export class RoomController {
       }
     });
 
+    // Los nombres de la fila de abajo suben para no quedar bajo los botones
+    window.requestAnimationFrame(() => {
+      desiredBtns.forEach((b) => b.classList.toggle('is-low', b.getBoundingClientRect().bottom > window.innerHeight - 90));
+    });
+
     const visibleRemoteIds = [];
     const selfAvatar = getStoredAvatar('');
     entries.forEach((entry, idx) => {
@@ -1530,6 +1536,7 @@ export class RoomController {
       this.leaveArmed,
       this.sheet,
       this.viewMode,
+      this.fan,
       this.chatOpen,
       this.studioOpen,
       unreadCount,
@@ -1538,57 +1545,107 @@ export class RoomController {
     if (sig === this._lastUiSig) return;
     this._lastUiSig = sig;
 
+    const thin = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    const iconLink = thin('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
+    const iconWa = thin('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5z"/>');
+    const iconMail = thin('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>');
+    const iconMore = thin('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+    const iconShield = thin('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>');
+    const iconGear = thin('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>');
+    const item = (attrs, icon, label, on) => `<button type="button" class="ss-fan-item ${on ? 'on' : ''}" ${attrs}>${icon}<span>${label}</span></button>`;
+
+    let fanItems = '';
+    if (this.fan === 'share') {
+      fanItems = [
+        canBroadcast() || isSelfEmitter
+          ? item('data-dock="broadcast"', iconScreenShare(), isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir', isBroadcastLive)
+          : '',
+        isRoomFull ? '' : item('data-fan="copy"', iconLink, 'Enlace'),
+        isRoomFull ? '' : item('data-fan="wa"', iconWa, 'WhatsApp'),
+        isRoomFull ? '' : item('data-fan="mail"', iconMail, 'Correo'),
+        item('data-fan="invite"', iconMore, 'Más'),
+      ].join('');
+    } else if (this.fan === 'view') {
+      fanItems = [
+        item('data-view-mode="grid"', iconGrid(), 'Mosaico', this.viewMode === 'grid'),
+        item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Foco', this.viewMode === 'focus'),
+        item('data-view-mode="cinema"', thin('<rect x="2" y="6" width="20" height="12"/>'), 'Cine', this.viewMode === 'cinema'),
+        item('data-dock="studio"', iconSparkles(), 'Estudio', this.studioOpen),
+        item('data-fan="view-more"', iconMore, 'Más'),
+      ].join('');
+    }
+
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
-        <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes" style="cursor:pointer">
+        <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes">
           <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=7" alt="" width="20" height="20" />
+          <b class="ss-hud-brand">SPACE SUITE</b>
           <span class="ss-hud-dot"></span>
           <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
           <span class="ss-hud-sep">·</span>
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>
         <div class="ss-hud-actions">
-          <button type="button" class="ss-hud-invite-btn" id="tIn" ${isRoomFull ? 'disabled' : ''} aria-label="${isRoomFull ? 'Sala llena' : 'Invitar a la sala'}">
-            ${iconInvite()}
-            <span>INVITAR</span>
-          </button>
-          <button type="button" class="orb sm ${this.viewMode !== 'grid' ? 'active-mint' : ''}" id="tView" aria-label="Vista y cámara" title="Vista y cámara">${iconGrid()}</button>
-          <button type="button" class="orb sm ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat" title="Chat">${iconChat()}${
-            unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''
-          }</button>
-          <button type="button" class="orb sm" id="tMenu" aria-label="Menú y herramientas">${iconMenu()}${
-            isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''
-          }</button>
+          ${
+            isHost
+              ? `<button type="button" class="orb sm" id="tMod" aria-label="Moderación" title="Moderación">${iconShield}${
+                  st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''
+                }</button>`
+              : ''
+          }
         </div>
       </div>
+
+      ${fanItems ? `<div class="ss-fan">${fanItems}</div>` : ''}
 
       <div class="ctl ss-hud-dock" id="dock">
         <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}">
           ${iconMic(!st.self.micOn)}
-          <span class="lb">Micro</span>
         </button>
         <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
           ${iconCam(!st.self.camOn)}
-          <span class="lb">Cámara</span>
         </button>
-        ${
-          canBroadcast() || isSelfEmitter
-            ? `<button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener transmisión' : canShareScreen() ? 'Compartir pantalla' : 'Transmitir video'}">
-          ${iconScreenShare()}
-          <span class="lb">${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Compartir' : 'Transmitir'}</span>
-        </button>`
-            : ''
-        }
-        <button type="button" class="orb tg ${this.studioOpen ? 'active-mint' : ''}" data-dock="studio" aria-pressed="${this.studioOpen}" aria-label="Estudio Pro">
-          ${iconSparkles()}
-          <span class="lb">Estudio</span>
+        <button type="button" class="orb ${this.fan === 'share' || isBroadcastLive ? 'active-mint' : ''}" id="tIn" aria-label="Compartir e invitar" aria-expanded="${this.fan === 'share'}">
+          ${thin('<path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')}
         </button>
-        <button type="button" class="orb leave ${this.leaveArmed ? 'arm' : ''}" data-dock="leave" aria-label="Salir">
+        <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
+          ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}
+        </button>
+        <button type="button" class="orb ${this.fan === 'view' ? 'active-mint' : ''}" id="tView" aria-label="Vista y cámara" aria-expanded="${this.fan === 'view'}">
+          ${iconGrid()}
+        </button>
+        <button type="button" class="orb" id="tMenu" aria-label="Ajustes y herramientas">
+          ${iconGear}
+        </button>
+        <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}
-          <span class="lb">${this.leaveArmed ? '¿Confirmar?' : 'Salir'}</span>
         </button>
       </div>
     `;
+  }
+
+  async _fanAction(action) {
+    this.fan = null;
+    if (action === 'invite') return this._openInviteSafe();
+    if (action === 'view-more') return this._setSheet('view');
+    const st = this.engine.state;
+    const code = st.meta?.code || this.initialRoomCode;
+    const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || '';
+    const link = buildRoomInviteUrl(code, pass || undefined);
+    const msg = `Te invito a mi SUITE en spaceSUITE\nCódigo: ${code}\nClave: ${pass || '—'}\nEntra directo: ${link}`;
+    this._renderUiAndDock();
+    if (action === 'wa') {
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    } else if (action === 'mail') {
+      window.location.href = `mailto:?subject=${encodeURIComponent('Te invito a mi SUITE')}&body=${encodeURIComponent(msg)}`;
+    } else if (action === 'copy') {
+      try {
+        await navigator.clipboard.writeText(link);
+        this.showToast('Enlace copiado');
+      } catch {
+        this.showToast('No se pudo copiar');
+      }
+    }
   }
 
   _renderSheetAndPeek() {
@@ -2115,6 +2172,10 @@ export class RoomController {
 
     // Single tap on workspace toggles HUD visibility
     this.workspaceEl.addEventListener('pointerup', (e) => {
+      if (this.fan && !e.target.closest('.ss-fan, #dock')) {
+        this.fan = null;
+        this._renderUiAndDock();
+      }
       if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile-name, #chatp')) {
         this._resetHudTimer();
         return;
@@ -2267,8 +2328,28 @@ export class RoomController {
     this.uiEl.addEventListener('click', (e) => {
       if (e.target.closest('#room-logo-refresh')) return this._handleSafeRefresh();
       if (e.target.closest('#tPe')) return this._setSheet('people');
-      if (e.target.closest('#tIn')) return this._openInviteSafe();
-      if (e.target.closest('#tView')) return this._setSheet('view');
+      if (e.target.closest('#tMod')) {
+        this.fan = null;
+        return this._setSheet('mod');
+      }
+      const fanToggle = e.target.closest('#tIn') ? 'share' : e.target.closest('#tView') ? 'view' : null;
+      if (fanToggle) {
+        this.fan = this.fan === fanToggle ? null : fanToggle;
+        this.sheet = null;
+        this.chatOpen = false;
+        this._resetHudTimer();
+        return this._renderAll();
+      }
+      const fanAct = e.target.closest('[data-fan]')?.getAttribute('data-fan');
+      if (fanAct) return this._fanAction(fanAct);
+      const vm = e.target.closest('[data-view-mode]')?.getAttribute('data-view-mode');
+      if (vm) {
+        this.viewMode = vm;
+        this.fan = null;
+        this.showToast(`Vista: ${{ grid: 'Mosaico', focus: 'Foco Pro', cinema: 'Cine' }[vm]}`);
+        return this._renderAll();
+      }
+      if (e.target.closest('[data-dock], #tChat, #tMenu, #tPe')) this.fan = null;
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
@@ -2328,6 +2409,7 @@ export class RoomController {
       } else if (d === 'leave') {
         this._setSheet('leave-confirm');
       }
+      this._renderUiAndDock();
       this._resetHudTimer();
     });
 
