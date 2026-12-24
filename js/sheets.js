@@ -1,6 +1,7 @@
 import { qrSvg } from './qr.js';
 import { APP_VERSION } from './update.js';
 import {
+  iconInvite,
   esc,
   formatDuration,
   getPeerTint,
@@ -62,19 +63,15 @@ import {
 const SHARE_TARGETS = [
   { key: 'native', label: 'Compartir' },
   { key: 'wa', label: 'WhatsApp' },
-  { key: 'tg', label: 'Telegram' },
-  { key: 'x', label: 'X' },
-  { key: 'gm', label: 'Gmail' },
-  { key: 'mail', label: 'iCloud' },
-  { key: 'sms', label: 'SMS' },
+  { key: 'qr', label: 'QR' },
 ];
+
+const QR_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/></svg>';
 
 export function renderShareSheetHtml(opts) {
   const isApp = opts.mode === 'shareapp';
   const hostDisplay = typeof window !== 'undefined' ? window.location.host : opts.link;
-  const sub = opts.trialOffer
-    ? 'Comparte para activar 7 días + 3 Latidos.'
-    : isApp
+  const sub = isApp
       ? 'Comparte spaceSUITE.'
       : 'Acceso sujeto a tu aprobación.';
 
@@ -96,23 +93,16 @@ export function renderShareSheetHtml(opts) {
           ${SHARE_TARGETS.map(
             (t) => `
             <button type="button" data-sh="${t.key}" aria-label="${esc(t.label)}">
-              ${iconShareTarget(t.key)}
+              ${t.key === 'qr' ? QR_ICON : iconShareTarget(t.key)}
               <span>${esc(t.label)}</span>
             </button>`,
           ).join('')}
         </div>
+        <div class="qr-box" data-qr hidden>${qrSvg(opts.link)}</div>
         <div class="row2">
           <button type="button" data-act="copy-link">Copiar enlace</button>
           ${!isApp ? `<button type="button" data-act="copy-cred">Copiar clave</button>` : ''}
         </div>
-        ${
-          !isApp && (opts.hasSwitchApp || opts.hasOpenInstall)
-            ? `<div class="row2">
-                 ${opts.hasSwitchApp ? `<button type="button" data-act="switch-app">Compartir app</button>` : ''}
-                 ${opts.hasOpenInstall ? `<button type="button" data-act="open-install">Instalar app</button>` : ''}
-               </div>`
-            : ''
-        }
       </div>
     </section>
   `;
@@ -167,30 +157,9 @@ export function bindShareSheetEvents(container, opts) {
       } else if (key === 'wa') {
         openExternal('https://wa.me/?text=' + E(msg));
         opts.onShareCompleted?.('wa');
-      } else if (key === 'tg') {
-        const tgText = isApp
-          ? 'Instala spaceSUITE'
-          : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}`;
-        openExternal(`https://t.me/share/url?url=${E(opts.link)}&text=${E(tgText)}`);
-        opts.onShareCompleted?.('tg');
-      } else if (key === 'x') {
-        openExternal(
-          `https://twitter.com/intent/tweet?text=${E(
-            `${isApp ? 'Instala spaceSUITE' : 'Te invito a mi SUITE en spaceSUITE'} ${opts.link}`,
-          )}`,
-        );
-        opts.onShareCompleted?.('x');
-      } else if (key === 'gm') {
-        openExternal(
-          `https://mail.google.com/mail/?view=cm&fs=1&su=${E('Te invito a mi SUITE')}&body=${E(msg)}`,
-        );
-        opts.onShareCompleted?.('gm');
-      } else if (key === 'mail') {
-        window.location.href = `mailto:?subject=${E('Te invito a mi SUITE')}&body=${E(msg)}`;
-        opts.onShareCompleted?.('mail');
-      } else if (key === 'sms') {
-        window.location.href = `sms:?&body=${E(msg)}`;
-        opts.onShareCompleted?.('sms');
+      } else if (key === 'qr') {
+        const box = container.querySelector('[data-qr]');
+        if (box) box.hidden = !box.hidden;
       }
       return;
     }
@@ -205,8 +174,7 @@ export function bindShareSheetEvents(container, opts) {
     } else if (act === 'copy-cred') {
       const ok = await copyText(`Código: ${opts.code}\nClave: ${opts.pass || '—'}`);
       if (ok) opts.onShareCompleted?.('copy-cred');
-    } else if (act === 'switch-app') opts.onSwitchToAppShare?.();
-    else if (act === 'open-install') opts.onOpenInstall?.();
+    }
   });
 }
 
@@ -1287,7 +1255,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <span><b>Invitar</b><small>${
                     isRoomFull ? `Sala llena` : 'Enlace o código'
                   }</small></span>
-                  <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite" aria-label="Invitar">${iconShare()}</button>
+                  <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite" aria-label="Invitar">${iconInvite()}</button>
                 </div>`
               : ''
           }
@@ -1366,14 +1334,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Voltear cámara</b><small>${facingMode === 'environment' ? 'Trasera' : 'Frontal'}</small></span>
             <button type="button" class="orb sm ${facingMode === 'environment' ? 'active-mint' : ''}" data-view="flip">${iconSwap()}</button>
           </div>
-          ${
-            canDisplay || typeof globalThis.HTMLMediaElement?.prototype.captureStream === 'function'
-              ? `<div class="row">
-                  <span><b>Emisión</b><small>Pantalla o multimedia</small></span>
-                  <button type="button" class="orb sm ${screenSharing ? 'active-mint' : ''}" data-act="open-broadcast">${iconBroadcastPro(screenSharing)}</button>
-                </div>`
-              : ''
-          }
           <div class="row">
             <span><b>Enviar onda</b><small>Pulso visual</small></span>
             <button type="button" class="orb sm" data-view="wave">${iconWave()}</button>
@@ -1385,7 +1345,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
 
   if (sheet === 'mod') {
     const { meta, endRoomArmed } = ctx;
-    const kickLastArmed = Boolean(ctx.lastGuest && ctx.kickArmedId === ctx.lastGuest.peerId);
     const locked = Boolean(meta?.locked);
     const waitingRoom = Boolean(meta?.waitingRoom);
     const hasEmitter = Boolean(meta?.emitterPeerId);
@@ -1394,6 +1353,15 @@ export function renderRoomSheetHtml(sheet, ctx) {
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Administración</h2>
         <div id="sf">
+          ${(ctx.waiting || [])
+            .map(
+              (w) => `<div class="row">
+                  <span><b>${esc(w.name)}</b><small>Quiere entrar</small></span>
+                  <button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button>
+                  <button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button>
+                </div>`,
+            )
+            .join('')}
           ${
             hasEmitter
               ? `<div class="row">
@@ -1410,14 +1378,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Sala de espera</b><small>${waitingRoom ? 'Aprobación manual' : 'Entrada directa'}</small></span>
             <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" aria-pressed="${waitingRoom}" data-mod="waitingRoom">${iconShield()}</button>
           </div>
-          ${
-            ctx.lastGuest
-              ? `<div class="row">
-                  <span><b style="color:var(--danger)">Retirar último invitado</b><small>${kickLastArmed ? 'Toca otra vez para retirar a ' : ''}${esc(ctx.lastGuest.name)}</small></span>
-                  <button type="button" class="orb sm rm ${kickLastArmed ? 'arm' : ''}" aria-label="Retirar último invitado" data-mod="kickLast">${iconClose()}</button>
-                </div>`
-              : ''
-          }
           <div class="row">
             <span><b style="color:var(--danger)">Cerrar SUITE para todos</b></span>
             <button type="button" class="orb sm rm ${endRoomArmed ? 'arm' : ''}" data-mod="endRoom">${iconLeave()}</button>
@@ -1461,30 +1421,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Sin foto'}</small></span>
             <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-act="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
           </div>
-          <div class="row">
-            <span><b>Compartir app</b></span>
-            <button type="button" class="orb sm" data-act="switch-app">${iconShare()}</button>
-          </div>
-          <div class="row">
-            <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
-            <button type="button" class="orb sm" data-act="app-update" aria-label="Actualizar app">↻</button>
-          </div>
-          <div class="row">
-            <span><b>Reconectar cámara/mic</b></span>
-            <button type="button" class="orb sm" data-act="retry-media">${iconCam()}</button>
-          </div>
         </div>
-      </section>
-    `;
-  }
-
-  if (sheet === 'qr') {
-    return `
-      <section class="sheet qr-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Invitar con QR</h2>
-        <div class="qr-box">${qrSvg(ctx.inviteLink)}</div>
-        <p>Que lo escaneen con la cámara del celular.</p>
       </section>
     `;
   }
@@ -1493,8 +1430,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
     const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
-    const tabs = [['av', 'Cámara'], ['sala', 'Sala'], ['chat', 'Chat'], ['cuenta', 'Cuenta'], ['suite', 'Suite']];
-    const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'sala';
+    const tabs = [['av', 'Cámara'], ['chat', 'Chat'], ['cuenta', 'Cuenta']];
+    const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'av';
     const row = (title, sub, act, icon, extra = '') => `
           <div class="row">
             <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
@@ -1504,12 +1441,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
       av: () =>
         row('Cambiar cámara', 'Frontal o trasera', 'flip-cam', iconCam()) +
         row('Modo espejo', ctx.mirror ? 'Activado' : 'Apagado', 'toggle-mirror', '⇋', `aria-pressed="${ctx.mirror}"`) +
-        row('Reconectar cámara/mic', '', 'retry-media', '↻'),
-      sala: () =>
-        row('Invitar', isRoomFull ? 'Llena' : 'Enlace o clave', 'open-invite', iconShare(), isRoomFull ? 'disabled' : '') +
-        row('Modo de vista', 'Cuadrícula, Foco o Cine', 'open-view', iconGrid()) +
-        row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`) +
-        (isHost ? row('Control de sala', waitingCount > 0 ? `${waitingCount} en espera` : '', 'open-mod', iconShield()) : ''),
+        row('Reconectar cámara/mic', '', 'retry-media', '↻') +
+        row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`),
       chat: () =>
         row('Sonidos y alertas', silentMode ? 'Silenciado' : 'Activo', 'toggle-silent', iconBell(silentMode), `aria-pressed="${!silentMode}"`) +
         `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
@@ -1517,10 +1450,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
         row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
         row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
         (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
-        `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
-      suite: () =>
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
-        row('SUPER KEY', 'Tu guía', 'open-superkey', iconSuperKey()),
+        `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
     };
     return `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
@@ -1528,7 +1459,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
         <h2 id="sh">Ajustes</h2>
         <div class="suite-tabs" role="tablist">
           ${tabs
-            .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-stab="${k}">${l}${k === 'sala' && isHost && waitingCount > 0 ? ' •' : ''}</button>`)
+            .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-stab="${k}">${l}</button>`)
             .join('')}
         </div>
         <div id="sf">${panels[tab]()}

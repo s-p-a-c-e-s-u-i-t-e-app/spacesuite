@@ -14,7 +14,6 @@ import {
   iconInvite,
   iconLeave,
   iconReaction,
-  iconSendPlane,
   iconShare,
   iconShield,
   iconSuperKey,
@@ -23,12 +22,10 @@ import {
   playSound,
 } from './icons.js';
 import {
-  activateShareTrial,
   addLatidos,
   buildRoomInviteUrl,
   clearSuiteUser,
   getLatidosBalance,
-  getShareTrialState,
   getStoredAvatar,
   getStoredName,
   loadPrefs,
@@ -163,44 +160,6 @@ export class LobbyController {
     window.dispatchEvent(new CustomEvent('spacesuite:pwa'));
   }
 
-  _handleShareSuiteBonus() {
-    if (this.user) {
-      this._setSheet('invite');
-    } else {
-      this._setSheet('shareapp');
-    }
-  }
-
-  _completeShareBonus(channel) {
-    const res = activateShareTrial(channel);
-    if (res.granted) {
-      if (this.user && this.user.role !== 'admin' && (!this.user.plan || this.user.plan === 'Prueba gratis')) {
-        this.user = { ...this.user, plan: 'Suite Privada · 7 días' };
-        saveSuiteUser(this.user);
-        this.onUserChange(this.user);
-      }
-      playSpatialHeartbeatSound();
-      this.showToast('¡Compartido! 7 días de Suite privada y +3 Latidos activados');
-      this._renderTour();
-    } else if (res.alreadyClaimed) {
-      this.showToast('Invitación lista · tu prueba de 7 días ya está activa');
-    }
-  }
-
-  _renderShareSuiteBtn(withBottomMargin = false) {
-    const trial = getShareTrialState();
-    const badgeText = trial.claimed
-      ? trial.active
-        ? `Activa · ${trial.daysLeft}d`
-        : 'Beneficio usado'
-      : '7 días + 3 Latidos';
-    return `<button type="button" class="inst ss-share-btn ${trial.active ? 'is-active' : ''}" data-act="share-suite-bonus"${withBottomMargin ? ' style="margin:0 auto 14px"' : ''}>
-      ${iconShare()}
-      <span>Compartir SUITE</span>
-      <small>${trial.active ? '<i class="ss-share-dot" aria-hidden="true"></i>' : ''}${badgeText}</small>
-    </button>`;
-  }
-
   _handleEnterSuite() {
     if (this.user?.suiteCode) {
       this.onEnterRoom({
@@ -254,22 +213,17 @@ export class LobbyController {
         ? `<button type="button" class="tr-back-float" data-nav="back">${iconBack()}Atrás</button>`
         : '';
 
-    const isStandalone =
-      typeof window !== 'undefined' &&
-      Boolean(
-        window.matchMedia?.('(display-mode: standalone)').matches ||
-          window.navigator.standalone === true ||
-          document.referrer.includes('android-app://')
-      );
-    const showShareSuite = isStandalone || !window.__PWA_PROMPT__;
-
-    const pwaBtnHtml = showShareSuite
-      ? this._renderShareSuiteBtn(true)
-      : `<button type="button" class="inst" data-act="install" style="margin:0 auto 14px">
+    const isStandalone = Boolean(
+      window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true,
+    );
+    const pwaBtnHtml =
+      !isStandalone && window.__PWA_PROMPT__
+        ? `<button type="button" class="inst" data-act="install" style="margin:0 auto 14px">
           ${iconDownload()}
           <span>Instalar App</span>
           <small>Acceso directo</small>
-        </button>`;
+        </button>`
+        : '';
 
     let body = '';
     const avatar = getStoredAvatar('');
@@ -283,36 +237,14 @@ export class LobbyController {
           </div>
 
           <div class="lb-tiles" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
-            <button type="button" class="lb-t g" data-act="enter-suite" style="padding:15px 12px">
-              ${iconCam()}
-              <span style="font-size:0.85rem;font-weight:700">Crear SUITE</span>
-              <small style="color:rgba(255,255,255,0.72);font-size:0.72rem">Al instante</small>
-            </button>
-            <button type="button" class="lb-t" data-go="code" style="padding:15px 12px">
-              ${iconInvite()}
-              <span style="font-size:0.85rem;font-weight:700">Unirse</span>
-              <small style="color:var(--dim);font-size:0.72rem">Con código</small>
-            </button>
-            <button type="button" class="lb-t" data-go="plans" style="padding:15px 12px">
-              ${iconShield()}
-              <span style="font-size:0.85rem;font-weight:700">Planes</span>
-              <small style="color:var(--dim);font-size:0.72rem">Membresías</small>
-            </button>
-            <button type="button" class="lb-t" data-go="login" style="padding:15px 12px">
-              ${iconUsers()}
-              <span style="font-size:0.85rem;font-weight:700">Iniciar sesión</span>
-              <small style="color:var(--dim);font-size:0.72rem">Tengo cuenta</small>
-            </button>
+            <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse con código</span></button>
+            <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>
           </div>
 
-          <div style="display:flex;gap:10px;justify-content:center;margin-bottom:12px">
+          <div style="display:flex;justify-content:center;margin-bottom:12px">
             <button type="button" class="btn-superkey" data-act="open-superkey">
               ${iconSuperKey()}
               <span>SUPER KEY</span>
-            </button>
-            <button type="button" class="btn-superkey" data-act="open-tienda" style="border-color:rgba(31, 63, 209,0.3);background:rgba(31, 63, 209,0.08);color:#4f6be0">
-              ${iconReaction('heartbeat')}
-              <span>Tienda</span>
             </button>
           </div>
 
@@ -362,15 +294,9 @@ export class LobbyController {
 
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
-            <button type="button" class="lb-t" data-act="open-tienda">${iconReaction('heartbeat')}<span>Tienda</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            <button type="button" class="lb-t" data-sheet="invite">${iconSendPlane()}<span>Invitar</span></button>
-            ${
-              u.role === 'admin'
-                ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>
-                   <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
-                : `<button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>`
-            }
+            <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>
+            ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
           <div class="lb-card">
@@ -384,18 +310,11 @@ export class LobbyController {
             </div>
             <div class="lb-card-actions">
               <button type="button" data-act="copy-own">Copiar</button>
-              <button type="button" data-sheet="invite">Compartir</button>
+              <button type="button" data-sheet="invite">Invitar</button>
             </div>
           </div>
 
-          ${this._renderShareSuiteBtn(false)}
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
-        </div>
-        <div class="tr-bar">
-          <div class="tr-row2">
-            <button type="button" class="tr-k" data-sheet="acct">Mi cuenta</button>
-            <button type="button" class="tr-k dg" data-act="logout">Salir</button>
-          </div>
         </div>
       `;
     } else if (sc === 'code') {
@@ -455,12 +374,8 @@ export class LobbyController {
       `;
     }
 
-    // En la pantalla principal ya hay un "Salir" abajo; el flotante tapaba botones
-    const exitBtn = u && this.screen !== 'home'
-      ? `<button type="button" class="tr-exit-float" data-act="logout" aria-label="Salir de mi cuenta" title="Salir de mi cuenta">${iconLeave()}<span>Salir</span></button>`
-      : '';
     if (!u) preloadGoogle();
-    this.tourEl.innerHTML = `${backBtn}${exitBtn}${body}`;
+    this.tourEl.innerHTML = `${backBtn}${body}`;
   }
 
   _renderSheet() {
@@ -497,15 +412,11 @@ export class LobbyController {
     }
 
     if (sh === 'invite' && u) {
-      const trial = getShareTrialState();
       this.sheetSlot.innerHTML = renderShareSheetHtml({
         mode: 'invite',
         code: u.suiteCode,
         pass: u.suitePass,
         link: buildRoomInviteUrl(u.suiteCode, u.suitePass),
-        trialOffer: !trial.claimed,
-        hasSwitchApp: true,
-        hasOpenInstall: Boolean(window.__PWA_PROMPT__),
       });
       bindShareSheetEvents(this.sheetSlot, {
         mode: 'invite',
@@ -514,30 +425,21 @@ export class LobbyController {
         link: buildRoomInviteUrl(u.suiteCode, u.suitePass),
         onClose: () => this._setSheet(null),
         onToast: (m) => this.showToast(m),
-        onSwitchToAppShare: () => this._setSheet('shareapp'),
-        onOpenInstall: () => {
-            this._setSheet(null);
-            this._handleInstall();
-          },
-        onShareCompleted: (ch) => this._completeShareBonus(ch),
       });
       return;
     }
 
     if (sh === 'shareapp') {
       const link = typeof window !== 'undefined' ? window.location.origin + '/' : '';
-      const trial = getShareTrialState();
       this.sheetSlot.innerHTML = renderShareSheetHtml({
         mode: 'shareapp',
         link,
-        trialOffer: !trial.claimed,
       });
       bindShareSheetEvents(this.sheetSlot, {
         mode: 'shareapp',
         link,
         onClose: () => this._setSheet(null),
         onToast: (m) => this.showToast(m),
-        onShareCompleted: (ch) => this._completeShareBonus(ch),
       });
       return;
     }
@@ -575,12 +477,7 @@ export class LobbyController {
               <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Subir o capturar'}</small></span>
               <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-lsh="edit-avatar">${iconCam()}</button>
             </div>
-            ${
-              u.role === 'admin'
-                ? `<div class="row"><span><b>Admin</b><small>Métricas y salas</small></span><button type="button" class="orb sm active-mint" data-lsh="admin">${iconChart()}</button></div>`
-                : ''
-            }
-            <div class="row"><span><b>Planes</b><small>${esc(u.plan)}</small></span><button type="button" class="orb sm" data-lsh="plans">${iconCheck()}</button></div>
+            <div class="row"><span><b>Tienda de Latidos</b></span><button type="button" class="orb sm" data-lsh="tienda">${iconReaction('heartbeat')}</button></div>
             <div class="row">
               <span><b>Nombre</b><small>${this.editingName ? 'Mínimo 2 letras' : esc(u.name)}</small></span>
               <button type="button" class="orb sm" data-lsh="${this.editingName ? 'cancel-name' : 'edit-name'}" aria-label="${
@@ -731,7 +628,6 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
-      else if (act === 'share-suite-bonus') this._handleShareSuiteBonus();
       else if (act === 'plan-vip') this.showToast('Plan VIP seleccionado');
       else if (act === 'plan-connect') this.showToast('Plan Connect 30 días seleccionado');
       else if (act === 'plan-shield') this.showToast('Pase Escudo 14 días seleccionado');
@@ -793,14 +689,11 @@ export class LobbyController {
       const lsh = e.target.closest('[data-lsh]')?.getAttribute('data-lsh');
       if (lsh) {
         if (lsh === 'close') this._setSheet(null);
-        else if (lsh === 'admin') this._setSheet('admin');
+        else if (lsh === 'tienda') this._setSheet('tienda');
         else if (lsh === 'prefs') this._setSheet('prefs');
         else if (lsh === 'shareapp') this._setSheet('shareapp');
         else if (lsh === 'edit-avatar') this._setSheet('avatar');
-        else if (lsh === 'plans') {
-          this._setSheet(null);
-          this._setScreen('plans');
-        } else if (lsh === 'edit-name') {
+        else if (lsh === 'edit-name') {
           this.draftName = this.user?.name || '';
           this.editingName = true;
           this._renderSheet();

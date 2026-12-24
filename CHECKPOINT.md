@@ -26,6 +26,15 @@
    - EN PRUEBA (rama `salas-directas`, sin publicar): `mesh-engine.js` + `meta.transport` en la sala. Solo se activa si el anfitrión abre la app con `?directo=1` (`?directo=0` lo apaga). Con 5 personas, app vieja o conexión fallida pasa solo al servidor de video y ahí se queda hasta vaciarse. Probado con 4 teléfonos simulados; falta en teléfonos reales. Ojo privacidad: en directo los participantes pueden ver la IP de los demás. Para activarlo para todos: quitar la condición `directTest` en `syncTransport`.
 4. Bajar consumo de video y probar con 10-20 personas. Material para redes.
 
+## 7.6 (24 dic, rama `limpieza-botones`, SIN publicar: falta permiso)
+- Escudo: el número ya se actualiza y Administración muestra Admitir / No.
+- Quitados botones repetidos (compartir, invitar, ajustes, cuenta, lobby) y "Retirar último invitado" (se quita desde la lista de personas).
+- Compartir queda en: Compartir, WhatsApp, QR, Copiar. Quitado el botón "7 días + 3 Latidos" (era solo del teléfono).
+- Probado en navegador simulado con anfitrión e invitado. Falta teléfono real.
+- Por decidir: pantalla Planes y Tienda son de una versión anterior (precios en USD, no cobran).
+- Por revisar: vista previa del enlace en redes (en código está bien; falta ver la dirección real). No revisados a fondo: panel Admin, SUPER KEY, transmisión de videos.
+- Para volver atrás: `9f4a6b8` (7.5).
+
 ## Notas del dueño (de otros chats)
 - SUPER KEY: quiere más funciones de pago después: guardar imágenes y videos, grabar, mostrar o transmitir cosas sin cambiar de pantalla.
 - La cuenta de Google del dueño es la administradora (variable `ADMIN_EMAIL` en Cloudflare).

@@ -979,7 +979,6 @@ export class RoomController {
                 <button type="button" class="tr-b" id="pre-perm-btn" hidden></button>
                 <button type="submit" class="tr-b" id="pre-join-btn" hidden></button>
               </div>
-              <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
             </div>
           </form>
         </div>
@@ -1500,7 +1499,7 @@ export class RoomController {
 
   _renderNoteBar() {
     const st = this.engine.state;
-    const active = st.self?.role === 'host' && st.waiting.length > 0 ? st.waiting[0] : null;
+    const active = st.self?.role === 'host' && this.sheet !== 'mod' && st.waiting.length > 0 ? st.waiting[0] : null;
     this.noteEl.classList.toggle('on', Boolean(active));
     if (!active) {
       if (this.noteEl._lastId) {
@@ -1541,6 +1540,7 @@ export class RoomController {
       this.engine.isMicUnlocked(),
       st.peers.length,
       st.roomCapacity,
+      st.waiting.length,
       emitterId || '',
       bStatus,
       this.leaveArmed,
@@ -1556,9 +1556,6 @@ export class RoomController {
     this._lastUiSig = sig;
 
     const thin = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-    const iconLink = thin('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
-    const iconWa = thin('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l1.9-5.7A8.4 8.4 0 1 1 21 11.5z"/>');
-    const iconMail = thin('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>');
     const iconMore = thin('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
     const iconShield = thin('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>');
     const iconGear = thin('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>');
@@ -1570,11 +1567,7 @@ export class RoomController {
         canBroadcast() || isSelfEmitter
           ? item('data-dock="broadcast"', iconScreenShare(), isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir', isBroadcastLive)
           : '',
-        isRoomFull ? '' : item('data-fan="copy"', iconLink, 'Enlace'),
-        isRoomFull ? '' : item('data-fan="wa"', iconWa, 'WhatsApp'),
-        isRoomFull ? '' : item('data-fan="qr"', thin('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/>'), 'QR'),
-        isRoomFull ? '' : item('data-fan="mail"', iconMail, 'Correo'),
-        item('data-fan="invite"', iconMore, 'Más'),
+        item('data-fan="invite"', iconInvite(), 'Invitar'),
       ].join('');
     } else if (this.fan === 'view') {
       fanItems = [
@@ -1639,25 +1632,6 @@ export class RoomController {
     this.fan = null;
     if (action === 'invite') return this._openInviteSafe();
     if (action === 'view-more') return this._setSheet('view');
-    if (action === 'qr') return this._setSheet('qr');
-    const st = this.engine.state;
-    const code = st.meta?.code || this.initialRoomCode;
-    const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || '';
-    const link = buildRoomInviteUrl(code, pass || undefined);
-    const msg = `Te invito a mi SUITE en spaceSUITE\nCódigo: ${code}\nClave: ${pass || '—'}\nEntra directo: ${link}`;
-    this._renderUiAndDock();
-    if (action === 'wa') {
-      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-    } else if (action === 'mail') {
-      window.location.href = `mailto:?subject=${encodeURIComponent('Te invito a mi SUITE')}&body=${encodeURIComponent(msg)}`;
-    } else if (action === 'copy') {
-      try {
-        await navigator.clipboard.writeText(link);
-        this.showToast('Enlace copiado');
-      } catch {
-        this.showToast('No se pudo copiar');
-      }
-    }
   }
 
   _renderSheetAndPeek() {
@@ -1688,7 +1662,7 @@ export class RoomController {
     } else if (this.sheet === 'view') {
       sheetSig += `|${this.fitContain}|${this.viewMode}|${this.prefs.orientation}|${st.facingMode}|${st.self?.isEmitter}`;
     } else if (this.sheet === 'mod') {
-      sheetSig += `|${this._lastGuest()?.peerId}|${this.kickArmedId}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
+      sheetSig += `|${st.waiting.map((w) => w.peerId).join(',')}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
     } else if (this.sheet === 'acct') {
       sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
@@ -1741,33 +1715,12 @@ export class RoomController {
           code: currentCode,
           pass: currentPass || undefined,
           link: inviteLink,
-          hasSwitchApp: true,
-          hasOpenInstall: Boolean(window.__PWA_PROMPT__),
         });
         bindShareSheetEvents(this.sheetSlot, {
           mode: 'invite',
           code: currentCode,
           pass: currentPass || undefined,
           link: inviteLink,
-          onClose: () => this._setSheet(null),
-          onToast: (m) => this.showToast(m),
-          onSwitchToAppShare: () => this._setSheet('shareapp'),
-          onOpenInstall: async () => {
-            const promptObj = window.__PWA_PROMPT__;
-            if (!promptObj) return;
-            window.__PWA_PROMPT__ = null;
-            this._setSheet(null);
-            try {
-              await promptObj.prompt();
-            } catch (_) {}
-          },
-        });
-      } else if (this.sheet === 'shareapp') {
-        const link = typeof window !== 'undefined' ? window.location.origin + '/' : '';
-        this.sheetSlot.innerHTML = renderShareSheetHtml({ mode: 'shareapp', link });
-        bindShareSheetEvents(this.sheetSlot, {
-          mode: 'shareapp',
-          link,
           onClose: () => this._setSheet(null),
           onToast: (m) => this.showToast(m),
         });
@@ -1794,7 +1747,7 @@ export class RoomController {
           silentMode: this.silentMode,
           chatSettings: this.chatSettings,
           suiteTab: this.suiteTab,
-          lastGuest: this._lastGuest(),
+          waiting: st.waiting,
           inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined),
           mirror: this.prefs.mirror !== false,
           subtitlesActive: this.subtitlesActive,
@@ -2014,11 +1967,6 @@ export class RoomController {
         <div class="studio-body">${bodyHtml}</div>
       </section>
     `;
-  }
-
-  _lastGuest() {
-    const { peers, self } = this.engine.state;
-    return [...(peers || [])].filter((p) => p.peerId !== self?.peerId && p.role !== 'host').sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0))[0] || null;
   }
 
   _setChatSettings(patch) {
@@ -2295,9 +2243,7 @@ export class RoomController {
       }
     });
     this.prejoinSlot.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-act="app-update"]')) {
-        updateApp();
-      } else if (e.target.closest('#pre-back')) {
+      if (e.target.closest('#pre-back')) {
         this._stopPreviewStream();
         this.onExitHome();
       } else if (e.target.closest('#pre-cam-btn')) {
@@ -2401,6 +2347,7 @@ export class RoomController {
         return this._setSheet('mod');
       }
       const fanToggle = e.target.closest('#tIn') ? 'share' : e.target.closest('#tView') ? 'view' : null;
+      if (fanToggle === 'share' && !canBroadcast()) return this._openInviteSafe();
       if (fanToggle) {
         this.fan = this.fan === fanToggle ? null : fanToggle;
         this.sheet = null;
@@ -2687,7 +2634,6 @@ export class RoomController {
       if (act === 'open-invite') return this._openInviteSafe();
       if (act === 'open-view') return this._setSheet('view');
       if (act === 'open-broadcast') return this._setSheet('broadcast');
-      if (act === 'switch-app') return this._setSheet('shareapp');
       if (act === 'open-superkey') return this._setSheet('superkey');
       if (act === 'open-tienda') return this._setSheet('tienda');
       if (act === 'toggle-subtitles') {
@@ -2886,25 +2832,17 @@ export class RoomController {
           const next = !meta?.waitingRoom;
           this.engine.hostAction('waitingRoom', { value: next });
           this.showToast(next ? 'Sala de espera activa' : 'Entrada directa activa');
-        } else if (modAct === 'kickLast') {
-          const guest = this._lastGuest();
-          if (!guest) return;
-          if (this.kickArmedId !== guest.peerId) {
-            this.kickArmedId = guest.peerId;
-            window.clearTimeout(this.kickTimer);
-            this.kickTimer = window.setTimeout(() => {
-              this.kickArmedId = null;
-              this._renderAll();
-            }, 3000);
-          } else {
-            this.kickArmedId = null;
-            this.engine.hostAction('kick', { targetPeerId: guest.peerId });
-          }
-          this._renderAll();
         } else if (modAct === 'endRoom') {
           this._setSheet('leave-confirm');
         }
       }
+    });
+
+    this.sheetSlot.addEventListener('click', (e) => {
+      const admit = e.target.closest('[data-admit]')?.getAttribute('data-admit');
+      if (admit) return this.engine.hostAction('admit', { targetPeerId: admit });
+      const reject = e.target.closest('[data-reject]')?.getAttribute('data-reject');
+      if (reject) return this.engine.hostAction('reject', { targetPeerId: reject });
     });
 
     this.sheetSlot.addEventListener('submit', (e) => {

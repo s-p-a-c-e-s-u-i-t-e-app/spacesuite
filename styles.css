@@ -5800,3 +5800,15 @@ body:has(.open) .ss-update-banner {
 .tr-body label.tr-l {
   justify-content: flex-start;
 }
+
+/* Admitir desde Administración */
+#room-root .sheet .row .wait-btn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #fff; font: 500 .85rem var(--sys); }
+#room-root .sheet .row .wait-btn.p { border-color: #2563eb; background: #1d4ed8; }
+.qr-box[hidden] { display: none !important; }
+
+/* Lobby ordenado: accesos en una sola fila, centrados */
+#lobby-wrap .lb-tiles { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
+#lobby-wrap .lb-tiles .lb-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-height: 82px; padding: 12px 6px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px; }
+#lobby-wrap .ss-ver { display: block; width: auto; margin: 10px auto 0; border: 0; background: transparent; opacity: .6; }
+#room-root .sheet .row .wait-btn.p { border-color: #2563eb !important; background: #1d4ed8 !important; }
+.plan-touch-card.featured { padding-top: 36px !important; }
