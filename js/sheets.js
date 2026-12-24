@@ -1,3 +1,4 @@
+import { qrSvg } from './qr.js';
 import { APP_VERSION } from './update.js';
 import {
   esc,
@@ -20,7 +21,6 @@ import {
   iconLoop,
   iconMediaPlaylist,
   iconMic,
-  iconMinimize,
   iconMuteAll,
   iconNext,
   iconPause,
@@ -45,6 +45,7 @@ import {
   playSpatialHeartbeatSound,
   renderLinkedTextHtml,
   S_MARK,
+  iconChevronDown,
 } from './icons.js';
 import {
   ACCENT_TOKENS,
@@ -455,22 +456,34 @@ export class AdminPanelController {
           file: 'spacesuite-perfil-1080x1080.jpg',
         },
         {
-          title: 'Enlace OG',
-          spec: '1200×630 PNG',
-          src: '/assets/og-preview.png',
-          file: 'spacesuite-enlace-og-1200x630.png',
+          title: 'Enlace y WhatsApp',
+          spec: '1200×630 JPG',
+          src: '/assets/brand/promo-enlace-1200x630.jpg',
+          file: 'spacesuite-enlace-1200x630.jpg',
+        },
+        {
+          title: 'Historia (flyer)',
+          spec: '1080×1920 JPG',
+          src: '/assets/brand/promo-historia-1080x1920.jpg',
+          file: 'spacesuite-historia-1080x1920.jpg',
         },
         {
           title: 'Banner Cabecera',
           spec: '1500×500 JPG',
-          src: '/assets/brand/spacesuite-x-banner-1500x500.jpg',
-          file: 'spacesuite-x-banner-1500x500.jpg',
+          src: '/assets/brand/promo-banner-1500x500.jpg',
+          file: 'spacesuite-banner-1500x500.jpg',
         },
         {
-          title: 'Portada Canal',
+          title: 'Publicación X',
+          spec: '1200×675 JPG',
+          src: '/assets/brand/promo-x-1200x675.jpg',
+          file: 'spacesuite-x-1200x675.jpg',
+        },
+        {
+          title: 'Solo invitados',
           spec: '1600×900 JPG',
-          src: '/assets/brand/spacesuite-suite-portada-1600x900.jpg',
-          file: 'spacesuite-suite-portada-1600x900.jpg',
+          src: '/assets/brand/promo-invitados-1600x900.jpg',
+          file: 'spacesuite-invitados-1600x900.jpg',
         },
       ];
       bodyEl.innerHTML = brandAssets
@@ -636,6 +649,51 @@ function formatMessageTime(ts) {
   }
 }
 
+export function chatSettingsHtml(settings) {
+  return `
+      <div class="cs-row">
+        <div class="cs-label"><b>Transparencia</b><span>${settings.opacity}%</span></div>
+        <input type="range" min="20" max="85" step="5" value="${settings.opacity}" class="cs-slider" data-cs-opacity aria-label="Transparencia del fondo" />
+      </div>
+      <div class="cs-row">
+        <div class="cs-label"><b>Tamaño de texto</b></div>
+        <div class="cs-seg">
+          ${[
+            ['sm', 'Chico'],
+            ['md', 'Normal'],
+            ['lg', 'Grande'],
+          ]
+            .map(
+              ([k, lbl]) =>
+                `<button type="button" class="${settings.fontSize === k ? 'on' : ''}" data-cs-fs="${k}">${lbl}</button>`,
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="cs-row">
+        <div class="cs-label"><b>Color de tus burbujas</b></div>
+        <div class="cs-accents">
+          ${Object.keys(ACCENT_TOKENS)
+            .map((k) => {
+              const tok = ACCENT_TOKENS[k];
+              return `<button type="button" class="cs-swatch ${settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i style="background:${tok.swatch}"></i><span>${tok.label}</span></button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+      <div class="cs-switches">
+        <label class="cs-switch">
+          <span>Sonido de mensajes</span>
+          <input type="checkbox" ${settings.soundEnabled ? 'checked' : ''} data-cs-sound />
+        </label>
+        <label class="cs-switch">
+          <span>Vista previa flotante</span>
+          <input type="checkbox" ${settings.toastEnabled ? 'checked' : ''} data-cs-toast />
+        </label>
+      </div>
+  `;
+}
+
 export class ChatHudController {
   constructor(mountEl, { embedded = false, onSend, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
@@ -683,11 +741,12 @@ export class ChatHudController {
     this.mountEl.innerHTML = `
       <div id="chatp" class="chat-hud ${this.embedded ? 'is-embedded' : ''}" ${this.embedded ? '' : 'hidden'}>
         <div class="chat-hud-head">
+          <h2 class="chat-title">Chat</h2>
           <div id="ctabs"></div>
           <div class="chat-head-acts">
-            <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat espacial" title="Minimizar chat para ampliar cámaras">${iconMinimize()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat">${iconSettings()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" ${this.embedded ? 'hidden' : ''}>${iconClose()}</button>
+            <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat" hidden>${iconSettings()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" hidden>${iconClose()}</button>
           </div>
         </div>
         <div id="chat-settings-box" class="chat-settings" role="region" aria-label="Ajustes del chat" hidden></div>
@@ -719,6 +778,11 @@ export class ChatHudController {
     this.jumpBtn = this.mountEl.querySelector('#chat-jump');
     this.formEl = this.mountEl.querySelector('#cb');
     this.inputEl = this.mountEl.querySelector('#ci');
+
+    // Tocar un botón no debe cerrar el teclado: si se cierra, el panel se mueve y el toque se pierde.
+    this.hudEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) e.preventDefault();
+    });
 
     if (this.minBtn) {
       this.minBtn.addEventListener('click', () => this.onToggleMinimize());
@@ -824,6 +888,7 @@ export class ChatHudController {
       this.hudEl.style.bottom = '';
       this.hudEl.style.maxHeight = '';
     }
+    this.hudEl.style.setProperty('--chat-alpha', alpha);
     this.hudEl.style.setProperty('--chat-bubble-bg', accent.bg);
     this.hudEl.style.setProperty('--chat-bubble-border', accent.border);
     this.hudEl.style.setProperty('--chat-msg-size', fontSizeCss);
@@ -835,48 +900,7 @@ export class ChatHudController {
     this.bodyBox.style.display = this.settingsOpen ? 'none' : 'flex';
     if (!this.settingsOpen) return;
 
-    this.settingsBox.innerHTML = `
-      <div class="cs-row">
-        <div class="cs-label"><b>Transparencia</b><span>${this.settings.opacity}%</span></div>
-        <input type="range" min="20" max="85" step="5" value="${this.settings.opacity}" class="cs-slider" data-cs-opacity aria-label="Transparencia del fondo" />
-      </div>
-      <div class="cs-row">
-        <div class="cs-label"><b>Tamaño de texto</b></div>
-        <div class="cs-seg">
-          ${[
-            ['sm', 'Chico'],
-            ['md', 'Normal'],
-            ['lg', 'Grande'],
-          ]
-            .map(
-              ([k, lbl]) =>
-                `<button type="button" class="${this.settings.fontSize === k ? 'on' : ''}" data-cs-fs="${k}">${lbl}</button>`,
-            )
-            .join('')}
-        </div>
-      </div>
-      <div class="cs-row">
-        <div class="cs-label"><b>Color de tus burbujas</b></div>
-        <div class="cs-accents">
-          ${Object.keys(ACCENT_TOKENS)
-            .map((k) => {
-              const tok = ACCENT_TOKENS[k];
-              return `<button type="button" class="cs-swatch ${this.settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i style="background:${tok.swatch}"></i><span>${tok.label}</span></button>`;
-            })
-            .join('')}
-        </div>
-      </div>
-      <div class="cs-switches">
-        <label class="cs-switch">
-          <span>Sonido de mensajes</span>
-          <input type="checkbox" ${this.settings.soundEnabled ? 'checked' : ''} data-cs-sound />
-        </label>
-        <label class="cs-switch">
-          <span>Vista previa flotante</span>
-          <input type="checkbox" ${this.settings.toastEnabled ? 'checked' : ''} data-cs-toast />
-        </label>
-      </div>
-    `;
+    this.settingsBox.innerHTML = chatSettingsHtml(this.settings);
   }
 
   update({ open, selfPeerId, peers, messages, typingPeers, chatTarget, settings }) {
@@ -1361,13 +1385,14 @@ export function renderRoomSheetHtml(sheet, ctx) {
 
   if (sheet === 'mod') {
     const { meta, endRoomArmed } = ctx;
+    const kickLastArmed = Boolean(ctx.lastGuest && ctx.kickArmedId === ctx.lastGuest.peerId);
     const locked = Boolean(meta?.locked);
     const waitingRoom = Boolean(meta?.waitingRoom);
     const hasEmitter = Boolean(meta?.emitterPeerId);
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Anfitrión</h2>
+        <h2 id="sh">Administración</h2>
         <div id="sf">
           ${
             hasEmitter
@@ -1385,6 +1410,14 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Sala de espera</b><small>${waitingRoom ? 'Aprobación manual' : 'Entrada directa'}</small></span>
             <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" aria-pressed="${waitingRoom}" data-mod="waitingRoom">${iconShield()}</button>
           </div>
+          ${
+            ctx.lastGuest
+              ? `<div class="row">
+                  <span><b style="color:var(--danger)">Retirar último invitado</b><small>${kickLastArmed ? 'Toca otra vez para retirar a ' : ''}${esc(ctx.lastGuest.name)}</small></span>
+                  <button type="button" class="orb sm rm ${kickLastArmed ? 'arm' : ''}" aria-label="Retirar último invitado" data-mod="kickLast">${iconClose()}</button>
+                </div>`
+              : ''
+          }
           <div class="row">
             <span><b style="color:var(--danger)">Cerrar SUITE para todos</b></span>
             <button type="button" class="orb sm rm ${endRoomArmed ? 'arm' : ''}" data-mod="endRoom">${iconLeave()}</button>
@@ -1445,63 +1478,60 @@ export function renderRoomSheetHtml(sheet, ctx) {
     `;
   }
 
+  if (sheet === 'qr') {
+    return `
+      <section class="sheet qr-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        <h2 id="sh">Invitar con QR</h2>
+        <div class="qr-box">${qrSvg(ctx.inviteLink)}</div>
+        <p>Que lo escaneen con la cámara del celular.</p>
+      </section>
+    `;
+  }
+
   if (sheet === 'suite') {
-    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull } = ctx;
+    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
+    const tabs = [['av', 'Cámara'], ['sala', 'Sala'], ['chat', 'Chat'], ['cuenta', 'Cuenta'], ['suite', 'Suite']];
+    const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'sala';
+    const row = (title, sub, act, icon, extra = '') => `
+          <div class="row">
+            <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+            <button type="button" class="orb sm" aria-label="${title}" data-act="${act}" ${extra}>${icon}</button>
+          </div>`;
+    const panels = {
+      av: () =>
+        row('Cambiar cámara', 'Frontal o trasera', 'flip-cam', iconCam()) +
+        row('Modo espejo', ctx.mirror ? 'Activado' : 'Apagado', 'toggle-mirror', '⇋', `aria-pressed="${ctx.mirror}"`) +
+        row('Reconectar cámara/mic', '', 'retry-media', '↻'),
+      sala: () =>
+        row('Invitar', isRoomFull ? 'Llena' : 'Enlace o clave', 'open-invite', iconShare(), isRoomFull ? 'disabled' : '') +
+        row('Modo de vista', 'Cuadrícula, Foco o Cine', 'open-view', iconGrid()) +
+        row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`) +
+        (isHost ? row('Control de sala', waitingCount > 0 ? `${waitingCount} en espera` : '', 'open-mod', iconShield()) : ''),
+      chat: () =>
+        row('Sonidos y alertas', silentMode ? 'Silenciado' : 'Activo', 'toggle-silent', iconBell(silentMode), `aria-pressed="${!silentMode}"`) +
+        `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
+      cuenta: () =>
+        row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
+        row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
+        (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
+        `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
+      suite: () =>
+        row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
+        row('SUPER KEY', 'Tu guía', 'open-superkey', iconSuperKey()),
+    };
     return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Suite</h2>
-        <div id="sf">
-          <div class="row">
-            <span><b>Actualizar app</b><small>Versión ${APP_VERSION}</small></span>
-            <button type="button" class="orb sm" data-act="app-update" aria-label="Actualizar app">↻</button>
-          </div>
-          <div class="row">
-            <span><b>Invitar</b><small>${isRoomFull ? 'Llena' : 'Enlace o clave'}</small></span>
-            <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite">${iconShare()}</button>
-          </div>
-          <div class="row">
-            <span><b>Modo de vista</b><small>Mosaico, Foco o Cine</small></span>
-            <button type="button" class="orb sm" data-act="open-view">${iconGrid()}</button>
-          </div>
-          <div class="row">
-            <span><b>Subtítulos</b><small>${subtitlesActive ? 'Activos' : 'Apagados'}</small></span>
-            <button type="button" class="orb sm ${subtitlesActive ? 'active-mint' : ''}" aria-pressed="${subtitlesActive}" data-act="toggle-subtitles">${iconSubtitles()}</button>
-          </div>
-          <div class="row">
-            <span><b>Sonidos y alertas</b><small>${silentMode ? 'Silenciado' : 'Activo'}</small></span>
-            <button type="button" class="orb sm ${!silentMode ? 'active-mint' : ''}" aria-pressed="${!silentMode}" data-act="toggle-silent">${iconBell(silentMode)}</button>
-          </div>
-          <div class="row">
-            <span><b>SUPER KEY</b></span>
-            <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-superkey">${iconSuperKey()}</button>
-          </div>
-          <div class="row">
-            <span><b>Tienda de Latidos</b></span>
-            <button type="button" class="orb sm" style="border-color:var(--crimson);color:var(--crimson)" data-act="open-tienda">${iconReaction('heartbeat')}</button>
-          </div>
-          <div class="row">
-            <span><b>Mi cuenta</b></span>
-            <button type="button" class="orb sm" data-act="open-acct">${iconUsers()}</button>
-          </div>
-          ${
-            isHost
-              ? `<div class="row">
-                  <span><b>Control de sala</b>${waitingCount > 0 ? `<small style="color:var(--cobalt-hi)">${waitingCount} en espera</small>` : ''}</span>
-                  <button type="button" class="orb sm ${waitingCount > 0 ? 'active-mint' : ''}" data-act="open-mod">${iconShield()}</button>
-                </div>`
-              : ''
-          }
-          ${
-            isAdmin
-              ? `<div class="row">
-                  <span><b>Admin</b></span>
-                  <button type="button" class="orb sm active-mint" data-act="open-admin">${iconChart()}</button>
-                </div>`
-              : ''
-          }
+        <h2 id="sh">Ajustes</h2>
+        <div class="suite-tabs" role="tablist">
+          ${tabs
+            .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-stab="${k}">${l}${k === 'sala' && isHost && waitingCount > 0 ? ' •' : ''}</button>`)
+            .join('')}
+        </div>
+        <div id="sf">${panels[tab]()}
         </div>
       </section>
     `;
@@ -1623,15 +1653,8 @@ export class SuperKeyController {
         </header>
         <div class="sk-body" id="sk-messages">
           <div class="sk-msg assistant">
-            Qué onda. Soy tu SUPER KEY, tu compañero inteligente dentro de spaceSUITE. Aquí tienes un espacio seguro, privado y sin barreras para sentir y conectar. Cuéntame qué necesitas y lo resolvemos de volada.
+            Qué onda, qué gusto que estés aquí. Soy SUPER KEY. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.
           </div>
-        </div>
-        <div class="sk-chips" id="sk-chips">
-          <button type="button" class="sk-chip" data-sk-prompt="Explícame cómo funcionan los Latidos para pedir un 1:1">Latidos y 1:1</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Cómo funciona el audio espacial en la sala?">Audio Espacial</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Cómo activo los subtítulos limpios en vivo?">Subtítulos</button>
-          <button type="button" class="sk-chip" data-sk-prompt="Adapta tu lenguaje a LSM o frases directas sin rodeos">LSM / Directo</button>
-          <button type="button" class="sk-chip" data-sk-prompt="¿Qué recompensas puedo desbloquear en la Mini Tienda?">Mini Tienda</button>
         </div>
         <form class="sk-footer" id="sk-form">
           <input type="text" class="sk-input" id="sk-input" placeholder="Escribe a SUPER KEY…" maxlength="400" autocomplete="off" />
@@ -1685,7 +1708,7 @@ export class SuperKeyController {
 
     const typingDiv = document.createElement('div');
     typingDiv.className = 'sk-msg assistant';
-    typingDiv.innerHTML = '<span style="opacity:0.65">Pensando de volada…</span>';
+    typingDiv.innerHTML = '<span style="opacity:0.65">Te leo con calma…</span>';
     msgsEl.appendChild(typingDiv);
     msgsEl.scrollTop = msgsEl.scrollHeight;
 
@@ -1693,7 +1716,7 @@ export class SuperKeyController {
       const res = await fetch('/api/gemini/super-key', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, history: this.history }),
+        body: JSON.stringify({ message: text, history: this.history.slice(0, -1) }),
       });
       const data = await res.json().catch(() => null);
       typingDiv.remove();

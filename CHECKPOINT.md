@@ -19,7 +19,12 @@
 
 - 7.0: nuevo estilo del prototipo (theme.css): portada, video de borde a borde, comandos finos con abanicos flotantes (compartir y vista), todo traslúcido. Para volver atrás, revertir esta ronda.
 
-- 7.1: ya no se duplica tu entrada al volver a abrir la sala. SUPER KEY flotante (js/superkey-bubble.js): dictar, frases, traducir (MyMemory), insignias, mostrar, preguntar, expulsar. Regla: solo recursos sin costo. Pendiente: planes/prueba/pagos con aprobación; salas de 4 directas entre teléfonos. Además: la S del logo en lugar de la inicial y "· ya vuelve" en vez de "ausente".
+- 7.1 (24 dic): chat y Ajustes en pestañas, lupa en botones, portada y pantalla final con fotos, QR, administración, SUPER KEY nuevo, imágenes promocionales. Para volver atrás: `7d261b3` (7.0).
+- 7.2 (24 dic): une el trabajo de las dos cuentas: burbuja SUPER KEY flotante (js/superkey-bubble.js), sin entradas duplicadas, S del logo en lugar de la inicial, "· ya vuelve". Para volver atrás: `4514f64` (7.1). Pendiente: planes/pagos con aprobación; salas de 4 directas. Regla: solo recursos sin costo.
+
+## Trabajo con dos cuentas
+- Solo una publica código en `main`. Antes de cambiar algo: traer lo último de `main` y leer este archivo.
+- Las pruebas van en `prueba-previews`.
 
 ## Si algo falla
 Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 5) o `949d7a3` (antes de la ronda 6) o `cf408c9` (antes de la ronda 7) o `0dc1aa9` (antes de la ronda 8) o `dc07cf1` (antes de la ronda 9) o `97e4229` (antes de la ronda 10) o `a88518c` (antes de la ronda 11).

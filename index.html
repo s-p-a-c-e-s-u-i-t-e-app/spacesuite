@@ -15,9 +15,9 @@
     <meta property="og:locale" content="es_MX" />
     <meta property="og:site_name" content="SPACE SUITE" />
     <meta property="og:url" content="https://spacesuite.pages.dev/" />
-    <meta property="og:image" content="https://spacesuite.pages.dev/assets/og-preview.png" />
-    <meta property="og:image:secure_url" content="https://spacesuite.pages.dev/assets/og-preview.png" />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image" content="https://spacesuite.pages.dev/assets/brand/promo-enlace-1200x630.jpg" />
+    <meta property="og:image:secure_url" content="https://spacesuite.pages.dev/assets/brand/promo-enlace-1200x630.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="SPACE SUITE – Salas de video privadas y grupales" />
@@ -26,7 +26,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="SPACE SUITE – Salas de video privadas y grupales" />
     <meta name="twitter:description" content="Entra a tu Suite privada cara a cara al instante. Videollamadas grupales HD, audio espacial y salas protegidas sin descargas obligatorias." />
-    <meta name="twitter:image" content="https://spacesuite.pages.dev/assets/brand/spacesuite-x-card-1200x675.jpg" />
+    <meta name="twitter:image" content="https://spacesuite.pages.dev/assets/brand/promo-x-1200x675.jpg" />
     <meta name="twitter:image:alt" content="SPACE SUITE – Salas de video privadas y grupales" />
 
     <!-- Schema.org Structured Data -->
@@ -38,7 +38,7 @@
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "All",
         "description": "Salas de video privadas y grupales cara a cara con audio espacial y Estudio Pro.",
-        "image": "https://spacesuite.pages.dev/assets/og-preview.png",
+        "image": "https://spacesuite.pages.dev/assets/brand/promo-enlace-1200x630.jpg",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -947,6 +947,7 @@
   <body class="rd">
     <!-- PORTADA PRINCIPAL -->
     <main id="landing-screen" aria-label="Inicio de SPACE SUITE">
+      <div class="portada-foto" aria-hidden="true"></div>
       <div class="brand-icon" aria-hidden="true">
         <img class="brand-icon-img" src="/assets/icon-512.png?v=9" alt="SPACE SUITE" width="146" height="146" />
         <svg class="brand-s" viewBox="0 0 512 512">
@@ -960,12 +961,12 @@
       </h1>
 
       <p class="brand-subtitle">
-        SALAS DE <span class="crimson">VIDEO PRIVADAS</span>
+        SALA PRIVADA · PRIVATE SUITE
       </p>
 
       <div class="action-group" id="landing-actions" hidden>
         <button id="btn-enter-suite" type="button" class="btn-suite btn-enter">
-          ENTRAR A LA SUITE →
+          ENTRAR →
         </button>
         <button id="btn-install-app" type="button" class="btn-suite btn-install" hidden>
           INSTALAR
@@ -1011,6 +1012,7 @@
           accepted = Boolean(window.localStorage.getItem(CONSENT_KEY));
         } catch (_) {}
         window.__SS_CONSENT__ = accepted;
+        if (accepted) landing.classList.add('con-foto');
 
         // Con enlace de invitación entra directo; si no, apertura animada
         if (directRoom && accepted) {
@@ -1033,6 +1035,7 @@
             window.localStorage.setItem(CONSENT_KEY, new Date().toISOString());
           } catch (_) {}
           window.__SS_CONSENT__ = true;
+          landing.classList.add('con-foto');
           consent.hidden = true;
           if (directRoom) landing.classList.add('hidden');
           else actions.hidden = false;
