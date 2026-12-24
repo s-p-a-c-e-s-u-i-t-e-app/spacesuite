@@ -455,22 +455,34 @@ export class AdminPanelController {
           file: 'spacesuite-perfil-1080x1080.jpg',
         },
         {
-          title: 'Enlace OG',
-          spec: '1200×630 PNG',
-          src: '/assets/og-preview.png',
-          file: 'spacesuite-enlace-og-1200x630.png',
+          title: 'Enlace y WhatsApp',
+          spec: '1200×630 JPG',
+          src: '/assets/brand/promo-enlace-1200x630.jpg',
+          file: 'spacesuite-enlace-1200x630.jpg',
+        },
+        {
+          title: 'Historia (flyer)',
+          spec: '1080×1920 JPG',
+          src: '/assets/brand/promo-historia-1080x1920.jpg',
+          file: 'spacesuite-historia-1080x1920.jpg',
         },
         {
           title: 'Banner Cabecera',
           spec: '1500×500 JPG',
-          src: '/assets/brand/spacesuite-x-banner-1500x500.jpg',
-          file: 'spacesuite-x-banner-1500x500.jpg',
+          src: '/assets/brand/promo-banner-1500x500.jpg',
+          file: 'spacesuite-banner-1500x500.jpg',
         },
         {
-          title: 'Portada Canal',
+          title: 'Publicación X',
+          spec: '1200×675 JPG',
+          src: '/assets/brand/promo-x-1200x675.jpg',
+          file: 'spacesuite-x-1200x675.jpg',
+        },
+        {
+          title: 'Solo invitados',
           spec: '1600×900 JPG',
-          src: '/assets/brand/spacesuite-suite-portada-1600x900.jpg',
-          file: 'spacesuite-suite-portada-1600x900.jpg',
+          src: '/assets/brand/promo-invitados-1600x900.jpg',
+          file: 'spacesuite-invitados-1600x900.jpg',
         },
       ];
       bodyEl.innerHTML = brandAssets
