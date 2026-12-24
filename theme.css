@@ -206,3 +206,10 @@ body #room-root .end .bs #home { border: 0; background: none; text-transform: no
 body #room-root .end .bs button[hidden] { display: none; }
 body #landing-screen .brand-title, .ss-fin-marca b { font-family: var(--sys) !important; font-weight: 500 !important; }
 body #landing-screen .brand-subtitle { text-shadow: 0 1px 8px #000; }
+/* QR y legales */
+.qr-sheet { text-align: center; }
+.qr-box { display: flex; justify-content: center; margin: 6px 0; }
+.qr-box svg { display: block; width: min(240px, 62vw, 38dvh); height: auto; border-radius: 12px; }
+.qr-sheet p, .suite-legal { font-weight: 300; font-size: 0.8rem; opacity: 0.7; }
+.suite-legal { text-align: center; margin-top: 18px; }
+.suite-legal a { color: inherit; }

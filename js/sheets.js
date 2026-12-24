@@ -1,3 +1,4 @@
+import { qrSvg } from './qr.js';
 import { APP_VERSION } from './update.js';
 import {
   esc,
@@ -1371,13 +1372,14 @@ export function renderRoomSheetHtml(sheet, ctx) {
 
   if (sheet === 'mod') {
     const { meta, endRoomArmed } = ctx;
+    const kickLastArmed = Boolean(ctx.lastGuest && ctx.kickArmedId === ctx.lastGuest.peerId);
     const locked = Boolean(meta?.locked);
     const waitingRoom = Boolean(meta?.waitingRoom);
     const hasEmitter = Boolean(meta?.emitterPeerId);
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Anfitrión</h2>
+        <h2 id="sh">Administración</h2>
         <div id="sf">
           ${
             hasEmitter
@@ -1395,6 +1397,14 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Sala de espera</b><small>${waitingRoom ? 'Aprobación manual' : 'Entrada directa'}</small></span>
             <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" aria-pressed="${waitingRoom}" data-mod="waitingRoom">${iconShield()}</button>
           </div>
+          ${
+            ctx.lastGuest
+              ? `<div class="row">
+                  <span><b style="color:var(--danger)">Retirar último invitado</b><small>${kickLastArmed ? 'Toca otra vez para retirar a ' : ''}${esc(ctx.lastGuest.name)}</small></span>
+                  <button type="button" class="orb sm rm ${kickLastArmed ? 'arm' : ''}" aria-label="Retirar último invitado" data-mod="kickLast">${iconClose()}</button>
+                </div>`
+              : ''
+          }
           <div class="row">
             <span><b style="color:var(--danger)">Cerrar SUITE para todos</b></span>
             <button type="button" class="orb sm rm ${endRoomArmed ? 'arm' : ''}" data-mod="endRoom">${iconLeave()}</button>
@@ -1455,11 +1465,22 @@ export function renderRoomSheetHtml(sheet, ctx) {
     `;
   }
 
+  if (sheet === 'qr') {
+    return `
+      <section class="sheet qr-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        <h2 id="sh">Invitar con QR</h2>
+        <div class="qr-box">${qrSvg(ctx.inviteLink)}</div>
+        <p>Que lo escaneen con la cámara del celular.</p>
+      </section>
+    `;
+  }
+
   if (sheet === 'suite') {
     const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
-    const tabs = [['sala', 'Sala'], ['chat', 'Chat'], ['cuenta', 'Cuenta'], ['suite', 'Suite']];
+    const tabs = [['av', 'Cámara'], ['sala', 'Sala'], ['chat', 'Chat'], ['cuenta', 'Cuenta'], ['suite', 'Suite']];
     const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'sala';
     const row = (title, sub, act, icon, extra = '') => `
           <div class="row">
@@ -1467,11 +1488,14 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <button type="button" class="orb sm" aria-label="${title}" data-act="${act}" ${extra}>${icon}</button>
           </div>`;
     const panels = {
+      av: () =>
+        row('Cambiar cámara', 'Frontal o trasera', 'flip-cam', iconCam()) +
+        row('Modo espejo', ctx.mirror ? 'Activado' : 'Apagado', 'toggle-mirror', '⇋', `aria-pressed="${ctx.mirror}"`) +
+        row('Reconectar cámara/mic', '', 'retry-media', '↻'),
       sala: () =>
         row('Invitar', isRoomFull ? 'Llena' : 'Enlace o clave', 'open-invite', iconShare(), isRoomFull ? 'disabled' : '') +
-        row('Modo de vista', 'Mosaico, Foco o Cine', 'open-view', iconGrid()) +
+        row('Modo de vista', 'Cuadrícula, Foco o Cine', 'open-view', iconGrid()) +
         row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`) +
-        row('Reconectar cámara/mic', '', 'retry-media', iconCam()) +
         (isHost ? row('Control de sala', waitingCount > 0 ? `${waitingCount} en espera` : '', 'open-mod', iconShield()) : ''),
       chat: () =>
         row('Sonidos y alertas', silentMode ? 'Silenciado' : 'Activo', 'toggle-silent', iconBell(silentMode), `aria-pressed="${!silentMode}"`) +
@@ -1479,7 +1503,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
       cuenta: () =>
         row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
         row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
-        (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : ''),
+        (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
+        `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
       suite: () =>
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
         row('SUPER KEY', 'Tu guía', 'open-superkey', iconSuperKey()),
