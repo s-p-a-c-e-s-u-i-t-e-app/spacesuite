@@ -10,7 +10,7 @@ import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
 import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
-import { onRequestPost as geminiSuperKeyHandler } from '../functions/api/gemini/super-key.ts';
+import { onRequestPost as geminiSuperKeyHandler, onRequestGet as geminiSuperKeyCheck } from '../functions/api/gemini/super-key.ts';
 import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metrics.ts';
 import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/users/create.ts';
 import { onRequestPost as adminUserRoleHandler } from '../functions/api/admin/users/role.ts';
@@ -190,6 +190,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
         return authGoogleLoginHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
 
+      if (path === '/api/gemini/super-key' && method === 'GET') {
+        return geminiSuperKeyCheck(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
       if (path === '/api/gemini/super-key' && method === 'POST') {
         return geminiSuperKeyHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
