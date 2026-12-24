@@ -52,7 +52,7 @@
 - 7.1 (24 dic): chat y Ajustes en pestañas, lupa en botones, portada y pantalla final con fotos, QR, administración, SUPER KEY nuevo, imágenes promocionales. Para volver atrás: `7d261b3` (7.0).
 - 7.2 (24 dic): une el trabajo de las dos cuentas: burbuja SUPER KEY flotante (js/superkey-bubble.js), sin entradas duplicadas, S del logo en lugar de la inicial, "· ya vuelve". Para volver atrás: `4514f64` (7.1). Pendiente: planes/pagos con aprobación; salas de 4 directas. Regla: solo recursos sin costo.
 
-- 7.3 (24 dic, chat de estructura y lógica): contorno fino e iconos de 25 px. Para volver atrás: `9f6ebf6` (7.2). Por revisar: la verificación de correo al registrarse (antes de cobrar); en pantalla solo se vio el botón de Google, confirmar si el registro por correo del servidor sigue en uso.
+- 7.3 (24 dic, chat de estructura y lógica): contorno fino e iconos de 25 px. Para volver atrás: `9f6ebf6` (7.2). Verificación de correo: revisada, no hay falla (workers/app.ts cierra correo y contraseña; solo Google).
 
 - 7.4 (24 dic): aviso claro en Traducir cuando el texto ya está en el idioma elegido (sin probar en teléfono). Publicada con permiso del dueño. Para volver atrás: `d55fdd7` (7.3).
 
