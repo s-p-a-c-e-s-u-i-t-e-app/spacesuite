@@ -3,6 +3,7 @@
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
+**Automático:** al terminar cada cambio, actualizar esta sección y guardarla sin que lo pidan, para que cambiar de chat no dependa de un cierre.
 
 **Cómo trabajar con el dueño**
 - Español, breve, sin tecnicismos; decirle solo lo que debe hacer él. Trabaja desde el celular, sin computadora.
