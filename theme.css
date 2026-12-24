@@ -150,3 +150,10 @@ body #chatp, body #chatp:not(.is-embedded) { background: rgba(0, 0, 0, var(--cha
 .suite-sheet #suite-chat { margin-top: 12px; }
 /* Mismo alto en todas: las pestañas no brincan al cambiar */
 body #room-root .sheet.suite-sheet { height: min(460px, calc(100dvh - 180px)); }
+/* Lupa en los botones */
+#dock.ss-hud-dock > button, #ui .ss-fan-item { transition: scale 0.16s ease, translate 0.16s ease; transform-origin: 50% 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#ui #dock.ss-hud-dock > button.mag-near, #ui .ss-fan-item.mag-near { scale: 1.14; translate: 0 -5px; }
+#ui #dock.ss-hud-dock > button.mag, #ui .ss-fan-item.mag { scale: 1.42; translate: var(--mag-x, 0) -14px; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { #dock.ss-hud-dock > button, #ui .ss-fan-item { transition: none; } }
+/* Botones ocultos: no se pueden tocar sin querer; el primer toque solo los muestra */
+body.hud-off #room-root #ui * { pointer-events: none !important; }

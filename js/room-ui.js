@@ -428,6 +428,7 @@ export class RoomController {
       }
     } else {
       document.body.classList.remove('hud-off');
+      this._revealedAt = performance.now();
       this._resetHudTimer();
     }
   }
@@ -2335,6 +2336,41 @@ export class RoomController {
       if (admit) return this.engine.hostAction('admit', { targetPeerId: admit });
       const reject = e.target.closest('[data-reject]')?.getAttribute('data-reject');
       if (reject) return this.engine.hostAction('reject', { targetPeerId: reject });
+    });
+
+    // El toque que solo muestra los botones no debe apretar el que queda debajo del dedo
+    this.uiEl.addEventListener(
+      'click',
+      (e) => {
+        if (performance.now() - (this._revealedAt || -1000) < 400) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      },
+      true,
+    );
+
+    // Lupa: el botón bajo el cursor o el dedo crece y se acerca al centro
+    const clearMag = () => this.uiEl.querySelectorAll('.mag, .mag-near').forEach((b) => b.classList.remove('mag', 'mag-near'));
+    const magnify = (e) => {
+      if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons && !e.pressure) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('#dock > button, .ss-fan-item');
+      if (el?.classList.contains('mag')) return;
+      clearMag();
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const mid = window.innerWidth / 2 - (r.left + r.width / 2);
+      el.style.setProperty('--mag-x', `${Math.max(-8, Math.min(8, mid * 0.08))}px`);
+      el.classList.add('mag');
+      el.previousElementSibling?.classList.add('mag-near');
+      el.nextElementSibling?.classList.add('mag-near');
+    };
+    this.uiEl.addEventListener('pointerdown', magnify);
+    this.uiEl.addEventListener('pointermove', magnify);
+    this.uiEl.addEventListener('pointerleave', clearMag);
+    this.uiEl.addEventListener('pointercancel', clearMag);
+    this.uiEl.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'mouse') window.setTimeout(clearMag, 180);
     });
 
     // Top bar + dock
