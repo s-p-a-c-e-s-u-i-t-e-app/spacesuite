@@ -11,9 +11,9 @@
 - Nunca pedir ni pegar claves en el chat (van en variables de Cloudflare). No publicar datos personales.
 - Solo recursos sin costo. Pedir permiso antes de publicar en `main`. Solo una cuenta publica.
 
-**Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado.
+**Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.2 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.2.
+**Estado:** versión 7.3 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Falta confirmar en el teléfono que ya se ve 7.2.
 
 **Producto:** reuniones de adultos para convivir, inicio en México, 15-20 por reunión. Base gratis y pagos fáciles; lo principal: que no los bloqueen y conectarse cuando sea, sin límite de tiempo.
 
@@ -44,6 +44,8 @@
 
 - 7.1 (24 dic): chat y Ajustes en pestañas, lupa en botones, portada y pantalla final con fotos, QR, administración, SUPER KEY nuevo, imágenes promocionales. Para volver atrás: `7d261b3` (7.0).
 - 7.2 (24 dic): une el trabajo de las dos cuentas: burbuja SUPER KEY flotante (js/superkey-bubble.js), sin entradas duplicadas, S del logo en lugar de la inicial, "· ya vuelve". Para volver atrás: `4514f64` (7.1). Pendiente: planes/pagos con aprobación; salas de 4 directas. Regla: solo recursos sin costo.
+
+- 7.3 (24 dic, chat de estructura y lógica): contorno fino e iconos de 25 px. Para volver atrás: `9f6ebf6` (7.2). Por revisar: la verificación de correo al registrarse (antes de cobrar).
 
 ## Trabajo con dos cuentas
 - Solo una publica código en `main`. Antes de cambiar algo: traer lo último de `main` y leer este archivo.
