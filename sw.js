@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spacesuite-pwa-v26';
+const CACHE_NAME = 'spacesuite-pwa-v27';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=10',
@@ -54,4 +54,14 @@ self.addEventListener('fetch', (event) => {
         .catch(() => caches.match(request)),
     );
   }
+});
+
+// Tocar un aviso regresa a la app
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('/'))),
+  );
 });

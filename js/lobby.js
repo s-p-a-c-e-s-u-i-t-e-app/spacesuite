@@ -1,3 +1,4 @@
+import { loadPlans, notifyPayment, plansHtml } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import {
   dob18,
@@ -94,6 +95,11 @@ export class LobbyController {
   _validateSession() {
     if (!this.user?.token) return;
     const token = this.user.token;
+    loadPlans(token).then((plans) => {
+      if (this._destroyed || !plans) return;
+      this.plans = plans;
+      if (this.screen === 'home') this._renderTour();
+    });
     fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
       .then(async (res) => {
         if (this._destroyed) return;
@@ -175,6 +181,13 @@ export class LobbyController {
   }
 
   _setScreen(next) {
+    if (next === 'home' && !this.plans && this.user?.token) {
+      loadPlans(this.user.token).then((plans) => {
+        if (this._destroyed || !plans) return;
+        this.plans = plans;
+        if (this.screen === 'home') this._renderTour();
+      });
+    }
     this.screen = next;
     this._renderTour();
   }
@@ -295,6 +308,7 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
+            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Planes</span></button>` : ''}
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
@@ -333,44 +347,10 @@ export class LobbyController {
           </div>
         </form>
       `;
-    } else if (sc === 'plans') {
+    } else if (sc === 'plans' && u && this.plans) {
       body = `
-        <div class="tr-body">
-          <h2>Planes</h2>
-          <p>Elige tu capacidad y beneficios.</p>
-          <div class="plans-container">
-            <div class="plan-touch-card featured" role="button" tabindex="0" data-act="plan-vip">
-              <div class="plan-line-1">
-                <span class="plan-name">VIP Ilimitado</span>
-                <span class="plan-price">$20.30 USD <small>/ sem</small></span>
-              </div>
-              <div class="plan-line-2">Hasta 8 personas con video fluido.</div>
-              <div class="plan-line-3"><span class="badge-crimson">10 Latidos</span> · Audio espacial total.</div>
-            </div>
-
-            <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-connect">
-              <div class="plan-line-1">
-                <span class="plan-name">Connect 30 Días</span>
-                <span class="plan-price">$24.50 USD <small>único</small></span>
-              </div>
-              <div class="plan-line-2">120 llamadas 1:1 y 150 timbres prioritarios.</div>
-              <div class="plan-line-3">SUITE fija y subtítulos en vivo.</div>
-            </div>
-
-            <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-shield">
-              <div class="plan-line-1">
-                <span class="plan-name">Escudo 14 Días</span>
-                <span class="plan-price">$14.00 USD <small>único</small></span>
-              </div>
-              <div class="plan-line-2">Acceso libre sin límite de horario.</div>
-              <div class="plan-line-3">50 timbres + asistencia SUPER KEY.</div>
-            </div>
-          </div>
-        </div>
-        <div class="tr-bar">
-          ${!u ? `<button type="button" class="tr-b" data-go="login">Entrar con Google</button>` : ''}
-          <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
-        </div>
+        <div class="tr-body">${plansHtml(this.plans, this.chosenPass)}</div>
+        <div class="tr-bar"><button type="button" class="tr-g" data-go="home">Volver</button></div>
       `;
     }
 
@@ -628,9 +608,11 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
-      else if (act === 'plan-vip') this.showToast('Plan VIP seleccionado');
-      else if (act === 'plan-connect') this.showToast('Plan Connect 30 días seleccionado');
-      else if (act === 'plan-shield') this.showToast('Pase Escudo 14 días seleccionado');
+      else if (act === 'pass-notify') notifyPayment(this.chosenPass, this.user?.email, (m) => this.showToast(m));
+      else if (act.startsWith('pass-')) {
+        this.chosenPass = act === 'pass-back' ? null : act.slice(5);
+        this._renderTour();
+      }
       else if (act === 'test-sound') {
         playSound('msg');
         this.showToast('Prueba de sonido reproducida');

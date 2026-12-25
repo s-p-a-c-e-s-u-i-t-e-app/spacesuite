@@ -1,5 +1,12 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.3 (25 dic) — rama `planes-y-pendientes`, SIN publicar
+- Une `suites` (límites), `video-ligero` y, de `pendientes`, solo los avisos en Android.
+- Nuevo: pantalla Planes (`js/plans.js`, `functions/api/plans.ts`) y "Pase" en Administración → usuarios. Todo lo de planes y límites se enciende solo con `SUITES`=1.
+- Cobro: variables en Cloudflare `CLIP_NOCHE`, `CLIP_SEMANA`, `CLIP_RESIDENTE` (links), `PAGO_SPEI`, `PAGO_TIENDA`. Nunca en el repositorio.
+- Clip: su contrato (10.5 y 10.6) prohíbe "Sexo" y "Pornografía" y lo que dañe su imagen. Falta respuesta de Clip por escrito.
+- Falta: imágenes del panel (no se han recibido aquí) y prueba en cels. Para publicar: el dueño dice "publica". Para volver atrás: `a8d16a1`.
+
 ## 7.9 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
 - Vistas: Cuadrícula, Destacado (antes Foco Pro; ya no sigue a quien habla) y Panorama (antes Cine; franja al centro).

@@ -13,6 +13,7 @@ import { onRequestPost as geminiSuperKeyHandler, onRequestGet as geminiSuperKeyC
 import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metrics.ts';
 import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/users/create.ts';
 import { onRequestPost as adminUserRoleHandler } from '../functions/api/admin/users/role.ts';
+import { onRequestGet as plansHandler } from '../functions/api/plans.ts';
 import { onRequestPost as adminUserPassHandler } from '../functions/api/admin/users/pass.ts';
 import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/rooms/[code]/action.ts';
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
@@ -201,6 +202,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       // El acceso con correo y contraseña se retiró: solo Google.
       if (/^\/api\/auth\/(register|verify-email|resend-code|login)$/.test(path)) {
         return jsonResponse({ ok: false, error: 'Ahora se entra con Google.' }, 410);
+      }
+      if (path === '/api/plans' && method === 'GET') {
+        return plansHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
       if (path === '/api/auth/me' && method === 'GET') {
         return authMeHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
