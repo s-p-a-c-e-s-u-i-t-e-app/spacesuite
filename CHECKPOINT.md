@@ -36,6 +36,21 @@
 - `dev-server.mjs` no sirve `mesh-engine.js` (solo afecta pruebas locales).
 - Siguiente: pruebas en teléfonos (pendiente 1) sobre la 7.6.
 
+## MEMBRESÍAS (decidido por el dueño el 25 dic 2026; vale sobre propuestas anteriores; aún NO está en la app)
+| Sala | Personas | Tiempo | Cobro |
+|---|---|---|---|
+| Suite One | hasta 4 | 20 min (aviso a los 17; se puede abrir otra) | gratis |
+| Suite X | 5 a 10 | sin límite | paga quien la abre |
+| Suite Deluxe | 11 a 20 | sin límite | paga quien la abre |
+
+- Los invitados de una Suite X o Deluxe entran gratis y ven a todos (sin límite de 4 cámaras).
+- Invitado: gratis por enlace, sin registro, solo esa sala. Huésped: gratis con cuenta, abre su Suite.
+- Pases: Noche $49 (24 h), Semana $99, Residente $179 MXN (mes + SUPER KEY extra).
+- El Lobby: ver salas abiertas y viajar entre ellas.
+- Cobro: SPEI o depósito en tienda que el dueño aprueba; tarjeta o link con Clip. Nada de Mercado Pago. No guardar datos bancarios en el repositorio.
+- Antes de cobrar con Clip: su regla prohíbe contenido para adultos; confirmar con Clip que acepta la app.
+- Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
+
 ## RELEVO ACTUAL (24 dic 23:05; leer solo esto para empezar, vale sobre lo de abajo)
 - En `main`: 7.9, instalada (Workers Builds correcto). Para volver atrás: `2af78b1` (7.8).
 - 7.9: invitar por Telegram, X, Correo y Reddit; vistas Cuadrícula, Destacado y Panorama; sin filtros, transparencia ni controles repetidos.
