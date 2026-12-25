@@ -1,12 +1,12 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
 ## Revisión 24 dic, noche (otro chat; si algo de abajo dice distinto, vale esto)
-- `main` = 7.5. La 7.6 está en `limpieza-botones`, SIN publicar (falta permiso). Estas notas van en `notas-24dic`, que es la 7.6 más este apunte.
+- 7.6 PUBLICADA en `main` el 24 dic con permiso del dueño. Para volver atrás: `9f4a6b8` (7.5).
 - `salas-directas` ya está dentro de `main` (7.5), no "sin publicar"; sigue activándose solo con `?directo=1`.
 - La limpieza de `arreglo-correo` ya está dentro de `main`; no queda nada pendiente en esa rama.
 - Revisado de 7.6: se publica directo sobre 7.5 sin choques, sintaxis de la app correcta, y la pantalla de entrada abre sin errores en teléfono simulado (igual que 7.5). No se revisó dentro de una sala ni con Google.
 - `dev-server.mjs` no sirve `mesh-engine.js` (solo afecta pruebas locales).
-- Siguiente: decidir si se publica 7.6 y después hacer las pruebas en teléfonos (pendiente 1) sobre esa versión.
+- Siguiente: pruebas en teléfonos (pendiente 1) sobre la 7.6.
 
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
@@ -21,7 +21,7 @@
 
 **Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.5 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `c98f209`.
+**Estado:** versión 7.6 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `c98f209`.
 
 **Ahora (24 dic, tarde):** el dueño va a señalar varios puntos de la app que no han mejorado o están mal (también visuales). Juntarlos, separarlos en lógica o imagen y ordenarlos con él antes de cambiar código. Reparto entre chats sin confirmar (propuesta: uno estructura y lógica, otro visuales). La verificación de correo no es falla (cerrado). La rama `arreglo-correo` (otro chat) tiene una limpieza sin publicar: no pisarla.
 
@@ -34,7 +34,7 @@
    - EN PRUEBA (rama `salas-directas`, sin publicar): `mesh-engine.js` + `meta.transport` en la sala. Solo se activa si el anfitrión abre la app con `?directo=1` (`?directo=0` lo apaga). Con 5 personas, app vieja o conexión fallida pasa solo al servidor de video y ahí se queda hasta vaciarse. Probado con 4 teléfonos simulados; falta en teléfonos reales. Ojo privacidad: en directo los participantes pueden ver la IP de los demás. Para activarlo para todos: quitar la condición `directTest` en `syncTransport`.
 4. Bajar consumo de video y probar con 10-20 personas. Material para redes.
 
-## 7.6 (24 dic, rama `limpieza-botones`, SIN publicar: falta permiso)
+## 7.6 (24 dic, hecha en la rama `limpieza-botones`; ya publicada)
 - Escudo: el número ya se actualiza y Administración muestra Admitir / No.
 - Quitados botones repetidos (compartir, invitar, ajustes, cuenta, lobby) y "Retirar último invitado" (se quita desde la lista de personas).
 - Compartir queda en: Compartir, WhatsApp, QR, Copiar. Quitado el botón "7 días + 3 Latidos" (era solo del teléfono).
