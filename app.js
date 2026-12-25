@@ -264,7 +264,7 @@ function enterRoom(opts) {
   if (opts.pass) {
     url.searchParams.set('p', opts.pass);
   }
-  window.history.pushState({}, '', url.toString());
+  window.history.replaceState(window.history.state, '', url.toString());
   activeRoom = {
     code: opts.roomCode,
     pass: opts.pass,
@@ -277,7 +277,7 @@ function enterRoom(opts) {
 
 function exitHome() {
   const url = new URL(window.location.origin + window.location.pathname);
-  window.history.pushState({}, '', url.toString());
+  window.history.replaceState(window.history.state, '', url.toString());
   activeRoom = null;
   mountActiveView();
 }
@@ -288,7 +288,27 @@ function syncFromUrl() {
   mountActiveView();
 }
 
-window.addEventListener('popstate', syncFromUrl);
+// Atrás del teléfono: primero cierra lo que esté abierto, nunca saca de golpe
+let appUrl = window.location.href;
+const isGuard = () => Boolean(window.history.state && window.history.state.ssGuard);
+document.addEventListener(
+  'click',
+  () => {
+    if (!isGuard()) window.history.pushState({ ssGuard: true }, '', window.location.href);
+    window.setTimeout(() => {
+      appUrl = window.location.href;
+    }, 0);
+  },
+  true,
+);
+window.addEventListener('popstate', () => {
+  if (isGuard()) return;
+  const handled = currentCtrl?.handleBack?.();
+  // La dirección se calcula después: si salió de la sala, ya no debe llevar su código
+  const url = activeRoom ? appUrl : window.location.origin + window.location.pathname;
+  if (handled) window.history.pushState({ ssGuard: true }, '', url);
+  else window.history.replaceState(null, '', url);
+});
 window.addEventListener('hashchange', syncFromUrl);
 
 if (window.__SS_CONSENT__ === false) {

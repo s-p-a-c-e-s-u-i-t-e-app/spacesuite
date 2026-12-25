@@ -1605,25 +1605,25 @@ export class RoomController {
 
       <div class="ctl ss-hud-dock" id="dock">
         <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}">
-          ${iconMic(!st.self.micOn)}
+          ${iconMic(!st.self.micOn)}<span class="lb">Micro</span>
         </button>
         <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
-          ${iconCam(!st.self.camOn)}
+          ${iconCam(!st.self.camOn)}<span class="lb">Cámara</span>
         </button>
         <button type="button" class="orb ${this.fan === 'share' || isBroadcastLive ? 'active-mint' : ''}" id="tIn" aria-label="Compartir e invitar" aria-expanded="${this.fan === 'share'}">
-          ${thin('<path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')}
+          ${thin('<path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')}<span class="lb">Invitar</span>
         </button>
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
-          ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}
+          ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
         <button type="button" class="orb ${this.fan === 'view' ? 'active-mint' : ''}" id="tView" aria-label="Vista y cámara" aria-expanded="${this.fan === 'view'}">
-          ${iconGrid()}
+          ${iconGrid()}<span class="lb">Vista</span>
         </button>
         <button type="button" class="orb" id="tMenu" aria-label="Ajustes y herramientas">
-          ${iconGear}
+          ${iconGear}<span class="lb">Ajustes</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
-          ${iconLeave()}
+          ${iconLeave()}<span class="lb">Salir</span>
         </button>
       </div>
     `;
@@ -2015,6 +2015,31 @@ export class RoomController {
     }
   }
 
+  // Devuelve true si atendió el "atrás" (cerró algo o pidió confirmar la salida)
+  handleBack() {
+    const confirm = document.querySelector('.ss-confirm [data-no]');
+    if (confirm) {
+      confirm.click();
+      return true;
+    }
+    const status = this.engine.state.status;
+    if (status !== 'connected') {
+      this._stopPreviewStream();
+      if (status !== 'ended') this.engine.leaveRoom();
+      this.onExitHome();
+      return true;
+    }
+    if (this.skBubble?.view) this.skBubble.close();
+    else if (this.peekPeer) this.peekPeer = null;
+    else if (this.sheet) this.sheet = null;
+    else if (this.fan) this.fan = null;
+    else if (this.chatOpen) this.chatOpen = false;
+    else if (this.studioOpen) this.studioOpen = false;
+    else this.sheet = 'leave-confirm';
+    this._renderAll();
+    return true;
+  }
+
   _setSheet(next) {
     this.sheet = next;
     this._renderAll();
@@ -2155,6 +2180,13 @@ export class RoomController {
       }
       if (e.target.closest('.orb, .ss-hud-invite-btn, #dock, button, input, textarea, a, .ss-ctile-name, #chatp, #skb')) {
         this._resetHudTimer();
+        return;
+      }
+      // Con el chat abierto, tocar el video lo minimiza
+      if (this.chatOpen) {
+        this.chatOpen = false;
+        this._renderChat();
+        this._renderUiAndDock();
         return;
       }
       this._toggleHud();

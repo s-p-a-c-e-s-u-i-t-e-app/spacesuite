@@ -1,5 +1,11 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.2 (25 dic) — estilo de portada, rama `estilo-principal` (SIN publicar)
+- Botones como la portada, barra de la sala con nombres, nombres y tiempo en azul, imagen de sala vacía de fondo, pantalla de Membresías y Pago (no cobra nada; lo dice).
+- Atrás del teléfono: cierra lo abierto; en la sala pregunta antes de salir.
+- Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
+- OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para publicar: unir a `main` con permiso. Para volver atrás: `a8d16a1`.
+
 ## 7.9 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
 - Vistas: Cuadrícula, Destacado (antes Foco Pro; ya no sigue a quien habla) y Panorama (antes Cine; franja al centro).

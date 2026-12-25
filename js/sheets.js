@@ -1278,7 +1278,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                 <div class="row">
                   <i class="av" style="background:${getPeerTint(p.peerId)}">${S_MARK}</i>
                   <span>
-                    <b>${isMe ? 'Tú' : esc(p.name)}</b>
+                    <b class="ss-person">${isMe ? 'Tú' : esc(p.name)}</b>
                     <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''}</small>
                   </span>
                   ${

@@ -179,6 +179,28 @@ export class LobbyController {
     this._renderTour();
   }
 
+  handleBack() {
+    const confirm = document.querySelector('.ss-confirm [data-no]');
+    if (confirm) {
+      confirm.click();
+      return true;
+    }
+    if (this.sheet) {
+      const toAccount = this.user && ['avatar', 'tienda', 'prefs', 'shareapp'].includes(this.sheet);
+      this._setSheet(toAccount ? 'acct' : null);
+      return true;
+    }
+    if (this.screen === 'pay') this._setScreen('plans');
+    else if (this.screen !== 'home' && this.screen !== 'welcome') this._setScreen(this.user ? 'home' : 'welcome');
+    else {
+      const landing = document.getElementById('landing-screen');
+      if (!landing || !landing.classList.contains('hidden')) return false;
+      landing.classList.remove('hidden');
+      document.getElementById('landing-actions').hidden = false;
+    }
+    return true;
+  }
+
   _setSheet(next) {
     if (this.adminCtrl) {
       this.adminCtrl.destroy();
@@ -313,6 +335,8 @@ export class LobbyController {
             </div>
           </div>
 
+          <button type="button" class="tr-g ss-member" data-go="plans">Membresías</button>
+
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
         </div>
@@ -334,42 +358,44 @@ export class LobbyController {
         </form>
       `;
     } else if (sc === 'plans') {
+      const row = (name, who, detail) => `<li><b>${name}</b><span>${who}</span><small>${detail}</small></li>`;
+      const pass = (id, name, price, detail) =>
+        `<button type="button" class="ss-pass" data-pass="${id}" aria-pressed="${this.pass === id}"><b>${name}</b><em>$${price} <i>MXN</i></em><small>${detail}</small></button>`;
       body = `
-        <div class="tr-body">
-          <h2>Planes</h2>
-          <p>Elige tu capacidad y beneficios.</p>
-          <div class="plans-container">
-            <div class="plan-touch-card featured" role="button" tabindex="0" data-act="plan-vip">
-              <div class="plan-line-1">
-                <span class="plan-name">VIP Ilimitado</span>
-                <span class="plan-price">$20.30 USD <small>/ sem</small></span>
-              </div>
-              <div class="plan-line-2">Hasta 8 personas con video fluido.</div>
-              <div class="plan-line-3"><span class="badge-crimson">10 Latidos</span> · Audio espacial total.</div>
-            </div>
-
-            <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-connect">
-              <div class="plan-line-1">
-                <span class="plan-name">Connect 30 Días</span>
-                <span class="plan-price">$24.50 USD <small>único</small></span>
-              </div>
-              <div class="plan-line-2">120 llamadas 1:1 y 150 timbres prioritarios.</div>
-              <div class="plan-line-3">SUITE fija y subtítulos en vivo.</div>
-            </div>
-
-            <div class="plan-touch-card" role="button" tabindex="0" data-act="plan-shield">
-              <div class="plan-line-1">
-                <span class="plan-name">Escudo 14 Días</span>
-                <span class="plan-price">$14.00 USD <small>único</small></span>
-              </div>
-              <div class="plan-line-2">Acceso libre sin límite de horario.</div>
-              <div class="plan-line-3">50 timbres + asistencia SUPER KEY.</div>
-            </div>
+        <div class="tr-body ss-plans">
+          <h2>Membresías</h2>
+          <p>Tus invitados entran gratis.</p>
+          <ul class="ss-suites">
+            ${row('Suite One', 'Hasta 4', '20 minutos · gratis')}
+            ${row('Suite X', 'Hasta 10', 'Sin límite de tiempo · con pase')}
+            ${row('Suite Deluxe', 'Hasta 20', 'Sin límite de tiempo · con pase')}
+          </ul>
+          <div class="ss-passes">
+            ${pass('noche', 'Noche', 49, '24 horas')}
+            ${pass('semana', 'Semana', 99, '7 días')}
+            ${pass('residente', 'Residente', 179, 'Un mes · SUPER KEY extra')}
           </div>
         </div>
         <div class="tr-bar">
-          ${!u ? `<button type="button" class="tr-b" data-go="login">Entrar con Google</button>` : ''}
+          <button type="button" class="tr-b" data-go="pay" ${this.pass ? '' : 'disabled'}>Elegir plan</button>
           <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
+        </div>
+      `;
+    } else if (sc === 'pay') {
+      const way = (name, detail) => `<li><b>${name}</b><small>${detail}</small></li>`;
+      body = `
+        <div class="tr-body ss-plans">
+          <h2>Pago</h2>
+          <p>Así podrás pagar tu pase.</p>
+          <ul class="ss-suites">
+            ${way('Tarjeta', 'Enlace de pago')}
+            ${way('SPEI', 'Transferencia bancaria')}
+            ${way('Depósito', 'En tienda')}
+          </ul>
+          <p class="ss-soon">Muy pronto. Todavía no se cobra nada: no envíes pagos.</p>
+        </div>
+        <div class="tr-bar">
+          <button type="button" class="tr-g" data-go="plans">Volver</button>
         </div>
       `;
     }
@@ -600,6 +626,13 @@ export class LobbyController {
     });
 
     this.tourEl.addEventListener('click', (e) => {
+      const passBtn = e.target.closest('[data-pass]');
+      if (passBtn) {
+        this.pass = passBtn.getAttribute('data-pass');
+        this._renderTour();
+        return;
+      }
+
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {
         this._setScreen(goBtn.getAttribute('data-go'));
@@ -628,9 +661,6 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
-      else if (act === 'plan-vip') this.showToast('Plan VIP seleccionado');
-      else if (act === 'plan-connect') this.showToast('Plan Connect 30 días seleccionado');
-      else if (act === 'plan-shield') this.showToast('Pase Escudo 14 días seleccionado');
       else if (act === 'test-sound') {
         playSound('msg');
         this.showToast('Prueba de sonido reproducida');
