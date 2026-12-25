@@ -36,6 +36,11 @@
 - `dev-server.mjs` no sirve `mesh-engine.js` (solo afecta pruebas locales).
 - Siguiente: pruebas en teléfonos (pendiente 1) sobre la 7.6.
 
+## 8.1 (25 dic) — audio hasta 20, video 12
+- Se escucha a 19 además de ti; video de 12 a la vez (primero lo que se ve y la pantalla transmitida). Al cambiar entre solo audio y video, el audio anterior sigue hasta que entra la nueva conexión.
+- Archivos: sfu-engine.js, js/rtc.js, workers/app.ts (`audioOnly`), sw v25, version 8.1. Para volver atrás: `92f71ac` (8.0).
+- Probado solo con simulación (25 personas). Falta: cels reales (2, 4, 5, 10+). Ojo: el tope de sala sigue en 50; de la persona 21 en adelante no todos se oyen.
+
 ## MEMBRESÍAS (decidido por el dueño el 25 dic 2026; vale sobre propuestas anteriores; aún NO está en la app)
 | Sala | Personas | Tiempo | Cobro |
 |---|---|---|---|

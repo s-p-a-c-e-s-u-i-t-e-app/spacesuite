@@ -24,6 +24,8 @@ function directTestOn() {
 }
 // Videos que un celular baja a la vez; los demás se ven como foto hasta que se acercan
 const MAX_LIVE_VIDEOS = 12;
+// Personas que se escuchan a la vez (sala de 20 = 19 además de ti)
+const MAX_LIVE_AUDIOS = 19;
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 1280 },
@@ -241,7 +243,7 @@ export class RoomEngine {
     return [
       `sala=${this.roomCode || '-'} | estado=${this.state.status} | ws=${this.state.wsConnected}`,
       `turn=${this.state.turnReady ? 'sí' : 'no'} | peers=${this.state.peers.length}/${this.state.roomCapacity}`,
-      `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${MAX_LIVE_VIDEOS}` : '0'}`,
+      `sfu=${this.sfu?.status || 'inactivo'} | en vivo=${c ? `${c.live}/${MAX_LIVE_AUDIOS}` : '0'}`,
       `subida=${this.sfu?.timings ? this.sfu.timings().pubMs : 0}ms | bajada=${this.sfu?.timings ? this.sfu.timings().pullMs : 0}ms`,
     ].join('\n');
   }
@@ -455,6 +457,7 @@ export class RoomEngine {
     this.sfu = EngineApi.create({
       selfUid: this.peerId,
       maxLive: MAX_LIVE_VIDEOS,
+      maxAudio: MAX_LIVE_AUDIOS,
       transport,
       signal: (targetPeerId, data) => this._sendSignal({ type: 'webrtc:signal', targetPeerId, data }),
       isAway: (uid) => Boolean(this.state.peers.find((p) => p.peerId === uid)?.away),
@@ -690,7 +693,11 @@ export class RoomEngine {
 
   setVisibleViewerPeerIds(uids) {
     if (this.sfu && typeof this.sfu.setVisible === 'function') {
-      this.sfu.setVisible(Array.isArray(uids) ? uids.slice(0, MAX_LIVE_VIDEOS) : []);
+      // Quien transmite no tiene cámara encendida, pero su pantalla siempre lleva video
+      const emitter = this.state.meta?.emitterPeerId;
+      const list = Array.isArray(uids) ? uids.filter((u) => u !== emitter) : [];
+      if (emitter && emitter !== this.peerId) list.unshift(emitter);
+      this.sfu.setVisible(list.slice(0, MAX_LIVE_VIDEOS));
     }
   }
 

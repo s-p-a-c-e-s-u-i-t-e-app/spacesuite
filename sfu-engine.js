@@ -36,7 +36,8 @@
   'use strict';
 
   const DEFAULTS = {
-    maxLive: 12,              // personas con video y audio a la vez en este teléfono
+    maxLive: 12,              // personas con video a la vez en este teléfono
+    maxAudio: 19,             // personas que se escuchan a la vez (nunca menos que maxLive)
     pullConcurrency: 3,       // conexiones de bajada que se abren a la vez
     maxTries: 6,              // reintentos por persona antes de marcarla "perdida"
     retryBaseMs: 700,         // espera antes del 1er reintento (se duplica cada vez)
@@ -297,7 +298,7 @@
 
     function mkPeer(info) {
       return { uid: info.uid, sid: info.sid, ticket: info.ticket, pc: null, state: 'idle',
-        tries: 0, gen: 0, wanted: false, timer: null, dtimer: null,
+        tries: 0, gen: 0, wanted: false, av: false, old: null, timer: null, dtimer: null,
         stall: 0, stallFails: 0, lastBytes: -1, hasStream: false };
     }
     function counts() {
@@ -315,6 +316,26 @@
       p.pc = null; pc.onconnectionstatechange = null; pc.ontrack = null;
       try { pc.close(); } catch (_) {}
     }
+    // Conexión anterior que sigue sonando mientras entra la nueva (cambio entre "solo audio" y "con video")
+    function dropOld(p) {
+      const pc = p.old; if (!pc) return;
+      p.old = null;
+      try { pc.close(); } catch (_) {}
+    }
+    function setVideoWanted(p, av) {
+      if (p.av === av) return;
+      p.av = av;
+      if (p.state !== 'live' && p.state !== 'pulling' && p.state !== 'connecting') return;
+      clearTimeout(p.timer); clearTimeout(p.dtimer);
+      p.gen++;
+      if (p.state === 'live' && p.pc) {
+        dropOld(p);
+        p.old = p.pc; p.pc = null;
+        p.old.onconnectionstatechange = null; p.old.ontrack = null;
+      } else dropPc(p);
+      setFrozen(p, false); p.lastFrames = null;
+      p.state = 'idle'; p.tries = 0; p.stall = 0; p.lastBytes = -1;
+    }
     async function framesOf(pc) {
       try {
         const rep = await pc.getStats();
@@ -328,7 +349,7 @@
       p.frozen = frozen;
       emit('onVideoFrozen', p.uid, frozen);
     }
-    function endStream(p) { p.lastFrames = null; setFrozen(p, false); if (p.hasStream) { p.hasStream = false; emit('onStreamEnd', p.uid); } }
+    function endStream(p) { dropOld(p); p.lastFrames = null; setFrozen(p, false); if (p.hasStream) { p.hasStream = false; emit('onStreamEnd', p.uid); } }
     function resetPeer(p) {
       p.gen++; clearTimeout(p.timer); clearTimeout(p.dtimer);
       dropPc(p); endStream(p);
@@ -363,22 +384,29 @@
       plan();
     }
 
-    /* Decide a quién se le baja video+audio (máximo maxLive): primero los que se ven */
+    /* Decide qué se baja: se escucha hasta a maxAudio personas; video solo a maxLive.
+       El video va primero a quien se ve y luego a quien ya lo tenía (menos cambios). */
     function plan() {
       if (stopped) return;
       const seen = new Set(), order = [], vis = new Set(visible);
-      visible.forEach((u) => { if (peers.has(u) && !seen.has(u)) { seen.add(u); order.push(u); } });
-      peers.forEach((p, u) => { if (!seen.has(u)) { seen.add(u); order.push(u); } });
-      const want = new Set(order.slice(0, cfg.maxLive));
+      const add = (u) => { if (peers.has(u) && !seen.has(u)) { seen.add(u); order.push(u); } };
+      visible.forEach(add);
+      peers.forEach((p, u) => { if (p.wanted && p.av) add(u); });
+      peers.forEach((p, u) => add(u));
+      const video = new Set(order.slice(0, cfg.maxLive));
+      const want = new Set(order.slice(0, Math.max(cfg.maxAudio, cfg.maxLive)));
       peers.forEach((p, u) => {                 // 1) soltar lo que sobra (libera el teléfono)
         if (want.has(u)) return;
-        p.wanted = false;
-        if (p.state !== 'idle' || p.pc || p.hasStream) resetPeer(p);
+        p.wanted = false; p.av = false;
+        if (p.state !== 'idle' || p.pc || p.old || p.hasStream) resetPeer(p);
       });
-      peers.forEach((p, u) => {                 // 2) subir lo que falta
+      order.forEach((u) => {                    // 2) subir lo que falta (lo visible primero)
         if (!want.has(u)) return;
+        const p = peers.get(u);
         p.wanted = true;
-        if (p.state === 'idle') enqueue(p, vis.has(u));
+        setVideoWanted(p, video.has(u));
+        if (p.state === 'idle') enqueue(p, false);
+        else if (p.state === 'queued' && vis.has(u)) { const k = queue.indexOf(u); if (k > 0) { queue.splice(k, 1); queue.unshift(u); } }
       });
       emit('onPeers', counts());
     }
@@ -412,11 +440,14 @@
         pc.ontrack = (ev) => {
           if (p.pc !== pc) return;
           if (!stream.getTracks().includes(ev.track)) stream.addTrack(ev.track);
-          // Se avisa por CADA pista que llega (video y audio), para que el audio no se pierda
+          // Se avisa por CADA pista que llega (video y audio), para que el audio no se pierda.
+          // Si la conexión anterior sigue sonando, se cambia hasta que la nueva esté lista.
+          if (p.old) return;
           p.hasStream = true; emit('onStream', p.uid, stream);
         };
         pc.onconnectionstatechange = () => onPeerState(p, pc, gen);
-        const r = await T.pull({ remoteSid: p.sid, ticket: p.ticket });
+        p.stream = stream;
+        const r = await T.pull({ remoteSid: p.sid, ticket: p.ticket, audioOnly: !p.av });
         if (!alive()) { try { pc.close(); } catch (_) {} return; }
         await pc.setRemoteDescription({ type: 'offer', sdp: r.sdp });
         await pc.setLocalDescription(await pc.createAnswer());
@@ -442,6 +473,10 @@
       if (s === 'connected') {
         clearTimeout(p.timer);
         p.state = 'live'; p.tries = 0; p.stall = 0;
+        if (p.old) {
+          if (p.stream && p.stream.getTracks().length) { p.hasStream = true; emit('onStream', p.uid, p.stream); }
+          dropOld(p);
+        }
         if (p.t0) { timings.pullMs = Date.now() - p.t0; p.t0 = 0; }
         emit('onPeers', counts());
         return;
@@ -496,7 +531,8 @@
         } else { pubStall = 0; lastPubBytes = -1; }
         for (const p of Array.from(peers.values())) {
           if (stopped) return;
-          if (p.state !== 'live' || !p.pc) continue;
+          // Solo audio: un micrófono callado puede no mandar datos; ahí basta el estado de la conexión
+          if (p.state !== 'live' || !p.pc || !p.av) continue;
           const pc = p.pc, gen = p.gen, b = await bytesOf(pc, 'inbound-rtp');
           if (stopped || p.pc !== pc || p.gen !== gen || b === null) continue;
           // Imagen detenida (la otra persona salió a otra app o bloqueó): se avisa para mostrar su inicial
@@ -557,7 +593,7 @@
       stopped = true; started = false;
       clearTimeout(kickTimer); clearTimeout(tuneTimer);
       stopWatchdog(); unbindNetwork();
-      peers.forEach((p) => { clearTimeout(p.timer); clearTimeout(p.dtimer); p.gen++; dropPc(p); });
+      peers.forEach((p) => { clearTimeout(p.timer); clearTimeout(p.dtimer); p.gen++; dropPc(p); dropOld(p); });
       peers.clear(); queue.length = 0;
       closePub();
       setStatus('closed');

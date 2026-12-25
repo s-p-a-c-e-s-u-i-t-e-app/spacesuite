@@ -138,10 +138,11 @@ async function sfuRoute(request: Request, env: any): Promise<Response> {
         sdp: out.sessionDescription.sdp,
       });
     }
+    // "Solo audio": las pistas de audio se llaman a-…
+    const names = String(b.ticket || '').split('|').filter(Boolean);
+    const audio = b.audioOnly ? names.filter((n) => n.startsWith('a-')) : [];
     const out = await api(`${sessionId}/tracks/new`, 'POST', {
-      tracks: String(b.ticket || '')
-        .split('|')
-        .filter(Boolean)
+      tracks: (audio.length ? audio : names)
         .map((trackName) => ({ location: 'remote', sessionId: b.remoteSid, trackName })),
     });
     return jsonResponse({ ok: true, sessionId, sdp: out.sessionDescription.sdp });
