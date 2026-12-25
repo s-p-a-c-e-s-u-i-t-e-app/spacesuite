@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spacesuite-pwa-v25';
+const CACHE_NAME = 'spacesuite-pwa-v26';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=10',

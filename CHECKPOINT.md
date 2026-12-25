@@ -70,6 +70,11 @@
   - Corregir al hacerlo: "24 hores" y "7 dias"; Suite One debe decir "hasta 4"; el pago es manual, así que avisar que el pase se activa cuando el dueño lo aprueba (no prometer "100% encriptado"); las fotos sin camisa pueden hacer que Clip rechace la cuenta (confirmar antes).
 - Avisos en Android: hay arreglo sin publicar en la rama `pendientes` (commit `f01b8a5`): tomar SOLO `_notifySystem` de `js/room-ui.js` y `notificationclick` de `sw.js`. No unir la rama completa: lo demás ya quedó resuelto de otra forma en 8.1. No probado en un Android.
 
+## 8.2 — límites de Suites (rama `suites`, SIN publicar)
+- Apagado; se enciende con el secreto `SUITES` = `1` en Cloudflare. One: 4 personas, 20 min (aviso a los 17). Con pase o administrador: 20 personas, sin límite.
+- Pase: `POST /api/admin/users/pass` `{email, days}` (Noche 1, Semana 7, Residente 30; 0 quita). FALTA el botón en Administración (chat de visual) y el cobro.
+- Probado solo con simulación. No encender antes de probar en cels y tener el botón.
+
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
