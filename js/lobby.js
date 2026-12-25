@@ -237,9 +237,8 @@ export class LobbyController {
             <p style="font-size:0.82rem;color:#94a3b8;margin:0">Video privado HD</p>
           </div>
 
-          <div class="lb-tiles" style="grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
+          <div class="lb-tiles" style="grid-template-columns:1fr;gap:10px;margin-bottom:14px">
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse con código</span></button>
-            <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>
           </div>
 
           <div style="display:flex;justify-content:center;margin-bottom:12px">
@@ -296,7 +295,6 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            <button type="button" class="lb-t" data-go="plans">${iconShield()}<span>Planes</span></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 

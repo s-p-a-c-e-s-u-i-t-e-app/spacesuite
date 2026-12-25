@@ -497,6 +497,16 @@ export async function verifyAuthToken(env: PagesEnv, token: string): Promise<Sto
   return getMem().users.find((u) => u.id === payload.sub) || null;
 }
 
+// Si el código es la SUITE fija de alguien, devuelve su cuenta
+export async function findSuiteOwnerId(env: PagesEnv, code: string): Promise<string | null> {
+  const db = await getReadyDb(env);
+  if (db) {
+    const row = await db.prepare('SELECT id FROM users WHERE UPPER(suite_code) = ? LIMIT 1').bind(code).first<{ id?: string }>();
+    return row?.id ? String(row.id) : null;
+  }
+  return getMem().users.find((u) => u.suiteCode === code)?.id || null;
+}
+
 export function sanitizePublicUser(user: StoredUser, token?: string) {
   return {
     name: user.name,
