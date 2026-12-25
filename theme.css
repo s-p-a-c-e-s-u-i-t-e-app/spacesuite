@@ -349,3 +349,4 @@ body #room-root .end .bs #mine:not([hidden]) { order: -1; background: #1f3fd1 !i
 /* Las pestañas de Ajustes siguen siendo pestañas */
 body #modal .sheet [role='tab'], body #modal .sheet .ss-tabs button, body #modal .sheet .tabs button { border-radius: 0 !important; min-height: 40px; }
 body #tour .ss-plans { padding-top: 68px !important; }
+@media (min-height: 501px) and (max-width: 430px) { body #tour, body #wait { background: linear-gradient(transparent 30px, #000 170px) top center / 100% 210px no-repeat, url('/assets/brand/sala-fin.jpg') top center / auto 180px no-repeat #000 !important; } }
