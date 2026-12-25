@@ -639,10 +639,6 @@ function formatMessageTime(ts) {
 export function chatSettingsHtml(settings) {
   return `
       <div class="cs-row">
-        <div class="cs-label"><b>Transparencia</b><span>${settings.opacity}%</span></div>
-        <input type="range" min="20" max="85" step="5" value="${settings.opacity}" class="cs-slider" data-cs-opacity aria-label="Transparencia del fondo" />
-      </div>
-      <div class="cs-row">
         <div class="cs-label"><b>Tamaño de texto</b></div>
         <div class="cs-seg">
           ${[
@@ -669,10 +665,6 @@ export function chatSettingsHtml(settings) {
         </div>
       </div>
       <div class="cs-switches">
-        <label class="cs-switch">
-          <span>Sonido de mensajes</span>
-          <input type="checkbox" ${settings.soundEnabled ? 'checked' : ''} data-cs-sound />
-        </label>
         <label class="cs-switch">
           <span>Vista previa flotante</span>
           <input type="checkbox" ${settings.toastEnabled ? 'checked' : ''} data-cs-toast />
@@ -1321,7 +1313,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
               ${[
                 ['grid', 'Mosaico'],
                 ['focus', 'Foco Pro'],
-                ['cinema', 'Cine'],
               ]
                 .map(
                   ([k, lbl]) =>

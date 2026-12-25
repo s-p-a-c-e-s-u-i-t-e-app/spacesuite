@@ -746,7 +746,7 @@ export class RoomController {
       const hadPrev = this._lastMsgNotifiedId !== null;
       this._lastMsgNotifiedId = latestMsg.id;
       if (hadPrev && latestMsg.fromPeerId !== st.self?.peerId) {
-        if (!this.chatOpen && !this.silentMode && this.chatSettings.soundEnabled) {
+        if (!this.chatOpen && !this.silentMode) {
           playSound('msg');
         }
         if (!this.chatOpen && this.prefs.vib && 'vibrate' in navigator) {
@@ -1310,7 +1310,6 @@ export class RoomController {
 
     this.workspaceEl.classList.toggle('mode-grid', this.viewMode === 'grid');
     this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus');
-    this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     if (this.viewMode === 'focus' && ordered.length > 0) {
       const stillPresent = ordered.some((p) => p.peerId === this.spotlightPeerId);
@@ -1577,7 +1576,6 @@ export class RoomController {
       fanItems = [
         item('data-view-mode="grid"', iconGrid(), 'Cuadrícula', this.viewMode === 'grid'),
         item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Foco Pro', this.viewMode === 'focus'),
-        item('data-view-mode="cinema"', thin('<rect x="2" y="6" width="20" height="12"/>'), 'Cine', this.viewMode === 'cinema'),
         item('data-dock="studio"', iconSparkles(), 'Estudio', this.studioOpen),
         item('data-fan="view-more"', iconMore, 'Más'),
       ].join('');
@@ -1880,25 +1878,6 @@ export class RoomController {
     } else if (this.studioTab === 'camera') {
       bodyHtml = `
         <div>
-          <div class="studio-sec-title">Estética de cámara</div>
-          <div class="studio-chips">
-            ${VIDEO_FILTERS.map(
-              (f) =>
-                `<button type="button" class="studio-chip ${this.localFilter === f.id ? 'on' : ''}" data-filter="${f.id}">${iconSparkles()}<span>${f.label}</span></button>`,
-            ).join('')}
-          </div>
-        </div>
-        <div>
-          <div class="studio-sec-title">Lente y emisión</div>
-          <div class="studio-chips">
-            <button type="button" class="studio-chip" data-st-act="flip" ${isSelfEmitter ? 'disabled' : ''}>${iconCameraFlip()}<span>Cámara: ${
-              st.facingMode === 'environment' ? 'Trasera' : 'Frontal'
-            }</span></button>
-            <button type="button" class="studio-chip ${this.subtitlesActive ? 'on' : ''}" data-st-act="subtitles">${iconSubtitles()}<span>Subtítulos</span></button>
-            ${canBroadcast() ? `<button type="button" class="studio-chip ${isSelfEmitter ? 'on' : ''}" data-st-act="broadcast">${iconBroadcastPro(isSelfEmitter)}<span>Centro de Transmisión</span></button>` : ''}
-          </div>
-        </div>
-        <div>
           <div class="studio-sec-title">Clima de sala (para todos)</div>
           <div class="studio-chips">
             ${AMBIENT_MOODS.map(
@@ -1963,7 +1942,7 @@ export class RoomController {
         <div class="studio-head">
           <div class="studio-tabs">
             <button type="button" class="ct ${this.studioTab === 'reactions' ? 'a' : ''}" data-st-tab="reactions">Reacciones</button>
-            <button type="button" class="ct ${this.studioTab === 'camera' ? 'a' : ''}" data-st-tab="camera">Cámara</button>
+            <button type="button" class="ct ${this.studioTab === 'camera' ? 'a' : ''}" data-st-tab="camera">Clima</button>
             <button type="button" class="ct ${this.studioTab === 'dynamics' ? 'a' : ''}" data-st-tab="dynamics">Dinámicas</button>
           </div>
           <button type="button" class="orb sm chat-icon-btn" id="studio-close-btn" aria-label="Cerrar Estudio">${iconClose()}</button>
@@ -2377,7 +2356,7 @@ export class RoomController {
       if (vm) {
         this.viewMode = vm;
         this.fan = null;
-        this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Foco Pro', cinema: 'Cine' }[vm]}`);
+        this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Foco Pro' }[vm]}`);
         return this._renderAll();
       }
       if (e.target.closest('[data-dock], #tChat, #tMenu, #tPe')) this.fan = null;
@@ -2797,7 +2776,7 @@ export class RoomController {
       const modeBtn = e.target.closest('[data-view-mode]');
       if (modeBtn) {
         this.viewMode = modeBtn.getAttribute('data-view-mode') || 'grid';
-        const labels = { grid: 'Cuadrícula', focus: 'Foco Pro', cinema: 'Cine' };
+        const labels = { grid: 'Cuadrícula', focus: 'Foco Pro' };
         this.showToast(`Vista: ${labels[this.viewMode] || 'Cuadrícula'}`);
         return this._renderAll();
       }
