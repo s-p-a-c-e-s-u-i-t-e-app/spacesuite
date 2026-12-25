@@ -23,7 +23,7 @@ function directTestOn() {
   }
 }
 // Videos que un celular baja a la vez; los demás se ven como foto hasta que se acercan
-const MAX_LIVE_VIDEOS = 12;
+const MAX_LIVE_VIDEOS = 19; // suficiente para ver a todos en una sala de 20
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 1280 },
@@ -690,7 +690,11 @@ export class RoomEngine {
 
   setVisibleViewerPeerIds(uids) {
     if (this.sfu && typeof this.sfu.setVisible === 'function') {
-      this.sfu.setVisible(Array.isArray(uids) ? uids.slice(0, MAX_LIVE_VIDEOS) : []);
+      // Quien transmite pantalla siempre se baja con video, aunque tenga la cámara apagada
+      const emitter = this.state.meta?.emitterPeerId;
+      const list = Array.isArray(uids) ? uids : [];
+      const ordered = emitter && emitter !== this.peerId ? [emitter, ...list.filter((u) => u !== emitter)] : list;
+      this.sfu.setVisible(ordered.slice(0, MAX_LIVE_VIDEOS));
     }
   }
 

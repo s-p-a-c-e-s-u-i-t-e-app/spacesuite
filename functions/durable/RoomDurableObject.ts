@@ -170,6 +170,7 @@ export class RoomDurableObject {
       }
     }
     room.ended = true;
+    room.messages = [];
     room.peers = [];
     room.waiting = [];
     room.meta.emitterPeerId = null;

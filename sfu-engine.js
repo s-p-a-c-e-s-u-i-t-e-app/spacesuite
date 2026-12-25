@@ -36,7 +36,7 @@
   'use strict';
 
   const DEFAULTS = {
-    maxLive: 12,              // personas con video y audio a la vez en este teléfono
+    maxLive: 19,              // personas con video a la vez en este teléfono; a las demás solo se les oye
     pullConcurrency: 3,       // conexiones de bajada que se abren a la vez
     maxTries: 6,              // reintentos por persona antes de marcarla "perdida"
     retryBaseMs: 700,         // espera antes del 1er reintento (se duplica cada vez)
@@ -254,7 +254,7 @@
     function tune() {
       if (!pub || stopped) return;
       const n = peers.size + 1;
-      const kbps = n <= 4 ? 2000 : n <= 6 ? 1500 : n <= 9 ? 900 : n <= 12 ? 600 : n <= 20 ? 350 : 220;
+      const kbps = n <= 4 ? 2000 : n <= 6 ? 1500 : n <= 9 ? 900 : n <= 12 ? 600 : 220;
       const down = n <= 6 ? 1 : n <= 9 ? 1.5 : n <= 12 ? 2 : n <= 20 ? 3 : 4;
       pub.getSenders().forEach((s) => {
         if (!s.track || s.track.kind !== 'video') return;
@@ -297,7 +297,7 @@
 
     function mkPeer(info) {
       return { uid: info.uid, sid: info.sid, ticket: info.ticket, pc: null, state: 'idle',
-        tries: 0, gen: 0, wanted: false, timer: null, dtimer: null,
+        tries: 0, gen: 0, wanted: false, video: true, timer: null, dtimer: null,
         stall: 0, stallFails: 0, lastBytes: -1, hasStream: false };
     }
     function counts() {
@@ -369,15 +369,15 @@
       const seen = new Set(), order = [], vis = new Set(visible);
       visible.forEach((u) => { if (peers.has(u) && !seen.has(u)) { seen.add(u); order.push(u); } });
       peers.forEach((p, u) => { if (!seen.has(u)) { seen.add(u); order.push(u); } });
-      const want = new Set(order.slice(0, cfg.maxLive));
-      peers.forEach((p, u) => {                 // 1) soltar lo que sobra (libera el teléfono)
-        if (want.has(u)) return;
-        p.wanted = false;
-        if (p.state !== 'idle' || p.pc || p.hasStream) resetPeer(p);
-      });
-      peers.forEach((p, u) => {                 // 2) subir lo que falta
-        if (!want.has(u)) return;
+      // A todos se les oye; con video solo los primeros "maxLive" (cuida datos y batería)
+      const withVideo = new Set(order.slice(0, cfg.maxLive));
+      peers.forEach((p, u) => {
+        const video = withVideo.has(u);
         p.wanted = true;
+        if (p.video !== video) {                // cambió de "solo voz" a video o al revés
+          p.video = video;
+          if (p.state !== 'idle' || p.pc || p.hasStream) resetPeer(p);
+        }
         if (p.state === 'idle') enqueue(p, vis.has(u));
       });
       emit('onPeers', counts());
@@ -416,7 +416,7 @@
           p.hasStream = true; emit('onStream', p.uid, stream);
         };
         pc.onconnectionstatechange = () => onPeerState(p, pc, gen);
-        const r = await T.pull({ remoteSid: p.sid, ticket: p.ticket });
+        const r = await T.pull({ remoteSid: p.sid, ticket: p.ticket, audioOnly: !p.video });
         if (!alive()) { try { pc.close(); } catch (_) {} return; }
         await pc.setRemoteDescription({ type: 'offer', sdp: r.sdp });
         await pc.setLocalDescription(await pc.createAnswer());
@@ -496,7 +496,7 @@
         } else { pubStall = 0; lastPubBytes = -1; }
         for (const p of Array.from(peers.values())) {
           if (stopped) return;
-          if (p.state !== 'live' || !p.pc) continue;
+          if (p.state !== 'live' || !p.pc || !p.video) continue;
           const pc = p.pc, gen = p.gen, b = await bytesOf(pc, 'inbound-rtp');
           if (stopped || p.pc !== pc || p.gen !== gen || b === null) continue;
           // Imagen detenida (la otra persona salió a otra app o bloqueó): se avisa para mostrar su inicial

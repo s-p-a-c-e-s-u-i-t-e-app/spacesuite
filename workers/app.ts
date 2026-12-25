@@ -141,7 +141,8 @@ async function sfuRoute(request: Request, env: any): Promise<Response> {
     const out = await api(`${sessionId}/tracks/new`, 'POST', {
       tracks: String(b.ticket || '')
         .split('|')
-        .filter(Boolean)
+        // audioOnly: en salas grandes, a quien no se ve solo se le baja la voz
+        .filter((t) => t && (!b.audioOnly || t.startsWith('a-')))
         .map((trackName) => ({ location: 'remote', sessionId: b.remoteSid, trackName })),
     });
     return jsonResponse({ ok: true, sessionId, sdp: out.sessionDescription.sdp });
