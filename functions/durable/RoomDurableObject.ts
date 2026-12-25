@@ -172,6 +172,7 @@ export class RoomDurableObject {
     room.ended = true;
     room.peers = [];
     room.waiting = [];
+    room.messages = [];
     room.meta.emitterPeerId = null;
     room.meta.broadcast = defaultBroadcast();
   }
