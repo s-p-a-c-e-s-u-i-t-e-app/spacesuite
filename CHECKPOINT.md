@@ -58,10 +58,11 @@
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
 - En `main`: 8.1 (publicada el 25 dic con permiso). Para volver atrás: `92f71ac` (8.0).
+- Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - 8.0: sala vacía olvida chat y admitidos; solo el dueño (su cuenta) toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado (`js/push.js` borrado); Planes oculto (botones quitados de `js/lobby.js`; la pantalla `plans` sigue ahí para las membresías).
 - ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. La próxima versión es 8.2 (`js/update.js`, `version.json` y caché de `sw.js`, hoy v25).
 - Membresías: ver la tabla de arriba. 8.1: se oye hasta 20 y video 12; falta probarlo en cels antes de vender Suite Deluxe.
-- Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; privacidad no dice cuánto dura el chat; bajar consumo y probar 10-20.
+- Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
 
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
