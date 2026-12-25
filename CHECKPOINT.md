@@ -51,14 +51,12 @@
 - Antes de cobrar con Clip: su regla prohíbe contenido para adultos; confirmar con Clip que acepta la app.
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
-## RELEVO ACTUAL (24 dic 23:05; leer solo esto para empezar, vale sobre lo de abajo)
-- LISTA SIN PUBLICAR (25 dic): 8.0 en rama `revision-general`. Sala vacía olvida chat y admitidos; solo el dueño toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado; Planes oculto. Falta "publica".
-- Revisión 25 dic, aún sin arreglar: con más de 12 personas a algunas no se les oye ni ve; avisos probablemente no salen en Android; privacidad no dice cuánto dura el chat.
-- En `main`: 7.9, instalada (Workers Builds correcto). Para volver atrás: `2af78b1` (7.8).
-- 7.9: invitar por Telegram, X, Correo y Reddit; vistas Cuadrícula, Destacado y Panorama; sin filtros, transparencia ni controles repetidos.
-- Falta probar en cels reales: vistas, botones de invitar (abre cada app y sale la imagen), panel, cerrar sesión, 2/4/5 personas (video, audio, reconexión, Google).
-- Por decidir: esconder Planes y Tienda (precios en USD, no cobran).
-- Pendiente en orden: 1) pruebas en cels; 2) `?directo=1` en cels; 3) planes y cobro validados en servidor; 4) bajar consumo y probar 10-20; 5) limpiar estilos repetidos.
+## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
+- En `main`: 8.0. Para volver atrás: `45dc9ee` (7.9).
+- 8.0: sala vacía olvida chat y admitidos; solo el dueño (su cuenta) toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado (`js/push.js` borrado); Planes oculto (botones quitados de `js/lobby.js`; la pantalla `plans` sigue ahí para las membresías).
+- ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. La próxima versión es 8.1 (`js/update.js`, `version.json` y caché de `sw.js`, hoy v24).
+- Membresías: ver la tabla de arriba. Ojo: hoy con más de 12 personas a algunas no se les oye ni ve (`MAX_LIVE_VIDEOS` en `js/rtc.js`); arreglarlo antes de vender Suite Deluxe.
+- Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; privacidad no dice cuánto dura el chat; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
 
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
