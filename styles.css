@@ -5436,6 +5436,39 @@ body:not(.fit) #ss-stage-vid {
 /* ========================
    CONFIRMACIÓN DE SALIDA Y EDITOR DE AVATAR
    ======================== */
+.ss-leave-sheet {
+  overflow-y: auto;
+}
+
+.ss-leave-sheet > * {
+  flex-shrink: 0;
+}
+
+@media (max-height: 500px) {
+  .ss-leave-sheet {
+    max-height: 94dvh;
+    padding-block: 14px;
+  }
+  .ss-leave-sheet img {
+    display: none;
+  }
+  .ss-leave-sheet h2 {
+    padding: 0 44px !important;
+    font-size: 1.1rem !important;
+  }
+  .ss-leave-sheet p {
+    margin-bottom: 4px !important;
+  }
+  .ss-leave-sheet .ss-leave-acts {
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .ss-leave-sheet .ss-leave-acts button {
+    min-height: 40px;
+    padding-block: 8px;
+  }
+}
+
 .ss-leave-sheet h2 {
   font-size: 1.24rem;
 }

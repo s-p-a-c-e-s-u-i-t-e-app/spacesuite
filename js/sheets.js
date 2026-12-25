@@ -1495,12 +1495,11 @@ export function renderMiniTiendaHtml() {
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
       <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
       <h2 id="sh">Mini Tienda de Recompensas</h2>
-      <p id="sp">Canjea los Latidos que recibes o ganas invitando a tu Suite.</p>
+      <p id="sp">Canjea los Latidos que recibes en tu Suite.</p>
       <div id="sf">
         <div class="tienda-balance-card">
           <div class="tienda-balance-info">
             <b>Tus Latidos Disponibles</b>
-            <small>Ganas +3 Latidos por cada invitación enviada</small>
           </div>
           <div class="tienda-balance-num">
             ${iconReaction('heartbeat')}
@@ -1526,7 +1525,7 @@ export function renderMiniTiendaHtml() {
         </div>
 
         <div class="row2" style="margin-top:14px">
-          <button type="button" class="tr-b" data-act="invite-more" style="background:var(--crimson);color:#fff">Invitar amigos (+3 Latidos)</button>
+          <button type="button" class="tr-b" data-act="invite-more" style="background:var(--crimson);color:#fff">Invitar amigos</button>
         </div>
       </div>
     </section>
@@ -1543,9 +1542,6 @@ export function bindMiniTiendaEvents(container, { onClose, onToast, onOpenInvite
 
     const inviteBtn = e.target.closest('[data-act="invite-more"]');
     if (inviteBtn) {
-      addLatidos(3);
-      onToast('¡Ganaste +3 Latidos por invitar!');
-      playSpatialHeartbeatSound();
       if (onOpenInvite) onOpenInvite();
       return;
     }

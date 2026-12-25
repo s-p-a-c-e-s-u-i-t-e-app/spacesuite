@@ -4,12 +4,10 @@ import {
   clearPlaylistItems,
   listPlaylistItems,
 } from './js/media-playlist.js';
-import { initOneSignalAdapter } from './js/push.js';
 import { LobbyController } from './js/lobby.js';
 import { RoomController } from './js/room-ui.js';
 import { startUpdateWatch } from './js/update.js';
 
-initOneSignalAdapter();
 startUpdateWatch();
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {

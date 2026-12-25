@@ -52,7 +52,6 @@ import {
   clearSuiteUser,
 } from './identity.js';
 import { LocalMediaBroadcaster, clearPlaylistItems } from './media-playlist.js';
-import { syncOneSignalRoomTag } from './push.js';
 import { signOutFirebase } from './firebase-client.js';
 import { confirmLogout } from './confirm-logout.js';
 import { RoomEngine, VIEWER_CAM_CONSTRAINTS } from './rtc.js';
@@ -762,7 +761,6 @@ export class RoomController {
       this._acquireWakeLock();
       this._applyOrientationPref();
       this._resetHudTimer();
-      syncOneSignalRoomTag(this.initialRoomCode);
       this._elapsedStart = Date.now();
       this.elapsedSec = 0;
       if (this._elapsedIv) window.clearInterval(this._elapsedIv);

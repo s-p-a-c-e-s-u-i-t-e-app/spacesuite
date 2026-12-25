@@ -10,7 +10,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
-import { verifyAuthToken } from '../_shared/store.ts';
+import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
 const VIDEO_CALLS_PER_MINUTE = 240;
@@ -27,6 +27,8 @@ interface StoredRoomSnapshot {
   admittedClientIds: string[];
   // Dueño original de la sala: si regresa, recupera el mando aunque otro lo haya tomado
   hostClientId?: string | null;
+  // Cuenta de Google dueña de la sala: nadie más puede tomar el mando
+  ownerUserId?: string | null;
   ended: boolean;
 }
 
@@ -148,6 +150,14 @@ export class RoomDurableObject {
     await this.saveState();
     this.broadcastState();
     return true;
+  }
+
+  // Al quedar vacía la sala se olvida la reunión (chat, admitidos y candado)
+  private forgetMeeting(room: StoredRoomSnapshot): void {
+    room.messages = [];
+    room.admittedClientIds = [];
+    room.meta.locked = false;
+    room.meta.waitingRoom = true;
   }
 
   private endRoom(room: StoredRoomSnapshot, message: string): void {
@@ -424,6 +434,8 @@ export class RoomDurableObject {
         room.admittedClientIds = [];
         room.messages = [];
       }
+      // Sala vacía = reunión nueva: no se hereda el chat ni los admitidos de la anterior
+      if (room.peers.length === 0) this.forgetMeeting(room);
 
       if (room.blockedClientIds.includes(clientId)) {
         this.sendWs(ws, {
@@ -475,7 +487,7 @@ export class RoomDurableObject {
       }
 
       const isOriginalHost = Boolean(room.hostClientId && room.hostClientId === clientId);
-      const shouldBeHost =
+      let shouldBeHost =
         (!room.meta.hostId && wantHost) ||
         (room.peers.length === 0 && wantHost) ||
         existing?.role === 'host' ||
@@ -499,6 +511,10 @@ export class RoomDurableObject {
           });
           return;
         }
+        // Sala de otra persona: entra como invitado (con clave y permiso del anfitrión)
+        const ownerId = (await findSuiteOwnerId(this.env, room.meta.code)) || room.ownerUserId;
+        if (ownerId && ownerId !== user.id) shouldBeHost = false;
+        else room.ownerUserId = user.id;
       }
 
       if (shouldBeHost && cleanPass && !room.meta.pass) {
@@ -1051,6 +1067,7 @@ export class RoomDurableObject {
       }
     }
     if (wasPeer || wasWaiting) {
+      if (room.peers.length === 0) this.forgetMeeting(room);
       await this.saveState();
       this.broadcastState();
     }

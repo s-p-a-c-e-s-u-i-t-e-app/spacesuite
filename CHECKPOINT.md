@@ -52,6 +52,8 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (24 dic 23:05; leer solo esto para empezar, vale sobre lo de abajo)
+- LISTA SIN PUBLICAR (25 dic): 8.0 en rama `revision-general`. Sala vacía olvida chat y admitidos; solo el dueño toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado; Planes oculto. Falta "publica".
+- Revisión 25 dic, aún sin arreglar: con más de 12 personas a algunas no se les oye ni ve; avisos probablemente no salen en Android; privacidad no dice cuánto dura el chat.
 - En `main`: 7.9, instalada (Workers Builds correcto). Para volver atrás: `2af78b1` (7.8).
 - 7.9: invitar por Telegram, X, Correo y Reddit; vistas Cuadrícula, Destacado y Panorama; sin filtros, transparencia ni controles repetidos.
 - Falta probar en cels reales: vistas, botones de invitar (abre cada app y sale la imagen), panel, cerrar sesión, 2/4/5 personas (video, audio, reconexión, Google).
