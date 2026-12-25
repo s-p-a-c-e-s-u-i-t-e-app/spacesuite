@@ -42,6 +42,7 @@ import {
   renderShareSheetHtml,
 } from './sheets.js';
 import { preloadGoogle, signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
+import { confirmLogout } from './confirm-logout.js';
 
 export class LobbyController {
   constructor(mountEl, { user, deferredPrompt, onUserChange, onEnterRoom }) {
@@ -315,6 +316,7 @@ export class LobbyController {
           </div>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
+          <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
         </div>
       `;
     } else if (sc === 'code') {
@@ -769,8 +771,9 @@ export class LobbyController {
     });
   }
 
-  _logout() {
-    signOutFirebase();
+  async _logout() {
+    if (!(await confirmLogout())) return;
+    await signOutFirebase();
     clearSuiteUser();
     this.user = null;
     this.onUserChange(null);

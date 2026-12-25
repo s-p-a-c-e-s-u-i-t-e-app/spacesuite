@@ -1,5 +1,12 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 7.8 (24 dic) — LISTA, SIN PUBLICAR (esperar "publica")
+- Arreglado con teléfono acostado: chat encima de los botones, textos encimados en portada y logo cortado en el lobby.
+- `mesh-engine.js` agregado a la caché (sw v22) y al servidor local.
+- Cerrar sesión: visible en inicio con sesión, en Cuenta y en Ajustes → Cuenta dentro de la sala (pregunta antes; solo cierra la cuenta, no saca de la sala).
+- Probado en navegador simulado. Falta: teléfonos reales, audio/video, Google.
+- Pendiente de limpieza: estilos repetidos entre styles.css y theme.css.
+
 ## 7.7 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Se quitó la sala de respaldo (partía las reuniones): ahora solo reintenta la sala real.
 - Abrir sala o tomar el mando exige sesión de Google; los invitados siguen entrando por enlace con aprobación.

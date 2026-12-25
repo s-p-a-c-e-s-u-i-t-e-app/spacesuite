@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --experimental-strip-types dev-server.mjs",
     "start": "node --experimental-strip-types dev-server.mjs",
-    "build": "node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/qr.js && node --check js/firebase-client.js && node --check js/lobby.js && node --check js/room-ui.js && node --check js/update.js && node --check sfu-engine.js && node --check mesh-engine.js",
+    "build": "node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/qr.js && node --check js/firebase-client.js && node --check js/lobby.js && node --check js/room-ui.js && node --check js/update.js && node --check js/confirm-logout.js && node --check sfu-engine.js && node --check mesh-engine.js",
     "preview": "node --experimental-strip-types dev-server.mjs",
     "lint": "node --check dev-server.mjs && node --check app.js && node --check js/icons.js && node --check js/identity.js && node --check js/push.js && node --check js/media-playlist.js && node --check js/rtc.js && node --check js/sheets.js && node --check js/qr.js && node --check js/firebase-client.js && node --check js/lobby.js && node --check js/room-ui.js"
   },

@@ -1059,18 +1059,18 @@ export function renderRoomSheetHtml(sheet, ctx) {
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <div style="text-align:center;padding:8px 0 4px">
           <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="60" height="60" style="margin:0 auto 14px;border-radius:18px;border:1px solid rgba(79, 107, 224,0.35);box-shadow:0 0 28px rgba(31, 63, 209,0.28)" />
-          <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Deseas abandonar la SUITE?</h2>
+          <h2 id="sh" style="padding:0;margin:0 0 6px;font-size:1.35rem">¿Seguro que deseas salir de la sala?</h2>
           <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
             isHost
               ? 'Puedes salir y dejar la sala abierta, o cerrarla para todos.'
-              : 'Saldrás de la transmisión actual.'
+              : 'Tu cuenta sigue con la sesión iniciada.'
           }</p>
         </div>
         <div class="ss-leave-acts">
           <button type="button" class="tr-b ss-leave-confirm-btn" data-act="confirm-leave">
-            ${isHost ? 'Salir dejando sala abierta' : 'Abandonar SUITE'}
+            ${isHost ? 'Salir y dejar la sala abierta' : 'Salir de la sala'}
           </button>
-          ${isHost ? '<button type="button" class="tr-g ss-leave-all-btn" data-act="confirm-leave-all">Cerrar para todos</button>' : ''}
+          ${isHost ? '<button type="button" class="tr-g ss-leave-all-btn" data-act="confirm-leave-all">Cerrar sala para todos</button>' : ''}
           <button type="button" class="tr-g" data-act="close">Cancelar</button>
         </div>
       </section>
@@ -1451,6 +1451,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
         row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
         (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
+        (user ? row('Cerrar sesión', 'Solo tu cuenta, sigues en la sala', 'logout', iconLeave()) : '') +
         `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
     };
     return `

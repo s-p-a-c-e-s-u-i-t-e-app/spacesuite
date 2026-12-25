@@ -255,3 +255,25 @@ body #room-root #ui .ss-hud-top svg,
 body #room-root #ui .ss-fan-item svg { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55)) !important; }
 body #room-root #ui .ss-hud-top, body #room-root #ui .ss-fan-item { text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.6); }
 body #room-root #ui #dock.ss-hud-dock .orb svg { width: 25px !important; height: 25px !important; }
+/* 7.8: nada encimado ni cortado con el teléfono acostado */
+.tr-body { justify-content: safe center; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body #landing-screen { overflow-y: auto; padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important; }
+  body #landing-screen > * { flex-shrink: 0; }
+  body #landing-screen .brand-icon { width: 48px !important; height: 48px !important; margin-bottom: 4px !important; }
+  body #landing-screen .action-group:not([hidden]) { margin-top: 10px !important; gap: 4px; }
+  body #landing-screen .action-group::before { line-height: 1.5; font-size: 0.85rem; }
+}
+/* 7.8: chat acostado, el campo de texto queda dentro del panel y los mensajes se desplazan */
+@media (orientation: landscape) and (max-height: 500px) {
+  body #chatp:not(.is-embedded) { top: calc(48px + env(safe-area-inset-top, 0px)) !important; bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important; height: auto !important; max-height: none !important; overflow: hidden; padding-top: 8px; }
+  body #chatp:not([hidden]) { display: flex; flex-direction: column; }
+  body #chatp .msgs { flex: 1 1 0; min-height: 0 !important; overflow-y: auto; }
+  body #chatp > :not(.msgs) { flex-shrink: 0; }
+}
+/* 7.8: confirmación para cerrar sesión */
+.ss-confirm { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.7); }
+.ss-confirm > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 320px); padding: 22px 18px 16px; border-radius: 22px; background: #06070d; border: 1px solid rgba(255, 255, 255, 0.12); text-align: center; }
+.ss-confirm p { grid-column: 1 / -1; margin: 0 0 8px; color: #fff; font: 300 1.05rem var(--sys); }
+.ss-confirm button { min-height: 46px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: none; color: #fff; font: 300 0.9rem var(--sys); }
+.ss-confirm button[data-yes] { background: #1f3fd1; border-color: #1f3fd1; }

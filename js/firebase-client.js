@@ -70,9 +70,10 @@ export async function signInWithGooglePopup() {
 }
 
 export async function signOutFirebase() {
-  if (!cachedAuth) return;
+  // Tras recargar la app aún no está cargado: se carga para cerrar de verdad la cuenta
   try {
-    await sdk.signOut(cachedAuth);
+    const auth = await getFirebaseAuth();
+    await sdk.signOut(auth);
   } catch {
     // ignore sign-out errors
   }

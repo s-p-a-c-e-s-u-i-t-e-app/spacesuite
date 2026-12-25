@@ -241,6 +241,9 @@ function mountActiveView() {
     user,
     broadcastHub,
     onExitHome: exitHome,
+    onLogout: () => {
+      user = null;
+    },
     onNewRoom: (newCode, newPass) => {
       enterRoom({
         roomCode: newCode,

@@ -49,9 +49,12 @@ import {
   saveChatSettings,
   savePrefs,
   setStoredName,
+  clearSuiteUser,
 } from './identity.js';
 import { LocalMediaBroadcaster, clearPlaylistItems } from './media-playlist.js';
 import { syncOneSignalRoomTag } from './push.js';
+import { signOutFirebase } from './firebase-client.js';
+import { confirmLogout } from './confirm-logout.js';
 import { RoomEngine, VIEWER_CAM_CONSTRAINTS } from './rtc.js';
 import {
   AdminPanelController,
@@ -113,7 +116,7 @@ const canBroadcast = () =>
       typeof HTMLMediaElement.prototype.mozCaptureStream === 'function'));
 
 export class RoomController {
-  constructor(mountEl, { initialRoomCode, initialPass, initialName, wantHost, user, broadcastHub, onExitHome, onNewRoom, onUpdateUserName }) {
+  constructor(mountEl, { initialRoomCode, initialPass, initialName, wantHost, user, broadcastHub, onExitHome, onNewRoom, onUpdateUserName, onLogout }) {
     this.mountEl = mountEl;
     this.initialRoomCode = initialRoomCode;
     this.initialPass = initialPass || '';
@@ -121,6 +124,7 @@ export class RoomController {
     this.user = user;
     this.broadcastHub = broadcastHub || null;
     this.onExitHome = onExitHome;
+    this.onLogout = onLogout;
     this.onNewRoom = onNewRoom;
     this.onUpdateUserName = onUpdateUserName;
 
@@ -2047,6 +2051,18 @@ export class RoomController {
     this._renderBackPill();
   }
 
+  // Cierra solo la cuenta: no saca de la sala ni la cierra para nadie
+  async _logout() {
+    if (!(await confirmLogout())) return;
+    await signOutFirebase();
+    clearSuiteUser();
+    this.user = null;
+    this.onLogout();
+    this.showToast('Sesión cerrada');
+    this._lastSheetSig = '';
+    this._renderAll();
+  }
+
   _handleBackAction() {
     this._hideBackOnly();
     if (this.peekPeer) {
@@ -2631,6 +2647,7 @@ export class RoomController {
         return;
       }
       if (act === 'app-update') return updateApp();
+      if (act === 'logout') return this._logout();
       if (act === 'open-invite') return this._openInviteSafe();
       if (act === 'open-view') return this._setSheet('view');
       if (act === 'open-broadcast') return this._setSheet('broadcast');

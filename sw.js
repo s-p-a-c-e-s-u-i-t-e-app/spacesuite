@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spacesuite-pwa-v21';
+const CACHE_NAME = 'spacesuite-pwa-v22';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=10',
@@ -8,6 +8,7 @@ const SHELL_ASSETS = [
   '/assets/icon-192.png?v=10',
   '/assets/icon-512.png?v=10',
   '/assets/icon-maskable-512.png?v=10',
+  '/mesh-engine.js',
 ];
 
 self.addEventListener('install', (event) => {
