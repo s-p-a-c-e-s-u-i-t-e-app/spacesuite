@@ -13,6 +13,7 @@ import { onRequestPost as geminiSuperKeyHandler, onRequestGet as geminiSuperKeyC
 import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metrics.ts';
 import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/users/create.ts';
 import { onRequestPost as adminUserRoleHandler } from '../functions/api/admin/users/role.ts';
+import { onRequestPost as adminUserPassHandler } from '../functions/api/admin/users/pass.ts';
 import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/rooms/[code]/action.ts';
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
 
@@ -229,6 +230,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       }
       if (path === '/api/admin/users/create' && method === 'POST') {
         return adminUserCreateHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/users/pass' && method === 'POST') {
+        return adminUserPassHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
       if (path === '/api/admin/users/role' && method === 'POST') {
         return adminUserRoleHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));

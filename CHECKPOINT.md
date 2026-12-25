@@ -65,6 +65,11 @@
 - Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
 
+## 8.2 — límites de Suites (rama `suites`, SIN publicar)
+- Apagado; se enciende con el secreto `SUITES` = `1` en Cloudflare. One: 4 personas, 20 min (aviso a los 17). Con pase o administrador: 20 personas, sin límite.
+- Pase: `POST /api/admin/users/pass` `{email, days}` (Noche 1, Semana 7, Residente 30; 0 quita). FALTA el botón en Administración (chat de visual) y el cobro.
+- Probado solo con simulación. No encender antes de probar en cels y tener el botón.
+
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
