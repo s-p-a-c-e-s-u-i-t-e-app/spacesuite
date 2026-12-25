@@ -1310,14 +1310,14 @@ export class RoomController {
 
     this.workspaceEl.classList.toggle('mode-grid', this.viewMode === 'grid');
     this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus');
+    this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     if (this.viewMode === 'focus' && ordered.length > 0) {
       const stillPresent = ordered.some((p) => p.peerId === this.spotlightPeerId);
       if (!stillPresent) {
-        const speaker = ordered.find((p) => st.speakingIds?.[p.peerId]);
         const remoteCam = ordered.find((p) => p.peerId !== selfId && p.camOn);
         const firstRemote = ordered.find((p) => p.peerId !== selfId);
-        this.spotlightPeerId = (speaker || remoteCam || firstRemote || ordered[0]).peerId;
+        this.spotlightPeerId = (remoteCam || firstRemote || ordered[0]).peerId;
       }
       ordered.sort((a, b) => {
         if (a.peerId === this.spotlightPeerId) return -1;
@@ -1338,7 +1338,7 @@ export class RoomController {
       pageEl.style.gridTemplateRows = '';
     } else {
       const isLandscape = this.viewport.w >= this.viewport.h;
-      const { cols, rows } = this._getGridDimensions(ordered.length, isLandscape);
+      const { cols, rows } = this._getGridDimensions(ordered.length, isLandscape || this.viewMode === 'cinema');
       pageEl.style.display = 'grid';
       pageEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       pageEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
@@ -1575,7 +1575,8 @@ export class RoomController {
     } else if (this.fan === 'view') {
       fanItems = [
         item('data-view-mode="grid"', iconGrid(), 'Cuadrícula', this.viewMode === 'grid'),
-        item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Foco Pro', this.viewMode === 'focus'),
+        item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Destacado', this.viewMode === 'focus'),
+        item('data-view-mode="cinema"', thin('<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M2 3h20M2 21h20"/>'), 'Panorama', this.viewMode === 'cinema'),
         item('data-dock="studio"', iconSparkles(), 'Estudio', this.studioOpen),
         item('data-fan="view-more"', iconMore, 'Más'),
       ].join('');
@@ -2356,7 +2357,7 @@ export class RoomController {
       if (vm) {
         this.viewMode = vm;
         this.fan = null;
-        this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Foco Pro' }[vm]}`);
+        this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[vm]}`);
         return this._renderAll();
       }
       if (e.target.closest('[data-dock], #tChat, #tMenu, #tPe')) this.fan = null;
@@ -2776,7 +2777,7 @@ export class RoomController {
       const modeBtn = e.target.closest('[data-view-mode]');
       if (modeBtn) {
         this.viewMode = modeBtn.getAttribute('data-view-mode') || 'grid';
-        const labels = { grid: 'Cuadrícula', focus: 'Foco Pro' };
+        const labels = { grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' };
         this.showToast(`Vista: ${labels[this.viewMode] || 'Cuadrícula'}`);
         return this._renderAll();
       }

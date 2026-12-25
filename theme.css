@@ -289,3 +289,8 @@ body .sheet .shr button[data-sh] svg { width: 30px; height: 30px; }
   body .sheet:has(.shr) #sf { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; column-gap: 8px; align-content: start; flex: 0 1 auto; }
   body .sheet:has(.shr) #sf > :not(.kv) { grid-column: 1 / -1; }
 }
+/* 7.9: Panorama, franja ancha al centro de la pantalla */
+body #room-root #ss-workspace.mode-cinema:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 25dvh 0 !important; gap: 2px !important; background: #000; }
+@media (orientation: landscape) { body #room-root #ss-workspace.mode-cinema:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 12dvh 0 !important; } }
+body #room-root #ss-workspace.mode-cinema:not(.has-screen) .ss-ctile .ss-ctile-name { bottom: 8px !important; }
+body #room-root #ss-workspace.mode-cinema:not(.has-screen) .ss-ctile .ss-ctile-av { margin-bottom: 0 !important; }

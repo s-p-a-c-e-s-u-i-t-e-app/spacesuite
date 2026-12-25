@@ -1074,7 +1074,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <p id="sp" style="margin:0 0 18px;font-size:0.84rem">${
             isHost
               ? 'Puedes salir y dejar la sala abierta, o cerrarla para todos.'
-              : 'Tu cuenta sigue con la sesión iniciada.'
+              : ctx.user ? 'Tu cuenta sigue con la sesión iniciada.' : 'Puedes volver a entrar con el enlace.'
           }</p>
         </div>
         <div class="ss-leave-acts">
@@ -1311,8 +1311,9 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <div class="cs-label"><b>Modo de sala</b></div>
             <div class="cs-seg">
               ${[
-                ['grid', 'Mosaico'],
-                ['focus', 'Foco Pro'],
+                ['grid', 'Cuadrícula'],
+                ['focus', 'Destacado'],
+                ['cinema', 'Panorama'],
               ]
                 .map(
                   ([k, lbl]) =>

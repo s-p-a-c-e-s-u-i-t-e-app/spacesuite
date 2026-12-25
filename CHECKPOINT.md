@@ -2,7 +2,8 @@
 
 ## 7.9 (24 dic, noche) — LISTA, SIN PUBLICAR (esperar "publica")
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
-- Limpieza pedida por el dueño: se quitó la vista Cine (igual que Cuadrícula), los filtros de cámara y los repetidos del Estudio (voltear, subtítulos, transmisión; siguen en sus otros lugares), la barra de Transparencia del chat y el interruptor repetido "Sonido de mensajes". La pestaña del Estudio ahora es "Clima".
+- Vistas: Cuadrícula, Destacado (antes Foco Pro; ya no sigue a quien habla) y Panorama (antes Cine; franja al centro).
+- Limpieza pedida por el dueño: se quitaron los filtros de cámara y los repetidos del Estudio (voltear, subtítulos, transmisión; siguen en sus otros lugares), la barra de Transparencia del chat y el interruptor repetido "Sonido de mensajes". La pestaña del Estudio ahora es "Clima".
 - Causa probable: los filtros solo se veían en el propio teléfono; la transparencia era negro sobre video oscuro.
 - Probado en navegador simulado solo la hoja Invitar; falta todo en teléfono real.
 - Para volver atrás: `2af78b1`.
