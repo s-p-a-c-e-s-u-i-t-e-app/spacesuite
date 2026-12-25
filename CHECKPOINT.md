@@ -1,12 +1,13 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 7.9 (24 dic, noche) — LISTA, SIN PUBLICAR (esperar "publica")
+## 7.9 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
 - Vistas: Cuadrícula, Destacado (antes Foco Pro; ya no sigue a quien habla) y Panorama (antes Cine; franja al centro).
 - Limpieza pedida por el dueño: se quitaron los filtros de cámara y los repetidos del Estudio (voltear, subtítulos, transmisión; siguen en sus otros lugares), la barra de Transparencia del chat y el interruptor repetido "Sonido de mensajes". La pestaña del Estudio ahora es "Clima".
 - Causa probable: los filtros solo se veían en el propio teléfono; la transparencia era negro sobre video oscuro.
 - Probado en navegador simulado solo la hoja Invitar; falta todo en teléfono real.
 - Para volver atrás: `2af78b1`.
+- Por decidir: esconder Planes y Tienda (precios en USD, no cobran).
 
 ## 7.8 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Workers Builds correcto en `fcaa9a7`. Para volver atrás: `69c5c22` (7.7).
@@ -48,7 +49,7 @@
 
 **Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.8 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `69c5c22`.
+**Estado:** versión 7.9 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `69c5c22`.
 
 **Ahora (24 dic, tarde):** el dueño va a señalar varios puntos de la app que no han mejorado o están mal (también visuales). Juntarlos, separarlos en lógica o imagen y ordenarlos con él antes de cambiar código. Reparto entre chats sin confirmar (propuesta: uno estructura y lógica, otro visuales). La verificación de correo no es falla (cerrado). La rama `arreglo-correo` (otro chat) tiene una limpieza sin publicar: no pisarla.
 
