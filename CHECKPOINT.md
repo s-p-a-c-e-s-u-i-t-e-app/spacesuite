@@ -67,6 +67,10 @@
 - Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
 
+## 8.2 — video ligero en salas de 10 o más (rama `video-ligero`, SIN publicar)
+- Cada cel manda: 10-12 personas 350 kbps y 20 cps (antes 600 y 24); 13-20, 250 y 15. Hasta 9 no cambia. Sin probar en cels.
+- Si se publica, la rama `suites` debe pasar a 8.3 (sw v27). Para volver atrás: `main` antes de unir.
+
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
