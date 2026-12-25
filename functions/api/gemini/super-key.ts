@@ -21,27 +21,11 @@ function readKey(context: PagesContext): string {
   return key === 'MY_GEMINI_API_KEY' ? '' : key;
 }
 
-// Revisión desde el navegador: dice si Google contesta y, si no, por qué. Nunca muestra la clave.
+// Revisión desde el navegador: solo dice si hay clave (no gasta consultas a Google)
 export async function onRequestGet(context: PagesContext): Promise<Response> {
-  const key = readKey(context);
-  if (!key) return jsonResponse({ ok: false, problema: 'No hay GEMINI_API_KEY' });
-  const intentos: string[] = [];
-  for (const model of MODELS) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Hola' }] }] }),
-      });
-      if (res.ok) return jsonResponse({ ok: true, resultado: `Google contesta con ${model}` });
-      const data = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
-      const motivo = String(data.error?.message || '').split(key).join('***').slice(0, 200);
-      intentos.push(`${model}: ${res.status} ${data.error?.status || ''} ${motivo}`);
-    } catch {
-      intentos.push(`${model}: no hubo conexión`);
-    }
-  }
-  return jsonResponse({ ok: false, problema: intentos });
+  return jsonResponse(
+    readKey(context) ? { ok: true, resultado: 'Hay clave configurada' } : { ok: false, problema: 'No hay GEMINI_API_KEY' },
+  );
 }
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {

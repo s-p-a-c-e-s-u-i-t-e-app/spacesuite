@@ -10,6 +10,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
+import { verifyAuthToken } from '../_shared/store.ts';
 
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
 const VIDEO_CALLS_PER_MINUTE = 240;
@@ -82,8 +83,87 @@ export class RoomDurableObject {
   private state: StoredRoomSnapshot | null = null;
   private videoUse = new Map<string, { since: number; count: number }>();
 
-  constructor(ctx: DurableObjectState) {
+  private env: any;
+  private liveSig: string | null = null;
+  private liveReady = false;
+
+  constructor(ctx: DurableObjectState, env?: unknown) {
     this.ctx = ctx;
+    this.env = env;
+  }
+
+  // Resumen de la sala para Administración. Solo se escribe cuando algo cambia.
+  private async publishLive(): Promise<void> {
+    const room = this.state;
+    const db = this.env?.DB;
+    if (!room || !db) return;
+    const empty = room.ended || (room.peers.length === 0 && room.waiting.length === 0);
+    const summary = {
+      code: room.meta.code,
+      participants: room.peers.length,
+      waiting: room.waiting.length,
+      locked: room.meta.locked,
+      waitingRoom: room.meta.waitingRoom,
+      hasPass: Boolean(room.meta.pass),
+      startedAt: room.meta.startedAt,
+      hostName: room.peers.find((p) => p.peerId === room.meta.hostId)?.name || 'Sin anfitrión',
+    };
+    const sig = empty ? '' : JSON.stringify(summary);
+    if (sig === this.liveSig) return;
+    try {
+      if (!this.liveReady) {
+        await db.prepare('CREATE TABLE IF NOT EXISTS live_rooms (code TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)').run();
+        this.liveReady = true;
+      }
+      if (empty) {
+        await db.prepare('DELETE FROM live_rooms WHERE code = ?').bind(room.meta.code).run();
+      } else {
+        await db
+          .prepare('INSERT OR REPLACE INTO live_rooms (code, data, updated_at) VALUES (?, ?, ?)')
+          .bind(room.meta.code, JSON.stringify({ ...summary, messagesCount: room.messages.length }), Date.now())
+          .run();
+      }
+      this.liveSig = sig;
+    } catch {
+      // Administración es secundaria: la sala sigue funcionando
+    }
+  }
+
+  // Órdenes desde Administración (solo llegan desde el propio servidor)
+  private async adminAction(action: string, value: boolean): Promise<boolean> {
+    const room = await this.loadState();
+    if (room.ended || (room.peers.length === 0 && room.waiting.length === 0)) {
+      this.liveSig = null;
+      await this.publishLive();
+      return false;
+    }
+    if (action === 'lock') room.meta.locked = value;
+    else if (action === 'waitingRoom') room.meta.waitingRoom = value;
+    else if (action === 'muteAll') {
+      for (const p of room.peers) p.micOn = false;
+      this.broadcastAll({ type: 'host:mute', byName: 'Administración' });
+    } else if (action === 'endRoom') {
+      this.endRoom(room, 'La sala fue cerrada por el administrador.');
+    }
+    await this.saveState();
+    this.broadcastState();
+    return true;
+  }
+
+  private endRoom(room: StoredRoomSnapshot, message: string): void {
+    const payload = JSON.stringify({ type: 'room:rejected', reason: 'ended', message });
+    for (const s of this.ctx.getWebSockets()) {
+      try {
+        s.send(payload);
+      } catch {
+        // ya estaba cerrado
+      }
+    }
+    room.ended = true;
+    room.peers = [];
+    room.waiting = [];
+    room.meta.emitterPeerId = null;
+    room.meta.broadcast = defaultBroadcast();
   }
 
   // La identidad vive en el propio socket para sobrevivir a la hibernación
@@ -208,6 +288,7 @@ export class RoomDurableObject {
   private async saveState(): Promise<void> {
     if (!this.state) return;
     await this.ctx.storage.put('room', this.state);
+    await this.publishLive();
   }
 
   private sendWs(ws: WebSocket, payload: unknown): void {
@@ -277,6 +358,12 @@ export class RoomDurableObject {
         if (use.count > VIDEO_CALLS_PER_MINUTE) access = 'busy';
       }
       return new Response(JSON.stringify({ access }), { headers: { 'Content-Type': 'application/json' } });
+    }
+
+    if (url.pathname === '/admin') {
+      const { action, value } = (await request.json()) as { action: string; value?: boolean };
+      const ok = await this.adminAction(action, Boolean(value));
+      return new Response(JSON.stringify({ ok }), { headers: { 'Content-Type': 'application/json' } });
     }
 
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -394,6 +481,25 @@ export class RoomDurableObject {
         existing?.role === 'host' ||
         previous?.role === 'host' ||
         isOriginalHost;
+
+      // Abrir una sala o tomar el mando exige haber entrado con Google; los invitados no
+      const knownHost = existing?.role === 'host' || previous?.role === 'host' || isOriginalHost;
+      if (shouldBeHost && !knownHost) {
+        let user = null;
+        try {
+          user = await verifyAuthToken(this.env, typeof body.authToken === 'string' ? body.authToken : '');
+        } catch {
+          user = null;
+        }
+        if (!user?.verified) {
+          this.sendWs(ws, {
+            type: 'room:rejected',
+            reason: 'login',
+            message: 'Para abrir una sala, vuelve a entrar con Google.',
+          });
+          return;
+        }
+      }
 
       if (shouldBeHost && cleanPass && !room.meta.pass) {
         room.meta.pass = cleanPass;
@@ -859,7 +965,7 @@ export class RoomDurableObject {
             this.syncTransport(room);
             if (socks) {
               for (const s of socks) {
-                this.setMeta(s, { peerId: targetPeerId, status: 'active' });
+                this.setMeta(s, { peerId: targetPeerId, status: 'active', seen: Date.now() });
                 this.sendWs(s, {
                   type: 'room:joined',
                   self: info,
@@ -915,26 +1021,7 @@ export class RoomDurableObject {
           }
         }
       } else if (hostAct === 'endRoom') {
-        const endPayload = JSON.stringify(
-          {
-            type: 'room:rejected',
-            reason: 'ended',
-            message: 'El anfitrión cerró la sala.',
-          },
-          hideKeys,
-        );
-        for (const s of this.ctx.getWebSockets()) {
-          try {
-            s.send(endPayload);
-          } catch {
-            // ignore
-          }
-        }
-        room.ended = true;
-        room.peers = [];
-        room.waiting = [];
-        room.meta.emitterPeerId = null;
-        room.meta.broadcast = defaultBroadcast();
+        this.endRoom(room, 'El anfitrión cerró la sala.');
       }
       await this.saveState();
       this.broadcastState();

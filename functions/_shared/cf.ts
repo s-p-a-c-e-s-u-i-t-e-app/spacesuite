@@ -56,7 +56,7 @@ export const MAX_ROOM_PARTICIPANTS = 50;
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Room-Code, X-Peer-Id, X-Client-Id',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
 };
 

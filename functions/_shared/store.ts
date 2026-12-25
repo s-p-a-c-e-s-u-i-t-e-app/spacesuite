@@ -1628,59 +1628,19 @@ export async function getAdminSnapshot(env: PagesEnv) {
   const db = await getReadyDb(env);
 
   if (db) {
-    const [usersRes, roomsRes, partsRes, msgsRes, auditRes, totalMsgStr] = await Promise.all([
+    await db
+      .prepare('CREATE TABLE IF NOT EXISTS live_rooms (code TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)')
+      .run();
+    const [usersRes, roomsRes, auditRes, totalMsgStr] = await Promise.all([
       db.prepare('SELECT * FROM users ORDER BY created_at DESC').all<Record<string, unknown>>(),
-      db.prepare('SELECT * FROM rooms WHERE ended = 0').all<Record<string, unknown>>(),
-      db.prepare('SELECT * FROM room_participants').all<Record<string, unknown>>(),
-      db.prepare('SELECT room_code, COUNT(*) as cnt FROM room_messages GROUP BY room_code').all<{
-        room_code: string;
-        cnt: number;
-      }>(),
+      db.prepare('SELECT data FROM live_rooms ORDER BY updated_at DESC').all<{ data: string }>(),
       db.prepare('SELECT * FROM audit_events ORDER BY timestamp DESC LIMIT 40').all<Record<string, unknown>>(),
       getKvValue(env, db, 'total_messages'),
     ]);
 
-    const msgCounts = new Map<string, number>();
-    for (const r of msgsRes.results) {
-      msgCounts.set(String(r.room_code), Number(r.cnt || 0));
-    }
-
-    const partsByRoom = new Map<string, Record<string, unknown>[]>();
-    for (const p of partsRes.results) {
-      const code = String(p.room_code);
-      const arr = partsByRoom.get(code) || [];
-      arr.push(p);
-      partsByRoom.set(code, arr);
-    }
-
-    let totalParticipants = 0;
-    let totalWaiting = 0;
-    const liveRooms = [];
-
-    for (const r of roomsRes.results) {
-      const code = String(r.code);
-      const list = partsByRoom.get(code) || [];
-      const active = list.filter((p) => p.status === 'active');
-      const waiting = list.filter((p) => p.status === 'waiting');
-      if (active.length === 0 && waiting.length === 0) continue;
-
-      totalParticipants += active.length;
-      totalWaiting += waiting.length;
-      const hostId = r.host_id ? String(r.host_id) : null;
-      const host = active.find((p) => String(p.peer_id) === hostId);
-
-      liveRooms.push({
-        code,
-        participants: active.length,
-        waiting: waiting.length,
-        locked: Number(r.locked) === 1,
-        waitingRoom: Number(r.waiting_room) === 1,
-        hasPass: Boolean(r.pass),
-        startedAt: Number(r.started_at || Date.now()),
-        messagesCount: msgCounts.get(code) || 0,
-        hostName: host ? String(host.name) : 'Sin anfitrión',
-      });
-    }
+    const liveRooms: any[] = roomsRes.results.map((r) => JSON.parse(r.data));
+    const totalParticipants = liveRooms.reduce((n, r) => n + Number(r.participants || 0), 0);
+    const totalWaiting = liveRooms.reduce((n, r) => n + Number(r.waiting || 0), 0);
 
     const users = usersRes.results.map(rowToStoredUser);
     const verifiedUsers = users.filter((u) => u.verified).length;
@@ -1782,6 +1742,19 @@ export async function adminMutateRoom(
   value?: boolean,
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const code = normalizeRoomCode(rawCode);
+  if (env.ROOM_DO) {
+    const verbs = { endRoom: 'Cerró', lock: 'Cambió el candado de', waitingRoom: 'Cambió la espera de', muteAll: 'Silenció' };
+    if (!verbs[action]) return { ok: false, status: 400, error: 'Acción no válida.' };
+    const ns: any = env.ROOM_DO;
+    const res = await ns.get(ns.idFromName(code)).fetch(`https://room-do/admin?room=${encodeURIComponent(code)}`, {
+      method: 'POST',
+      body: JSON.stringify({ action, value }),
+    });
+    const out: any = await res.json().catch(() => ({}));
+    if (!out.ok) return { ok: false, status: 404, error: 'La sala ya no está activa.' };
+    await addAuditEvent(env, 'admin', adminEmail, `${verbs[action]} sala ${code}`);
+    return { ok: true };
+  }
   const summary = await getRoomSummary(env, code);
   if (!summary.exists) {
     return { ok: false, status: 404, error: 'La sala ya no está activa.' };

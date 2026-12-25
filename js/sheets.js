@@ -48,7 +48,7 @@ import {
   S_MARK,
   iconChevronDown,
 } from './icons.js';
-import {
+import { loadSuiteUser,
   ACCENT_TOKENS,
   DIGITAL_PERKS,
   addLatidos,
@@ -1646,7 +1646,11 @@ export class SuperKeyController {
     try {
       const res = await fetch('/api/gemini/super-key', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(loadSuiteUser()?.token ? { Authorization: `Bearer ${loadSuiteUser().token}` } : {}),
+          ...(window.__ssRoomAuth?.() || {}),
+        },
         body: JSON.stringify({ message: text, history: this.history.slice(0, -1) }),
       });
       const data = await res.json().catch(() => null);

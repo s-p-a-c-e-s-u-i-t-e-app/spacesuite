@@ -1,3 +1,4 @@
+import { clearSuiteUser, loadSuiteUser } from './identity.js';
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
 // Video directo entre teléfonos para salas pequeñas (window.MeshEngine)
@@ -101,10 +102,6 @@ export class RoomEngine {
     this.wsHeartbeat = null;
     this.reconnectTimer = null;
     this.reconnectAttempts = 0;
-    this.pollTimer = null;
-    this.pollActive = false;
-    this.pollInFlight = false;
-    this.lastEventId = 0;
     this._pendingEmitterClaim = null;
     this._pendingSfuReplies = new Map();
 
@@ -112,7 +109,6 @@ export class RoomEngine {
     this.iceServers = DEFAULT_ICE_SERVERS;
     this._audioEls = new Map();
     this._unlockAudio = null;
-    this._lastPollSignature = '';
     this._remoteScreen = null;
 
     this._destroyed = false;
@@ -762,14 +758,6 @@ export class RoomEngine {
     this._emit({ wsConnected: false });
   }
 
-  _stopPolling() {
-    this.pollActive = false;
-    if (this.pollTimer) {
-      window.clearTimeout(this.pollTimer);
-      this.pollTimer = null;
-    }
-  }
-
   _sendSignal(msg) {
     const code = this.roomCode;
     if (!code) return Promise.resolve(null);
@@ -788,28 +776,9 @@ export class RoomEngine {
       }
     }
 
-    return fetch(`/api/room/${encodeURIComponent(code)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      keepalive: msg.type === 'room:leave',
-    })
-      .then(async (res) => {
-        const json = await res.json().catch(() => null);
-        if (!res.ok || this._destroyed || !json) return json;
-        if (json.reqId) this._resolveRpcReply(json);
-        if (json.type === 'chat:message' && json.message) {
-          this._appendMessageUnique(json.message);
-        }
-        const patch = {};
-        if (json.meta) patch.meta = json.meta;
-        if (json.self) patch.self = json.self;
-        if (Array.isArray(json.peers)) patch.peers = json.peers;
-        if (Array.isArray(json.waiting)) patch.waiting = json.waiting;
-        if (Object.keys(patch).length > 0) this._applyRoomStatePatch(patch);
-        return json;
-      })
-      .catch(() => null);
+    // Sin conexión no se manda a otro lado: se avisa y la reconexión automática lo resuelve
+    if (msg.type === 'chat:send') this._emit({ mediaNotice: 'Sin conexión: tu mensaje no se envió.' });
+    return Promise.resolve(null);
   }
 
   _applyRoomStatePatch(patch) {
@@ -881,10 +850,17 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'host:mute') {
+      if (this.state.self?.micOn) {
+        this.toggleMic().then(() => this._emit({ mediaNotice: `${String(msg.byName || 'El anfitrión')} silenció los micrófonos.` }));
+      }
+      return;
+    }
+
     if (msg.type === 'room:rejected') {
+      if (msg.reason === 'login') clearSuiteUser();
       this.manualLeave = true;
       this._stopSocket();
-      this._stopPolling();
       this.roomCode = '';
       this._closeAllP2P();
       this.state.localStream?.getTracks().forEach((t) => t.stop());
@@ -1034,8 +1010,13 @@ export class RoomEngine {
   }
 
   _connectWebSocket(joinPayload) {
+    // SUPER KEY usa estos datos para comprobar que estás dentro de la sala
+    window.__ssRoomAuth = () => ({
+      'X-Room-Code': this.roomCode || '',
+      'X-Peer-Id': this.peerId,
+      'X-Client-Id': this.clientId,
+    });
     this._stopSocket();
-    this._stopPolling();
     const code = joinPayload.roomCode;
     this.roomCode = code;
 
@@ -1067,6 +1048,7 @@ export class RoomEngine {
             micOn: Boolean(joinPayload.micOn),
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
+            authToken: loadSuiteUser()?.token,
             direct: Boolean(window.MeshEngine),
             directTest: directTestOn(),
             // Si mi video sigue vivo, se avisa para conservarlo al reentrar
@@ -1110,9 +1092,8 @@ export class RoomEngine {
         if (this.ws !== ws) return;
         this._stopSocket();
         if (this.manualLeave || this._destroyed) return;
-        if (!opened) {
-          this._fallbackJoinViaRest(joinPayload);
-          return;
+        if (!opened && this.reconnectAttempts >= 2) {
+          this._emit({ mediaNotice: 'No se pudo conectar. Sigo intentando…' });
         }
         const attempt = Math.min(5, this.reconnectAttempts + 1);
         this.reconnectAttempts = attempt;
@@ -1132,115 +1113,8 @@ export class RoomEngine {
         // onclose handles fallback/reconnect cleanly
       };
     } catch {
-      this._fallbackJoinViaRest(joinPayload);
+      this.reconnectTimer = window.setTimeout(() => this._connectWebSocket(joinPayload), 5000);
     }
-  }
-
-  async _fallbackJoinViaRest(joinPayload) {
-    try {
-      const res = await fetch(`/api/room/${encodeURIComponent(joinPayload.roomCode)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'room:join',
-          roomCode: joinPayload.roomCode,
-          mode: joinPayload.mode || this.roomMode || 'broadcast',
-          pass: joinPayload.pass,
-          peerId: this.peerId,
-          clientId: this.clientId,
-          name: joinPayload.name,
-          micOn: Boolean(joinPayload.micOn),
-          camOn: Boolean(joinPayload.camOn),
-          wantHost: Boolean(joinPayload.wantHost),
-        }),
-      });
-      const msg = await res.json();
-      if (typeof msg.lastEventId === 'number') this.lastEventId = msg.lastEventId;
-      this._handleWsPayload(msg);
-      if (!this.manualLeave && (msg.type === 'room:joined' || msg.type === 'room:waiting')) {
-        this.pollActive = true;
-        this._scheduleFallbackPoll(joinPayload.roomCode);
-      }
-    } catch {
-      if (!this.manualLeave && !this._destroyed && this.roomCode === joinPayload.roomCode) {
-        this.reconnectTimer = window.setTimeout(() => this._fallbackJoinViaRest(joinPayload), 3000);
-      }
-    }
-  }
-
-  _scheduleFallbackPoll(code) {
-    if (!this.pollActive || this.manualLeave || this._destroyed) return;
-    if (this.pollTimer) window.clearTimeout(this.pollTimer);
-    this.pollTimer = window.setTimeout(async () => {
-      if (this.pollActive && !this.pollInFlight && !this.manualLeave) {
-        this.pollInFlight = true;
-        try {
-          const res = await fetch(
-            `/api/room/${encodeURIComponent(code)}?poll=1&peerId=${encodeURIComponent(this.peerId)}&cid=${encodeURIComponent(this.clientId)}&afterEventId=${this.lastEventId}`,
-          );
-          if (res.ok) {
-            const data = await res.json();
-            if (typeof data.lastEventId === 'number' && data.lastEventId > this.lastEventId) {
-              this.lastEventId = data.lastEventId;
-            }
-            if (data.ended || data.rejected) {
-              this._handleWsPayload({
-                type: 'room:rejected',
-                reason: data.ended ? 'ended' : data.rejection?.reason || 'rejected',
-                message: data.rejection?.message || 'La sala fue cerrada.',
-              });
-              return;
-            }
-            if (Array.isArray(data.events)) {
-              for (const ev of data.events) {
-                this._handleWsPayload({ type: ev.eventType, ...ev.payload });
-              }
-            }
-            if (data.inRoom === false && this.joinConfig && this.state.status === 'connected') {
-              this.pollInFlight = false;
-              this._stopPolling();
-              this._fallbackJoinViaRest({
-                ...this.joinConfig,
-                camOn: this.state.self?.camOn ?? false,
-                micOn: this.state.self?.micOn ?? false,
-              });
-              return;
-            }
-            const signature = data.inRoom
-              ? JSON.stringify([data.status, data.self, data.meta, data.waiting, data.peers])
-              : '';
-            if (data.inRoom && Array.isArray(data.messages)) {
-              for (const m of data.messages) this._appendMessageUnique(m);
-            }
-            if (data.inRoom && signature !== this._lastPollSignature) {
-              this._lastPollSignature = signature;
-              this._applyRoomStatePatch({
-                status: data.status || 'connected',
-                self: data.self || this.state.self,
-                meta: data.meta || this.state.meta,
-                waiting: Array.isArray(data.waiting) ? data.waiting : [],
-                peers: Array.isArray(data.peers) ? data.peers : this.state.peers,
-              });
-            }
-          }
-        } catch {
-          // ignore
-        } finally {
-          this.pollInFlight = false;
-        }
-      }
-      this._scheduleFallbackPoll(code);
-    }, this._pollDelay());
-  }
-
-  _pollDelay() {
-    const c = this.sfu?.counts ? this.sfu.counts() : null;
-    const negotiating =
-      this.sfu?.status === 'connecting' ||
-      this.sfu?.status === 'reconnecting' ||
-      Boolean(c && c.waiting > 0);
-    if (document.visibilityState !== 'visible') return 4000;
-    return negotiating ? 800 : 2000;
   }
 
   async joinRoom(opts) {
@@ -1316,7 +1190,6 @@ export class RoomEngine {
     }
     this._sendSignal({ type: 'room:leave' });
     this._stopSocket();
-    this._stopPolling();
     this.roomCode = '';
     this._closeAllP2P();
     this._stopPlaceholders();
@@ -1817,7 +1690,6 @@ export class RoomEngine {
       this.roomCode = '';
     }
     this._stopSocket();
-    this._stopPolling();
     this._closeAllP2P();
     this._stopPlaceholders();
     if (this.state.localStream) {

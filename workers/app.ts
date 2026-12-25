@@ -1,6 +1,5 @@
 import { parseJsonBody as sfuBody, normalizeRoomCode as sfuCode } from '../functions/_shared/cf.ts';
-import { getRoomParticipants as sfuPeople } from '../functions/_shared/store.ts';
-import { canUseVideo } from '../functions/_shared/video-access.ts';
+import { verifyAuthToken } from '../functions/_shared/store.ts';
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
@@ -15,7 +14,6 @@ import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metr
 import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/users/create.ts';
 import { onRequestPost as adminUserRoleHandler } from '../functions/api/admin/users/role.ts';
 import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/rooms/[code]/action.ts';
-import { onRequestGet as roomGetHandler, onRequestPost as roomPostHandler } from '../functions/api/room/[code].ts';
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
 
 export { RoomDurableObject } from '../functions/durable/RoomDurableObject.ts';
@@ -34,27 +32,53 @@ interface WorkerExecutionContext {
 
 type VideoWho = { peerId: string; clientId: string; op: string; sid: string; ticket: string };
 
-// Revisa en la sala en vivo y, si ahí no está (modo de respaldo), en la base de datos
+// La única sala que vale es la sala en vivo
 async function videoAccess(env: any, room: string, who: VideoWho): Promise<'ok' | 'no' | 'busy'> {
-  if (env.ROOM_DO) {
-    try {
-      const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
-      const res = await stub.fetch(`https://room-do/video-access?room=${encodeURIComponent(room)}`, {
-        method: 'POST',
-        body: JSON.stringify(who),
-      });
-      const { access }: any = await res.json();
-      if (access === 'ok' || access === 'busy') return access;
-    } catch {
-      // se revisa la base
-    }
-  }
+  if (!env.ROOM_DO || !room) return 'no';
   try {
-    const { active } = await sfuPeople(env, room);
-    return canUseVideo(active, who) ? 'ok' : 'no';
+    const stub = env.ROOM_DO.get(env.ROOM_DO.idFromName(room));
+    const res = await stub.fetch(`https://room-do/video-access?room=${encodeURIComponent(room)}`, {
+      method: 'POST',
+      body: JSON.stringify(who),
+    });
+    const { access }: any = await res.json();
+    return access === 'ok' || access === 'busy' ? access : 'no';
   } catch {
     return 'no';
   }
+}
+
+// SUPER KEY: con sesión de Google o estando dentro de una sala, y con tope por minuto
+const superKeyUse = new Map<string, { since: number; count: number }>();
+
+async function superKeyDenied(request: Request, env: any): Promise<Response | null> {
+  const deny = (reply: string, status: number) => jsonResponse({ ok: false, error: reply, reply }, status);
+  const header = request.headers.get('Authorization') || '';
+  let who = '';
+  try {
+    const user = header.startsWith('Bearer ') ? await verifyAuthToken(env, header.slice(7).trim()) : null;
+    if (user?.verified) who = `u:${user.id}`;
+  } catch {
+    // sin sesión válida: se revisa la sala
+  }
+  if (!who) {
+    const peerId = request.headers.get('X-Peer-Id') || '';
+    const access = await videoAccess(env, sfuCode(request.headers.get('X-Room-Code') || ''), {
+      peerId,
+      clientId: request.headers.get('X-Client-Id') || '',
+      op: 'join',
+      sid: '',
+      ticket: '',
+    });
+    if (access === 'ok') who = `p:${peerId}`;
+  }
+  if (!who) return deny('Para usar SUPER KEY entra con Google o espera a que te admitan en la sala.', 401);
+  const now = Date.now();
+  let use = superKeyUse.get(who);
+  if (!use || now - use.since > 60000) use = { since: now, count: 0 };
+  use.count++;
+  superKeyUse.set(who, use);
+  return use.count > 15 ? deny('Vas muy rápido. Espera un minuto y vuelve a escribirme.', 429) : null;
 }
 
 // Video: el teléfono habla aquí y aquí se habla con Cloudflare Calls
@@ -194,6 +218,8 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
         return geminiSuperKeyCheck(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
       if (path === '/api/gemini/super-key' && method === 'POST') {
+        const denied = await superKeyDenied(request, env);
+        if (denied) return denied;
         return geminiSuperKeyHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
 
@@ -213,11 +239,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
         );
       }
 
-      const roomMatch = /^\/api\/room\/([^/]+)\/?$/.exec(path);
-      if (roomMatch) {
-        const roomParams = { code: decodeURIComponent(roomMatch[1]) };
-        if (method === 'GET') return roomGetHandler(makeCtx(roomParams, async () => jsonResponse({ ok: false }, 404)));
-        if (method === 'POST') return roomPostHandler(makeCtx(roomParams, async () => jsonResponse({ ok: false }, 404)));
+      // La antigua sala de respaldo partía las reuniones en dos: se retiró
+      if (/^\/api\/room\/[^/]+\/?$/.test(path)) {
+        return jsonResponse({ ok: false, error: 'Actualiza la app para entrar a la sala.' }, 410);
       }
 
       return jsonResponse({ ok: false, error: 'Ruta API no encontrada' }, 404);

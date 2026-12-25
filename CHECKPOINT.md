@@ -1,5 +1,15 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 7.7 (24 dic, noche) — en la rama `arreglos-seguridad`, SIN publicar
+- Se quitó la sala de respaldo (partía las reuniones): ahora solo reintenta la sala real.
+- Abrir sala o tomar el mando exige sesión de Google; los invitados siguen entrando por enlace con aprobación.
+- SUPER KEY: solo con sesión de Google o dentro de una sala; tope 15 por minuto. La revisión por navegador ya no consulta a Google.
+- Administración muestra las salas en vivo (tabla `live_rooms`, se crea sola) y sí cierra, bloquea y silencia.
+- Probado en local con anfitrión e invitado simulados (servidor y botones). Falta: teléfonos reales, audio/video (sin claves en local) y Google real.
+- Cloudflare no instaló la 7.6 (4 fallos seguidos, causa sin ver: falta el registro). En vivo sigue la 7.5.
+- Por decidir: bajar calidad en salas grandes. Gratis 1,000 GB al mes; peor caso ~30 h con 15 personas, ~17 h con 20.
+- Para volver atrás: `97e93dc`.
+
 ## Revisión 24 dic, noche (otro chat; si algo de abajo dice distinto, vale esto)
 - 7.6 subida a `main` el 24 dic con permiso del dueño. OJO: subir no es instalar; revisar el resultado `Workers Builds` del commit (falló en 21e0b93, 31e4dd0 y 0c18791; 7.5 sí pasó). Para volver atrás: `9f4a6b8` (7.5).
 - `salas-directas` ya está dentro de `main` (7.5), no "sin publicar"; sigue activándose solo con `?directo=1`.
