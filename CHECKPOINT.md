@@ -1,10 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 8.2 (25 dic) — estilo de portada, rama `estilo-principal` (SIN publicar)
+## 8.2 (25 dic) — estilo de portada, publicada en `main` con permiso del dueño
 - Botones como la portada, barra de la sala con nombres, nombres y tiempo en azul, imagen de sala vacía de fondo, pantalla de Membresías y Pago (no cobra nada; lo dice).
 - Atrás del teléfono: cierra lo abierto; en la sala pregunta antes de salir.
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
-- OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para publicar: unir a `main` con permiso. Para volver atrás: `a8d16a1`.
+- OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
 ## 7.9 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
@@ -63,12 +63,12 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
-- En `main`: 8.1 (publicada el 25 dic con permiso). Para volver atrás: `92f71ac` (8.0).
+- En `main`: 8.2 (estilo de portada, 25 dic). Para volver atrás: `a8d16a1` (8.1). La próxima versión es 8.3.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
 - Rama `suites` (SIN publicar): 8.2, límites de Suite One / X / Deluxe en el servidor, apagados (secreto `SUITES`=1). Falta botón de pases y cobro; probado solo con simulación. Detalle en el CHECKPOINT de esa rama. Para encenderlo faltan el botón de pases y el cobro.
 - 8.0: sala vacía olvida chat y admitidos; solo el dueño (su cuenta) toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado (`js/push.js` borrado); Planes oculto (botones quitados de `js/lobby.js`; la pantalla `plans` sigue ahí para las membresías).
-- ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. La próxima versión es 8.2 (`js/update.js`, `version.json` y caché de `sw.js`, hoy v25).
+- ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. Versión en `js/update.js`, `version.json` y caché de `sw.js` (hoy v26).
 - Membresías: ver la tabla de arriba. 8.1: se oye hasta 20 y video 12; falta probarlo en cels antes de vender Suite Deluxe.
 - Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
