@@ -899,6 +899,11 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'suite:aviso') {
+      this._emit({ mediaNotice: String(msg.message || '') });
+      return;
+    }
+
     if (msg.type === 'webrtc:signal') {
       if (msg.data?.k === 'direct') this.sfu?.onSignal?.(msg.fromPeerId, msg.data);
       return;

@@ -809,13 +809,20 @@ export class RoomController {
   _notifySystem(title, body) {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted' || !document.hidden) return;
-    try {
-      new Notification(title, {
-        body: String(body || '').slice(0, 120),
-        icon: '/assets/icon-180.png',
-        badge: '/assets/icon-180.png',
-      });
-    } catch (_) {}
+    const opts = {
+      body: String(body || '').slice(0, 120),
+      icon: '/assets/icon-180.png',
+      badge: '/assets/icon-180.png',
+    };
+    const plain = () => {
+      try {
+        new Notification(title, opts);
+      } catch (_) {}
+    };
+    // Android solo muestra avisos a través del service worker
+    if (navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, opts)).catch(plain);
+    } else plain();
   }
 
   _applyOrientationPref() {

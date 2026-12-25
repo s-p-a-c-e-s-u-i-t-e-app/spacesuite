@@ -10,6 +10,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
+import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, hasPass, suitesOn } from '../_shared/suites.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
@@ -29,6 +30,9 @@ interface StoredRoomSnapshot {
   hostClientId?: string | null;
   // Cuenta de Google dueña de la sala: nadie más puede tomar el mando
   ownerUserId?: string | null;
+  // Inicio de la reunión (para los 20 min de Suite One) y si ya se avisó
+  meetingAt?: number;
+  warned?: boolean;
   ended: boolean;
 }
 
@@ -131,6 +135,35 @@ export class RoomDurableObject {
     }
   }
 
+  // Cuántas personas caben según la Suite del dueño
+  private async capacity(room: StoredRoomSnapshot): Promise<number> {
+    if (!suitesOn(this.env)) return MAX_ROOM_PARTICIPANTS;
+    return (await hasPass(this.env, room.ownerUserId)) === false ? FREE_PEERS : PASS_PEERS;
+  }
+
+  private fullMessage(cap: number): string {
+    return cap === FREE_PEERS
+      ? `Suite One es para ${cap} personas y ya está llena.`
+      : `La sala alcanzó el límite máximo de ${cap} participantes.`;
+  }
+
+  // Suite One: aviso a los 17 minutos y cierre a los 20
+  private async freeClock(): Promise<void> {
+    if (!suitesOn(this.env)) return;
+    const room = await this.loadState();
+    if (room.ended || !room.peers.length || !room.meetingAt) return;
+    const age = Date.now() - room.meetingAt;
+    if (age < FREE_WARN_MS || (age < FREE_MS && room.warned)) return;
+    if ((await hasPass(this.env, room.ownerUserId)) !== false) return;
+    if (age >= FREE_MS) {
+      this.endRoom(room, 'Terminaron los 20 minutos de Suite One. Puedes abrir otra.');
+    } else {
+      room.warned = true;
+      this.broadcastAll({ type: 'suite:aviso', message: 'Quedan 3 minutos de tu Suite One.' });
+    }
+    await this.saveState();
+  }
+
   // Órdenes desde Administración (solo llegan desde el propio servidor)
   private async adminAction(action: string, value: boolean): Promise<boolean> {
     const room = await this.loadState();
@@ -231,6 +264,7 @@ export class RoomDurableObject {
     const room = await this.loadState();
     const expired = room.peers.filter((p) => p.away && now - (p.awayAt ?? now) > AWAY_GRACE_MS && !alive.has(p.peerId));
     for (const p of expired) await this.removePeerAndBroadcast(p.peerId);
+    await this.freeClock();
     const anyAway = room.peers.some((p) => p.away);
     if (remaining > 0 || anyAway) await this.ctx.storage.setAlarm(Date.now() + SWEEP_EVERY_MS);
   }
@@ -478,11 +512,13 @@ export class RoomDurableObject {
         this.sendWs(ws, { type: 'room:rejected', reason: 'session', message: 'Sesión no válida.' });
         return;
       }
-      if (!existing && room.peers.length >= MAX_ROOM_PARTICIPANTS) {
+      const cap = await this.capacity(room);
+      const isOwner = Boolean(room.hostClientId && room.hostClientId === clientId);
+      if (!existing && !isOwner && room.peers.length >= cap) {
         this.sendWs(ws, {
           type: 'room:rejected',
           reason: 'full',
-          message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes.`,
+          message: this.fullMessage(cap),
         });
         return;
       }
@@ -606,6 +642,10 @@ export class RoomDurableObject {
       };
 
       if (room.peers.every((p) => p.peerId === peerId)) room.meta.directOff = false;
+      if (room.peers.length === 0) {
+        room.meetingAt = Date.now();
+        room.warned = false;
+      }
 
       const idx = room.peers.findIndex((p) => p.peerId === peerId);
       if (idx >= 0) room.peers[idx] = peerInfo;
@@ -948,13 +988,14 @@ export class RoomDurableObject {
           const waitGuest = room.waiting[wIdx];
           room.waiting.splice(wIdx, 1);
           const socks = this.socketsOf(targetPeerId);
-          if (room.peers.length >= MAX_ROOM_PARTICIPANTS) {
+          const cap = await this.capacity(room);
+          if (room.peers.length >= cap) {
             if (socks) {
               for (const s of socks) {
                 this.sendWs(s, {
                   type: 'room:rejected',
                   reason: 'full',
-                  message: `La sala alcanzó el límite máximo de ${MAX_ROOM_PARTICIPANTS} participantes.`,
+                  message: this.fullMessage(cap),
                 });
               }
             }

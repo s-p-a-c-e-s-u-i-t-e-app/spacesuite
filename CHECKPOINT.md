@@ -6,6 +6,13 @@
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
 - OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
+## 8.3 (25 dic) — publicada en `main` con permiso del dueño (unida con la 8.2)
+- Une `suites` (límites), `video-ligero` y, de `pendientes`, solo los avisos en Android.
+- Nuevo: pantalla Planes (`js/plans.js`, `functions/api/plans.ts`) y "Pase" en Administración → usuarios. Todo lo de planes y límites se enciende solo con `SUITES`=1.
+- Cobro: variables en Cloudflare `CLIP_NOCHE`, `CLIP_SEMANA`, `CLIP_RESIDENTE` (links), `PAGO_SPEI`, `PAGO_TIENDA`. Nunca en el repositorio.
+- Clip: su contrato (10.5 y 10.6) prohíbe "Sexo" y "Pornografía" y lo que dañe su imagen. Falta respuesta de Clip por escrito.
+- Falta: imágenes del panel (no se han recibido aquí) y prueba en cels. Para volver atrás: `0e2f439` (8.2).
+
 ## 7.9 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
 - Vistas: Cuadrícula, Destacado (antes Foco Pro; ya no sigue a quien habla) y Panorama (antes Cine; franja al centro).
@@ -63,10 +70,10 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
-- En `main`: 8.2 (estilo de portada, 25 dic). Para volver atrás: `a8d16a1` (8.1). La próxima versión es 8.3.
+- En `main`: 8.3 (25 dic). Para volver atrás: `0e2f439` (8.2). La próxima versión es 8.4 (caché hoy v27). Planes y límites apagados (`SUITES`). Falta probar en cels.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
-- Rama `suites` (SIN publicar): 8.2, límites de Suite One / X / Deluxe en el servidor, apagados (secreto `SUITES`=1). Falta botón de pases y cobro; probado solo con simulación. Detalle en el CHECKPOINT de esa rama. Para encenderlo faltan el botón de pases y el cobro.
+- `suites`, `video-ligero`, `planes-y-pendientes` y los avisos Android ya están en 8.3; no volver a unirlas.
 - 8.0: sala vacía olvida chat y admitidos; solo el dueño (su cuenta) toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado (`js/push.js` borrado); Planes oculto (botones quitados de `js/lobby.js`; la pantalla `plans` sigue ahí para las membresías).
 - ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. Versión en `js/update.js`, `version.json` y caché de `sw.js` (hoy v26).
 - Membresías: ver la tabla de arriba. 8.1: se oye hasta 20 y video 12; falta probarlo en cels antes de vender Suite Deluxe.
@@ -75,6 +82,15 @@
 - PANEL DE PLANES (imagen que mandó el dueño el 25 dic, "así será"; pedirle la imagen en el chat que la haga): 1) Entrada: logo, "Salas de video privadas · solo +18", foto, "Lo que buscas, ahora. Tu llave al acceso privado", botón Entrar. 2) Planes y membresías: Suite One gratis 20 min, Suite X hasta 10, Suite Deluxe hasta 20; pases Noche $49, Semana $99, Residente $179 MXN; botón "Elegir plan". 3) Pago manual: tarjeta, SPEI, depósito en tienda; botón "Procesar pago". Azul sobre fondo oscuro.
   - Corregir al hacerlo: "24 hores" y "7 dias"; Suite One debe decir "hasta 4"; el pago es manual, así que avisar que el pase se activa cuando el dueño lo aprueba (no prometer "100% encriptado"); las fotos sin camisa pueden hacer que Clip rechace la cuenta (confirmar antes).
 - Avisos en Android: hay arreglo sin publicar en la rama `pendientes` (commit `f01b8a5`): tomar SOLO `_notifySystem` de `js/room-ui.js` y `notificationclick` de `sw.js`. No unir la rama completa: lo demás ya quedó resuelto de otra forma en 8.1. No probado en un Android.
+
+## 8.2 — límites de Suites (rama `suites`, SIN publicar)
+- Apagado; se enciende con el secreto `SUITES` = `1` en Cloudflare. One: 4 personas, 20 min (aviso a los 17). Con pase o administrador: 20 personas, sin límite.
+- Pase: `POST /api/admin/users/pass` `{email, days}` (Noche 1, Semana 7, Residente 30; 0 quita). FALTA el botón en Administración (chat de visual) y el cobro.
+- Probado solo con simulación. No encender antes de probar en cels y tener el botón.
+
+## 8.2 — video ligero en salas de 10 o más (rama `video-ligero`, SIN publicar)
+- Cada cel manda: 10-12 personas 350 kbps y 20 cps (antes 600 y 24); 13-20, 250 y 15. Hasta 9 no cambia. Sin probar en cels.
+- Si se publica, la rama `suites` debe pasar a 8.3 (sw v27). Para volver atrás: `main` antes de unir.
 
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"

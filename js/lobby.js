@@ -1,3 +1,4 @@
+import { loadPlans, notifyPayment, plansHtml } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import {
   dob18,
@@ -94,6 +95,11 @@ export class LobbyController {
   _validateSession() {
     if (!this.user?.token) return;
     const token = this.user.token;
+    loadPlans(token).then((plans) => {
+      if (this._destroyed || !plans) return;
+      this.plans = plans;
+      if (this.screen === 'home') this._renderTour();
+    });
     fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
       .then(async (res) => {
         if (this._destroyed) return;
@@ -175,6 +181,13 @@ export class LobbyController {
   }
 
   _setScreen(next) {
+    if (next === 'home' && !this.plans && this.user?.token) {
+      loadPlans(this.user.token).then((plans) => {
+        if (this._destroyed || !plans) return;
+        this.plans = plans;
+        if (this.screen === 'home') this._renderTour();
+      });
+    }
     this.screen = next;
     this._renderTour();
   }
@@ -317,6 +330,7 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
+            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Planes</span></button>` : ''}
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
@@ -335,7 +349,7 @@ export class LobbyController {
             </div>
           </div>
 
-          <button type="button" class="tr-g ss-member" data-go="plans">Membresías</button>
+          ${this.plans ? '' : '<button type="button" class="tr-g ss-member" data-go="plans">Membresías</button>'}
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
@@ -356,6 +370,11 @@ export class LobbyController {
             <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
           </div>
         </form>
+      `;
+    } else if (sc === 'plans' && u && this.plans) {
+      body = `
+        <div class="tr-body">${plansHtml(this.plans, this.chosenPass)}</div>
+        <div class="tr-bar"><button type="button" class="tr-g" data-go="home">Volver</button></div>
       `;
     } else if (sc === 'plans') {
       const row = (name, who, detail) => `<li><b>${name}</b><span>${who}</span><small>${detail}</small></li>`;
@@ -661,6 +680,11 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
+      else if (act === 'pass-notify') notifyPayment(this.chosenPass, this.user?.email, (m) => this.showToast(m));
+      else if (act.startsWith('pass-')) {
+        this.chosenPass = act === 'pass-back' ? null : act.slice(5);
+        this._renderTour();
+      }
       else if (act === 'test-sound') {
         playSound('msg');
         this.showToast('Prueba de sonido reproducida');

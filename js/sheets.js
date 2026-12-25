@@ -330,6 +330,23 @@ export class AdminPanelController {
     }
   }
 
+  async handlePass(email, days) {
+    if (!this.user?.token) return;
+    const what = days ? `Dar pase de ${days} día(s) a ${email}?` : `Quitar el pase a ${email}?`;
+    if (!window.confirm(what)) return;
+    try {
+      const res = await fetch('/api/admin/users/pass', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
+        body: JSON.stringify({ email, days }),
+      });
+      const json = await res.json();
+      this.onToast(res.ok ? (days ? 'Pase activado' : 'Pase quitado') : json.error || 'No se pudo');
+    } catch {
+      this.onToast('Error de conexión');
+    }
+  }
+
   async handleCreateUser() {
     if (!this.user?.token) return;
     const { name, email, password, role } = this.createForm;
@@ -544,6 +561,9 @@ export class AdminPanelController {
                   <b>${esc(u.name)} <span class="admin-badge ${u.role === 'admin' ? 'ok' : ''}">${u.role === 'admin' ? 'Admin' : 'User'}</span></b>
                   <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
                 </span>
+                <select data-user-pass="${esc(u.email)}" aria-label="Pase" style="max-width:76px">
+                  <option value="">Pase</option><option value="1">Noche</option><option value="7">Semana</option><option value="30">Mes</option><option value="0">Quitar</option>
+                </select>
                 ${!u.verified ? `<button type="button" class="orb sm" ${dis} data-user-verify="${esc(u.email)}" title="Verificar">${iconCheck()}</button>` : ''}
                 ${!isSelf ? `<button type="button" class="orb sm adm-toggle ${u.role === 'admin' ? 'active-mint is-on' : ''}" aria-pressed="${u.role === 'admin'}" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}" title="${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}">${iconUsers()}<span>${u.role === 'admin' ? 'ON' : ''}</span></button>` : ''}
               </div>`;
@@ -574,6 +594,12 @@ export class AdminPanelController {
       if (field) this.createForm[field] = e.target.value;
     });
     this.mountEl.addEventListener('change', (e) => {
+      const passFor = e.target.getAttribute?.('data-user-pass');
+      if (passFor) {
+        if (e.target.value !== '') this.handlePass(passFor, Number(e.target.value));
+        e.target.value = '';
+        return;
+      }
       const field = e.target.getAttribute?.('data-adm-field');
       if (field) this.createForm[field] = e.target.value;
     });
