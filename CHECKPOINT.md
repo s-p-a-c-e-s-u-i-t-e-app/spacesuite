@@ -66,6 +66,9 @@
 - Membresías: ver la tabla de arriba. 8.1: se oye hasta 20 y video 12; falta probarlo en cels antes de vender Suite Deluxe.
 - Otros pendientes: pruebas en cels; `?directo=1` en cels; planes y cobro validados en servidor; avisos probablemente no salen en Android; bajar consumo y probar 10-20.
 - Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
+- PANEL DE PLANES (imagen que mandó el dueño el 25 dic, "así será"; pedirle la imagen en el chat que la haga): 1) Entrada: logo, "Salas de video privadas · solo +18", foto, "Lo que buscas, ahora. Tu llave al acceso privado", botón Entrar. 2) Planes y membresías: Suite One gratis 20 min, Suite X hasta 10, Suite Deluxe hasta 20; pases Noche $49, Semana $99, Residente $179 MXN; botón "Elegir plan". 3) Pago manual: tarjeta, SPEI, depósito en tienda; botón "Procesar pago". Azul sobre fondo oscuro.
+  - Corregir al hacerlo: "24 hores" y "7 dias"; Suite One debe decir "hasta 4"; el pago es manual, así que avisar que el pase se activa cuando el dueño lo aprueba (no prometer "100% encriptado"); las fotos sin camisa pueden hacer que Clip rechace la cuenta (confirmar antes).
+- Avisos en Android: hay arreglo sin publicar en la rama `pendientes` (commit `f01b8a5`): tomar SOLO `_notifySystem` de `js/room-ui.js` y `notificationclick` de `sw.js`. No unir la rama completa: lo demás ya quedó resuelto de otra forma en 8.1. No probado en un Android.
 
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
