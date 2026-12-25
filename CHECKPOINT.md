@@ -1,6 +1,8 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 7.8 (24 dic) — LISTA, SIN PUBLICAR (esperar "publica")
+## 7.8 (24 dic, noche) — publicada en `main` con permiso del dueño
+- Workers Builds correcto en `fcaa9a7`. Para volver atrás: `69c5c22` (7.7).
+- Textos nuevos de Salir / Cerrar sala para todos.
 - Arreglado con teléfono acostado: chat encima de los botones, textos encimados en portada y logo cortado en el lobby.
 - `mesh-engine.js` agregado a la caché (sw v22) y al servidor local.
 - Cerrar sesión: visible en inicio con sesión, en Cuenta y en Ajustes → Cuenta dentro de la sala (pregunta antes; solo cierra la cuenta, no saca de la sala).
@@ -38,13 +40,15 @@
 
 **Diseño:** azul rey intenso mate, letra muy fina, solo trazos de iconos (sin paneles), transparente sobre el video, sin sombras ni neón, nada encimado. Excepción pedida por el dueño (7.3): los iconos blancos llevan un contorno oscuro finísimo para verse sobre video claro.
 
-**Estado:** versión 7.7 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `c98f209`.
+**Estado:** versión 7.8 en `main` (subir `js/update.js` y `version.json` juntos, y la caché en `sw.js`). Repositorio nuevo: `s-p-a-c-e-s-u-i-t-e-app/spacesuite`. Video directo solo con `?directo=1` del anfitrión; falta probar en teléfonos (2, 4 y 5). Visual y pagos van en otro chat. Para volver atrás: `69c5c22`.
 
 **Ahora (24 dic, tarde):** el dueño va a señalar varios puntos de la app que no han mejorado o están mal (también visuales). Juntarlos, separarlos en lógica o imagen y ordenarlos con él antes de cambiar código. Reparto entre chats sin confirmar (propuesta: uno estructura y lógica, otro visuales). La verificación de correo no es falla (cerrado). La rama `arreglo-correo` (otro chat) tiene una limpieza sin publicar: no pisarla.
 
 **Producto:** reuniones de adultos para convivir, inicio en México, 15-20 por reunión. Base gratis y pagos fáciles; lo principal: que no los bloqueen y conectarse cuando sea, sin límite de tiempo.
 
-**Pendiente, en orden**
+**Pendiente, en orden (24 dic, 7.8):** 1) probar con 2, 4 y 5 cels (video, audio, reconexión, Google, cerrar sesión); 2) `?directo=1` en cels reales; 3) planes y cobro validados en servidor; 4) bajar consumo y probar 10-20; 5) limpiar estilos repetidos.
+
+**Detalle de pendientes anteriores**
 1. Probar en teléfonos: versión 7.4, dictado, traducción, compartir pantalla. Revisado en código el 24 dic (sin teléfono): sintaxis correcta; la traducción no se pudo probar en vivo. Compartir pantalla normalmente no funciona en navegadores de celular (Android ni iPhone); no contarlo como falla nueva. La idea de hacer APK quedó de lado.
 2. Planes, prueba y ventana de pago con aprobación del dueño (en el servidor). Propuesta sin confirmar: Gratis (sala de 4, sin límite de tiempo), prueba 7 días, Noche $49, Semana $99, Mes $179 MXN. Cobro manual al inicio (transferencia, depósito en tienda, Clip). Hoy la app no cobra nada y "Latidos"/prueba se guardan solo en el teléfono.
 3. Salas de 4 directas entre teléfonos (aprobado junto con Cloudflare para salas de pago).
