@@ -1,5 +1,13 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## Revisión 24 dic, noche (otro chat; si algo de abajo dice distinto, vale esto)
+- `main` = 7.5. La 7.6 está en `limpieza-botones`, SIN publicar (falta permiso). Estas notas van en `notas-24dic`, que es la 7.6 más este apunte.
+- `salas-directas` ya está dentro de `main` (7.5), no "sin publicar"; sigue activándose solo con `?directo=1`.
+- La limpieza de `arreglo-correo` ya está dentro de `main`; no queda nada pendiente en esa rama.
+- Revisado de 7.6: se publica directo sobre 7.5 sin choques, sintaxis de la app correcta, y la pantalla de entrada abre sin errores en teléfono simulado (igual que 7.5). No se revisó dentro de una sala ni con Google.
+- `dev-server.mjs` no sirve `mesh-engine.js` (solo afecta pruebas locales).
+- Siguiente: decidir si se publica 7.6 y después hacer las pruebas en teléfonos (pendiente 1) sobre esa versión.
+
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
