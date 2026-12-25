@@ -231,7 +231,10 @@ export function iconShareTarget(target) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.2" fill="#fff"/><path fill="none" stroke="#EA4335" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 6.8 12 13.6l9-6.8"/><path stroke="#EA4335" stroke-width="2.4" stroke-linecap="round" d="M3 7v11M21 7v11"/></svg>';
   }
   if (target === 'mail') {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3BA2F5" d="M7.2 19a4.4 4.4 0 0 1-.7-8.7A6 6 0 0 1 18 9.6 4.7 4.7 0 0 1 17.3 19Z"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="m3.8 7 8.2 6 8.2-6"/></svg>';
+  }
+  if (target === 'reddit') {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#FF4500" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="14.5" rx="8.5" ry="6"/><path d="m12 8.5 1.2-5 4.3 1M8.8 17c2 1.3 4.4 1.3 6.4 0"/><circle cx="19" cy="4.8" r="1.4"/><path d="M8.8 13.4h.01M15.2 13.4h.01" stroke-width="2.4"/></svg>';
   }
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34C759" d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7.2L7 21.2v-3.7H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5Z"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="10.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/></svg>';
 }

@@ -277,3 +277,15 @@ body #room-root #ui #dock.ss-hud-dock .orb svg { width: 25px !important; height:
 .ss-confirm p { grid-column: 1 / -1; margin: 0 0 8px; color: #fff; font: 300 1.05rem var(--sys); }
 .ss-confirm button { min-height: 46px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: none; color: #fff; font: 300 0.9rem var(--sys); }
 .ss-confirm button[data-yes] { background: #1f3fd1; border-color: #1f3fd1; }
+/* 7.9: Invitar con siete opciones, completas a la vista */
+body #room-root .sheet:has(.shr) .kv, body #modal .sheet:has(.shr) .kv { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
+body .sheet .shr button[data-sh] { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+body .sheet .shr button[data-sh] svg { width: 30px; height: 30px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body #room-root .sheet:has(.shr), body #modal .sheet:has(.shr) { width: min(640px, calc(100vw - 16px)) !important; max-width: none !important; max-height: calc(100dvh - 16px) !important; padding-top: 10px; padding-bottom: 10px; }
+  body #room-sheet-slot .sheet:has(> #sf), body #modal .sheet:has(> #sf) { max-height: calc(100dvh - 16px) !important; }
+  body .sheet .shr { grid-template-columns: repeat(7, 1fr) !important; }
+  body .sheet:has(.shr) #sp { margin-bottom: 4px; }
+  body .sheet:has(.shr) #sf { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; column-gap: 8px; align-content: start; flex: 0 1 auto; }
+  body .sheet:has(.shr) #sf > :not(.kv) { grid-column: 1 / -1; }
+}

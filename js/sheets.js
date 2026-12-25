@@ -63,6 +63,10 @@ import { loadSuiteUser,
 const SHARE_TARGETS = [
   { key: 'native', label: 'Compartir' },
   { key: 'wa', label: 'WhatsApp' },
+  { key: 'tg', label: 'Telegram' },
+  { key: 'x', label: 'X' },
+  { key: 'mail', label: 'Correo' },
+  { key: 'reddit', label: 'Reddit' },
   { key: 'qr', label: 'QR' },
 ];
 
@@ -115,6 +119,9 @@ export function bindShareSheetEvents(container, opts) {
       ? `Instala spaceSUITE: videollamadas privadas\n${opts.link}`
       : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${opts.link}`;
 
+  // Texto sin enlace ni clave, para las redes que reciben el enlace aparte
+  const shortMsg = isApp ? 'spaceSUITE: videollamadas privadas' : 'Te invito a mi SUITE en spaceSUITE';
+
   const copyText = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -157,6 +164,18 @@ export function bindShareSheetEvents(container, opts) {
       } else if (key === 'wa') {
         openExternal('https://wa.me/?text=' + E(msg));
         opts.onShareCompleted?.('wa');
+      } else if (key === 'tg') {
+        openExternal(`https://t.me/share/url?url=${E(opts.link)}&text=${E(shortMsg)}`);
+        opts.onShareCompleted?.('tg');
+      } else if (key === 'x') {
+        openExternal(`https://x.com/intent/post?text=${E(shortMsg)}&url=${E(opts.link)}`);
+        opts.onShareCompleted?.('x');
+      } else if (key === 'reddit') {
+        openExternal(`https://www.reddit.com/submit?url=${E(opts.link)}&title=${E(shortMsg)}`);
+        opts.onShareCompleted?.('reddit');
+      } else if (key === 'mail') {
+        window.location.href = `mailto:?subject=${E(shortMsg)}&body=${E(msg)}`;
+        opts.onShareCompleted?.('mail');
       } else if (key === 'qr') {
         const box = container.querySelector('[data-qr]');
         if (box) box.hidden = !box.hidden;

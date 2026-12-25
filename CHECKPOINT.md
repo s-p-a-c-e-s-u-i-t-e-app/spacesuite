@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 7.9 (24 dic, noche) — LISTA, SIN PUBLICAR (esperar "publica")
+- Invitar y Compartir app: Telegram, X, Correo y Reddit (además de Compartir, WhatsApp y QR). Icono de correo ahora es un sobre.
+- Probado en navegador simulado; falta en teléfono real.
+- Para volver atrás: `2af78b1`.
+
 ## 7.8 (24 dic, noche) — publicada en `main` con permiso del dueño
 - Workers Builds correcto en `fcaa9a7`. Para volver atrás: `69c5c22` (7.7).
 - Textos nuevos de Salir / Cerrar sala para todos.
