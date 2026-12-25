@@ -6,7 +6,7 @@
 - SUPER KEY: solo con sesión de Google o dentro de una sala; tope 15 por minuto. La revisión por navegador ya no consulta a Google.
 - Administración muestra las salas en vivo (tabla `live_rooms`, se crea sola) y sí cierra, bloquea y silencia.
 - Probado en local con anfitrión e invitado simulados (servidor y botones). Falta: teléfonos reales, audio/video (sin claves en local) y Google real.
-- Cloudflare no instaló la 7.6 (4 fallos seguidos, causa sin ver: falta el registro). En vivo sigue la 7.5.
+- CORRECCIÓN: la 7.6 SÍ está instalada (compilaciones de `main` correctas en 0c18791 y 97e93dc). Los fallos son de la vista previa de las ramas (`wrangler preview` pide sección `[previews]`); no afectan la app. Ver con: check-runs?filter=all.
 - Por decidir: bajar calidad en salas grandes. Gratis 1,000 GB al mes; peor caso ~30 h con 15 personas, ~17 h con 20.
 - Para volver atrás: `97e93dc`.
 
