@@ -59,7 +59,7 @@
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
 - En `main`: 8.1 (publicada el 25 dic con permiso). Para volver atrás: `92f71ac` (8.0).
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
-- PRUEBA REAL (25 dic): el dueño probó con 3 y luego con 7 cels, todo bien. Falta 10+ (el video topa en 12) y `?directo=1`.
+- PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien. Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
 - Rama `suites` (SIN publicar): 8.2, límites de Suite One / X / Deluxe en el servidor, apagados (secreto `SUITES`=1). Falta botón de pases y cobro; probado solo con simulación. Detalle en el CHECKPOINT de esa rama. Para encenderlo faltan el botón de pases y el cobro.
 - 8.0: sala vacía olvida chat y admitidos; solo el dueño (su cuenta) toma el mando; salida cabe con cel acostado; sin Latidos gratis por tocar "Invitar"; OneSignal quitado (`js/push.js` borrado); Planes oculto (botones quitados de `js/lobby.js`; la pantalla `plans` sigue ahí para las membresías).
 - ANTES DE CAMBIAR ALGO: bajar `main` de nuevo (`git pull`). No subir archivos completos de una copia vieja. La próxima versión es 8.2 (`js/update.js`, `version.json` y caché de `sw.js`, hoy v25).
