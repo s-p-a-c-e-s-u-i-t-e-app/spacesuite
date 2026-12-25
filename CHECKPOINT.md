@@ -36,6 +36,14 @@
 - `dev-server.mjs` no sirve `mesh-engine.js` (solo afecta pruebas locales).
 - Siguiente: pruebas en teléfonos (pendiente 1) sobre la 7.6.
 
+## RELEVO ACTUAL (24 dic 23:05; leer solo esto para empezar, vale sobre lo de abajo)
+- En `main`: 7.9, instalada (Workers Builds correcto). Para volver atrás: `2af78b1` (7.8).
+- 7.9: invitar por Telegram, X, Correo y Reddit; vistas Cuadrícula, Destacado y Panorama; sin filtros, transparencia ni controles repetidos.
+- Falta probar en cels reales: vistas, botones de invitar (abre cada app y sale la imagen), panel, cerrar sesión, 2/4/5 personas (video, audio, reconexión, Google).
+- Por decidir: esconder Planes y Tienda (precios en USD, no cobran).
+- Pendiente en orden: 1) pruebas en cels; 2) `?directo=1` en cels; 3) planes y cobro validados en servidor; 4) bajar consumo y probar 10-20; 5) limpiar estilos repetidos.
+- Dueño: español, breve, desde el cel. Pedir permiso ("publica") antes de subir app a `main`. No gastar tokens de más.
+
 ## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
