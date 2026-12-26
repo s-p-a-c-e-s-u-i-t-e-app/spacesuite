@@ -334,19 +334,12 @@ export class LobbyController {
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
-          <div class="lb-card">
-            <div style="display:flex;align-items:center;gap:12px;width:100%">
-              <img src="/assets/icon-512.png?v=7" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
-              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-                <span>Mi SUITE</span>
-                <b>${esc(u.suiteCode)}</b>
-                <small>Clave ${esc(u.suitePass)}</small>
-              </div>
-            </div>
-            <div class="lb-card-actions">
-              <button type="button" data-act="copy-own">Copiar</button>
-              <button type="button" data-sheet="invite">Invitar</button>
-            </div>
+          <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">
+            <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Clave ${esc(u.suitePass)} · toca para copiar</small>
+          </button>
+          <div class="ss-app">
+            <button type="button" class="lb-t ss-pwa-i" data-pwa="install">${iconDownload()}<span>Instalar app</span></button>
+            <button type="button" class="lb-t" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Comparte la app</span></button>
           </div>
 
           <button type="button" class="ss-llave" data-go="plans">
@@ -381,7 +374,8 @@ export class LobbyController {
     }
 
     if (!u) preloadGoogle();
-    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal"><button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
+    const appLinks = sc === 'home' ? '' : '<button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br>';
+    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal">${appLinks}<a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
   }
 
   _renderSheet() {

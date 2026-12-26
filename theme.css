@@ -558,3 +558,11 @@ body #tour .ss-perfil-foto > svg { width: 56%; height: 56%; }
 body #tour .ss-perfil-foto i { width: 44px; height: 44px; right: 4px; bottom: 6px; }
 body #tour .ss-perfil-foto i svg { width: 24px; height: 24px; }
 body #tour .ss-perfil b { font-size: 1.3rem; }
+/* Mi Suite en un renglón; instalar y compartir en sus cuadros */
+body #tour .ss-codigo { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 8px 0; padding: 8px; background: none; border: 0; color: #fff; font: inherit; }
+.ss-codigo span { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9db0ff; }
+.ss-codigo b { font: 600 0.9rem ui-monospace, monospace; letter-spacing: 0.06em; }
+.ss-codigo small { font-size: 0.72rem; opacity: 0.6; }
+.ss-app { display: flex; flex: none; gap: 10px; margin: 0 0 4px; }
+body #tour .ss-app .lb-t { flex: 1 1 0; min-width: 0; }
+body.ss-instalada #tour .ss-app .ss-pwa-i { display: none; }
