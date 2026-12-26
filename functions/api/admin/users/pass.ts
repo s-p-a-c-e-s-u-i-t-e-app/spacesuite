@@ -3,7 +3,7 @@ import { jsonResponse, parseJsonBody, type PagesContext } from '../../../_shared
 import { addAuditEvent, findUserByEmail } from '../../../_shared/store.ts';
 import { givePass } from '../../../_shared/suites.ts';
 
-// Administración da o quita un pase: { email, days } (Noche 1, Semana 7, Residente 30; 0 quita)
+// Administración da o quita un pase: { email, days } (One 1, X 7, Deluxe 30; 0 quita)
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const auth = await requireAuth(context);
   if ('errorResponse' in auth) return auth.errorResponse;

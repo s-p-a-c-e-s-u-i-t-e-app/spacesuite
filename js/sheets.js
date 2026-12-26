@@ -582,7 +582,7 @@ export class AdminPanelController {
                   <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
                 </span>
                 <select data-user-pass="${esc(u.email)}" aria-label="Pase" style="max-width:76px">
-                  <option value="">Pase</option><option value="1">Noche</option><option value="7">Semana</option><option value="30">Mes</option><option value="0">Quitar</option>
+                  <option value="">Pase</option><option value="1">One</option><option value="7">X</option><option value="30">Deluxe</option><option value="0">Quitar</option>
                 </select>
                 ${!u.verified ? `<button type="button" class="orb sm" ${dis} data-user-verify="${esc(u.email)}" title="Verificar">${iconCheck()}</button>` : ''}
                 ${!isSelf ? `<button type="button" class="orb sm adm-toggle ${u.role === 'admin' ? 'active-mint is-on' : ''}" aria-pressed="${u.role === 'admin'}" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}" title="${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}">${iconUsers()}<span>${u.role === 'admin' ? 'ON' : ''}</span></button>` : ''}

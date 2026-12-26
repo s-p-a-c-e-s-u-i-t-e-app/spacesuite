@@ -1,8 +1,8 @@
 // Planes y pago manual: el dueño revisa el pago y activa el pase desde Administración.
 const PASSES = [
-  { id: 'noche', name: 'Noche', price: 49, time: '24 horas' },
-  { id: 'semana', name: 'Semana', price: 99, time: '7 días' },
-  { id: 'residente', name: 'Residente', price: 179, time: 'Un mes · SUPER KEY extra' },
+  { id: 'one', name: 'Suite One', price: 79, dura: '24 horas', hook: 'Quédate más', time: 'Tu círculo íntimo, sin reloj*' },
+  { id: 'x', name: 'Suite X', price: 129, dura: '7 días', hook: 'Entran más', time: 'Arma la reunión y que no se acabe**' },
+  { id: 'deluxe', name: 'Suite Deluxe', price: 179, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande y SUPER KEY extra***' },
 ];
 const WAYS = [
   { id: 'clip', name: 'Tarjeta de crédito / débito', line: 'Link de pago Clip' },
@@ -22,7 +22,7 @@ export async function loadPlans(token) {
   }
 }
 
-export const newPlanView = () => ({ pass: 'residente', way: 'clip' });
+export const newPlanView = () => ({ pass: 'deluxe', way: 'clip' });
 
 const passOf = (view) => PASSES.find((p) => p.id === view.pass) || PASSES[2];
 const option = (act, on, title, side, line) => `
@@ -35,18 +35,16 @@ const SOON = 'Muy pronto. Todavía no se cobra nada';
 export function plansHtml(plans, view, screen, back) {
   const pass = passOf(view);
   if (screen === 'plans') {
-    const suite = (name, side, line) => `<div class="pl-suite"><span><b>${name}</b><small>${line}</small></span><em>${side}</em></div>`;
     return {
-      body: `<img class="ss-key-img" src="/assets/brand/spacesuite-suite-portada-1600x900.jpg" alt="" />
+      body: `<img class="pl-photo" src="/assets/brand/planes.jpg" alt="" />
         <h2>Planes y membresías</h2>
-        <p><b>Tu llave abre más.</b> Tu Suite, tu gente, sin reloj.</p>
-        ${suite('Suite One', 'Gratis', 'Hasta 4 personas · 20 minutos')}
-        ${suite('Suite X', 'Hasta 10', 'Junta a tu grupo y quédense lo que quieran')}
-        ${suite('Suite Deluxe', 'Hasta 20', 'La noche grande: todos dentro, sin reloj')}
-        ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, p.name, `$${p.price} MXN`, p.time)).join('')}
+        <p><b>Tu llave abre más.</b> Más gente, más tiempo, más noche.</p>
+        <p>Pruébala gratis****</p>
+        ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, `${p.name} · ${p.hook}`, `$${p.price}`, p.time)).join('')}
         <p>Paga quien abre la sala. Tus invitados entran gratis.</p>
+        <p class="pl-nota">* Hasta 4 personas, 24 horas. ** Hasta 10 personas, 7 días. *** Hasta 20 personas, 30 días. **** Hasta 4 personas, 20 minutos. Precios en MXN, un solo pago; el pase se activa al confirmarlo.</p>
         ${plans ? '' : `<p class="ss-soon">${SOON}.</p>`}`,
-      bar: `<button type="button" class="tr-b" data-go="pay">Elegir plan ${pass.name}</button>
+      bar: `<button type="button" class="tr-b" data-go="pay">Quiero ${pass.name}</button>
         <button type="button" class="tr-g" data-go="${back}">Volver</button>`,
     };
   }
@@ -57,12 +55,13 @@ export function plansHtml(plans, view, screen, back) {
     data = !value ? 'Este método todavía no está disponible.' : clip ? 'Se abre la página segura de Clip.' : esc(value);
   }
   return {
-    body: `<h2>Método de pago</h2><p>${pass.name} · $${pass.price} MXN (${pass.time})</p>
+    body: `<h2>Método de pago</h2><p>${pass.name} · $${pass.price} MXN (${pass.dura})</p>
       <img class="pl-photo" src="/assets/panel-pago.jpg" alt="" />
       ${WAYS.map((w) => option(`pass-way-${w.id}`, w.id === view.way, w.name, '', w.line)).join('')}
       <p class="pl-data">${data}</p>
-      <p>El pase se activa cuando confirmamos tu pago; no es inmediato.</p>
-      ${plans ? `<button type="button" class="tr-g" data-act="pass-notify">Ya pagué: enviar aviso</button>` : ''}`,
+      <p class="pl-nota">Al pagar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y reembolsos</a> y el <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
+      ${plans ? `<p>El pase se activa cuando confirmamos tu pago; no es inmediato.</p>
+      <button type="button" class="tr-g" data-act="pass-notify">Ya pagué: enviar aviso</button>` : ''}`,
     bar: `<button type="button" class="tr-b" data-act="pass-pay" ${plans ? '' : 'disabled'}>Procesar pago</button>
       <button type="button" class="tr-g" data-go="plans">Volver</button>`,
   };

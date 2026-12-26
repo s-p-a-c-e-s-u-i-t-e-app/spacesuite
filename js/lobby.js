@@ -377,7 +377,7 @@ export class LobbyController {
     }
 
     if (!u) preloadGoogle();
-    this.tourEl.innerHTML = `${backBtn}${body}`;
+    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal"><button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
   }
 
   _renderSheet() {

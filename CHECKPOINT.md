@@ -1,9 +1,14 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.0 (26 dic) — publicada en `main` con permiso del dueño
+- Parche del otro chat unido sobre la 8.9 (sin quitar reportar/vetar, prueba de sonido ni salas del administrador sin tope): intro S, aceptación legal nueva, Instalar/Compartir, foto de inicio `portada-2.jpg`, `planes.jpg`, pases One $79 (4, 24 h), X $129 (10, 7 días), Deluxe $179 (20, 30 días) con límites por pase y reembolsos.
+- Los links de Clip van en `functions/api/plans.ts` (las variables `CLIP_ONE`, `CLIP_X`, `CLIP_DELUXE` los reemplazan). `SUITES` sigue sin ponerse: no cobra.
+- `portada.jpg` sigue fuera. Falta: correo del responsable, respuesta de Clip, cel real.
+- Para volver atrás: `166c0ec` (8.9).
+
 ## 8.9 (26 dic) — publicada en `main` con permiso del dueño
 - Quitada la leyenda "Si no se oyen en la llamada" (el dueño probó con 2 cels y sí se oye; "no se oye" queda cerrado).
 - La instalación de la 8.8 salió en error en Cloudflare; el código es el mismo más este cambio.
-- Pendiente: el dueño mencionó un parche con planes $79/$129/$179 que no llegó a este chat; en `main` siguen $49/$99/$179.
 
 ## 8.8 (26 dic) — publicada en `main` con permiso
 - Ajustes → Prueba de sonido (`js/sound-test.js`). PENDIENTE: causa de "no se oye" (ambos con micro encendido, video sí); esperar capturas.

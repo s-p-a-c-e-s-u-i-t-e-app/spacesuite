@@ -13,7 +13,6 @@ body #landing-screen .action-group::before { content: 'Tú abres la puerta.\A Tu
 body #landing-screen .action-group .btn-suite { width: 100% !important; max-width: none !important; flex: 0 0 auto !important; border-radius: 999px !important; min-height: 50px; }
 body #landing-screen .action-group .btn-enter { box-shadow: 0 0 34px rgba(31, 63, 209, 0.45); }
 body #landing-screen .action-group .btn-install { background: transparent !important; border: 0 !important; min-height: 36px; color: #93a5ee !important; letter-spacing: 0.04em; }
-body #landing-screen .action-group::after { content: 'Solo mayores de 18 años'; font-size: 0.72rem; color: rgba(255, 255, 255, 0.45); }
 
 /* Sala: video de borde a borde */
 body #room-root #ss-workspace:not(.has-screen):not(.mode-cinema) #ss-carousel-track > .ss-carousel-page { gap: 2px !important; padding: calc(58px + env(safe-area-inset-top, 0px)) 0 calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
@@ -211,7 +210,7 @@ body #chatp .cb .orb svg { width: 22px; height: 22px; stroke-width: 1.2; }
 body #chatp .cb:focus-within { border-top-color: #1f3fd1; }
 /* Portada con foto (maqueta) */
 body #landing-screen { background: #000 !important; justify-content: flex-start !important; padding-top: calc(28px + env(safe-area-inset-top, 0px)) !important; }
-body #landing-screen .portada-foto { position: absolute; left: 50%; translate: -50% 0; top: 18%; bottom: 0; width: 100%; max-width: 560px; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: linear-gradient(#000 0, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.9) 84%, #000 100%); }
+body #landing-screen .portada-foto { position: absolute; left: 50%; translate: -50% 0; top: 18%; bottom: 0; width: 100%; max-width: 560px; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: linear-gradient(#000 0, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.9) 84%, #000 100%), url('/assets/brand/portada-2.jpg') center top / cover no-repeat; }
 body #landing-screen.con-foto .portada-foto { opacity: 1; }
 body #landing-screen > :not(.portada-foto) { position: relative; z-index: 1; }
 body #landing-screen .brand-icon { width: 76px !important; height: 76px !important; margin: 0 0 12px !important; flex: none; }
@@ -476,7 +475,10 @@ body #room-root #pill#pill, body #pill#pill.pill { top: calc(96px + env(safe-are
 :root:not(#a#b#c) #room-root #ss-workspace.has-screen #ss-carousel-pane { top: calc(94px + env(safe-area-inset-top, 0px)) !important; }
 :root:not(#a#b#c) #room-root #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 8px) !important; }
 :root:not(#a#b#c) #room-root:has(.ss-views) #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 66px) !important; }
-
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm { width: 44px !important; height: 44px !important; background: transparent !important; border: 0 !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm svg { width: 24px !important; height: 24px !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .ss-stage-stop-btn { background: transparent !important; border: 0; color: #ff6b81; font-size: 0.85rem; min-height: 44px; }
+:root:not(#a#b#c) #room-root #dock .orb svg.ss-line { stroke-width: 1.5; }
 /* Planes y pago */
 body .tr-body.pl { overflow-y: auto; justify-content: flex-start; }
 body .tr-body.pl > * { flex-shrink: 0; }
@@ -516,3 +518,12 @@ body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toa
 #sound-test b.ok { color: #00d589; }
 #sound-test b.no { color: #ff6b6b; }
 #sound-test small { display: block; margin-top: 6px; opacity: 0.7; }
+
+/* Planes y pago: notas y pie */
+.pl-nota { font-size: 0.75rem; line-height: 1.5; opacity: 0.75; }
+.pl-nota a { color: #8ea2ff; }
+.ss-legal { flex: none; margin: 0; padding: 6px 0; text-align: center; font-size: 0.68rem; font-weight: 300; color: rgba(255, 255, 255, 0.5); }
+.ss-legal a { color: #8ea2ff; text-decoration: none; }
+#landing-screen .consent label { font-size: 0.76rem; font-weight: 300; }
+.ss-pwa { background: none; border: 0; color: #8ea2ff; font: inherit; font-size: 0.8rem; padding: 6px 10px; }
+.ss-instalada .ss-pwa-i { display: none; }

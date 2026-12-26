@@ -10,7 +10,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
-import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, hasPass, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
+import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
 import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
@@ -145,7 +145,8 @@ export class RoomDurableObject {
     // El dueño de la app (administrador) no tiene tope en sus salas
     if (await isAdminUser(this.env, room.ownerUserId)) return OWNER_PEERS;
     if (!suitesOn(this.env)) return MAX_ROOM_PARTICIPANTS;
-    return (await hasPass(this.env, room.ownerUserId)) === false ? FREE_PEERS : PASS_PEERS;
+    const peers = await passPeers(this.env, room.ownerUserId);
+    return peers === null ? PASS_PEERS : peers || FREE_PEERS;
   }
 
   private fullMessage(cap: number): string {
@@ -161,7 +162,7 @@ export class RoomDurableObject {
     if (room.ended || !room.peers.length || !room.meetingAt) return;
     const age = Date.now() - room.meetingAt;
     if (age < FREE_WARN_MS || (age < FREE_MS && room.warned)) return;
-    if ((await hasPass(this.env, room.ownerUserId)) !== false) return;
+    if ((await passPeers(this.env, room.ownerUserId)) !== 0) return;
     if (age >= FREE_MS) {
       this.endRoom(room, 'Terminaron los 20 minutos de Suite One. Puedes abrir otra.');
     } else {
