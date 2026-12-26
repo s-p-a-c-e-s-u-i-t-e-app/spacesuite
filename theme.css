@@ -450,9 +450,6 @@ body #landing-screen .brand-s { opacity: 1; }
 body #landing-screen .brand-s path { fill: #fff; stroke: #fff; }
 @media (max-height: 700px) { body #landing-screen .brand-icon { width: clamp(110px, 24vh, 170px) !important; height: clamp(110px, 24vh, 170px) !important; } }
 @media (max-height: 500px) { body #landing-screen .brand-icon { width: 96px !important; height: 96px !important; } }
-body #landing-screen.intro .brand-s { animation: none; opacity: 1; }
-body #landing-screen.intro .brand-s path { animation: ssTrace 1.15s cubic-bezier(0.6, 0, 0.3, 1) both, ssTinta 0.6s ease 1s both; }
-@keyframes ssTinta { from { fill-opacity: 0; } to { fill-opacity: 1; } }
 body #landing-screen .brand-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(var(--dockh, 190px) + 62px) !important; }
 body #room-root #ui #dock.ss-hud-dock .orb, body #room-root #ui #dock.ss-hud-dock .orb.leave { flex: 0 0 min(calc(var(--ico) + 26px), calc((100vw - 40px) / 6)) !important; width: auto !important; max-width: none !important; }
