@@ -160,7 +160,6 @@ export class LobbyController {
       const choice = await promptObj.userChoice;
       if (choice?.outcome === 'accepted') {
         this.showToast('¡spaceSUITE instalada en tu dispositivo!');
-        addLatidos(3);
         playSpatialHeartbeatSound();
       }
     } catch (_) {}
@@ -315,7 +314,7 @@ export class LobbyController {
             </button>
             <div>
               <b>${esc(u.name)}</b>
-              <small>${esc(u.plan)} · ${getLatidosBalance()} Latidos</small>
+              <small>${esc(u.plan)}</small>
             </div>
           </div>
 
@@ -330,7 +329,7 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Planes</span></button>` : ''}
+            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Tu llave</span></button>` : ''}
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
@@ -349,7 +348,7 @@ export class LobbyController {
             </div>
           </div>
 
-          ${this.plans ? '' : '<button type="button" class="tr-g ss-member" data-go="plans">Membresías</button>'}
+          ${this.plans ? '' : '<button type="button" class="tr-g ss-member" data-go="plans">Tu llave</button>'}
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
@@ -382,21 +381,23 @@ export class LobbyController {
         `<button type="button" class="ss-pass" data-pass="${id}" aria-pressed="${this.pass === id}"><b>${name}</b><em>$${price} <i>MXN</i></em><small>${detail}</small></button>`;
       body = `
         <div class="tr-body ss-plans">
-          <h2>Membresías</h2>
-          <p>Tus invitados entran gratis.</p>
+          <img class="ss-key-img" src="/assets/brand/spacesuite-suite-portada-1600x900.jpg" alt="" />
+          <h2>Tu llave abre más</h2>
+          <p><b>Tu Suite, tu gente, sin reloj.</b> Tú decides quién entra y tus invitados no pagan.</p>
           <ul class="ss-suites">
-            ${row('Suite One', 'Hasta 4', '20 minutos · gratis')}
-            ${row('Suite X', 'Hasta 10', 'Sin límite de tiempo · con pase')}
-            ${row('Suite Deluxe', 'Hasta 20', 'Sin límite de tiempo · con pase')}
+            ${row('Suite One', 'Hasta 4', 'Pruébala gratis, 20 minutos')}
+            ${row('Suite X', 'Hasta 10', 'Junta a tu grupo y quédense lo que quieran')}
+            ${row('Suite Deluxe', 'Hasta 20', 'La noche grande: todos dentro, sin reloj')}
           </ul>
           <div class="ss-passes">
             ${pass('noche', 'Noche', 49, '24 horas')}
             ${pass('semana', 'Semana', 99, '7 días')}
             ${pass('residente', 'Residente', 179, 'Un mes · SUPER KEY extra')}
           </div>
+          <p class="ss-soon">Muy pronto. Todavía no se cobra nada.</p>
         </div>
         <div class="tr-bar">
-          <button type="button" class="tr-b" data-go="pay" ${this.pass ? '' : 'disabled'}>Elegir plan</button>
+          <button type="button" class="tr-b" data-go="pay" ${this.pass ? '' : 'disabled'}>Quiero mi llave</button>
           <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
         </div>
       `;
@@ -522,7 +523,6 @@ export class LobbyController {
               <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Subir o capturar'}</small></span>
               <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-lsh="edit-avatar">${iconCam()}</button>
             </div>
-            <div class="row"><span><b>Tienda de Latidos</b></span><button type="button" class="orb sm" data-lsh="tienda">${iconReaction('heartbeat')}</button></div>
             <div class="row">
               <span><b>Nombre</b><small>${this.editingName ? 'Mínimo 2 letras' : esc(u.name)}</small></span>
               <button type="button" class="orb sm" data-lsh="${this.editingName ? 'cancel-name' : 'edit-name'}" aria-label="${

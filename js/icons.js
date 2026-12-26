@@ -272,20 +272,8 @@ export function iconUserPlus() {
 }
 
 export function iconReaction(kind) {
-  if (kind === 'spark') {
-    return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/></svg>`;
-  }
-  if (kind === 'heart' || kind === 'heartbeat') {
-    return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 20s-7-4.6-7-10a4.2 4.2 0 0 1 7-3.1A4.2 4.2 0 0 1 19 10c0 5.4-7 10-7 10Z"/></svg>`;
-  }
-  if (kind === 'orbit') {
-    return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-28 12 12)"/></svg>`;
-  }
-  if (kind === 'toast') {
-    return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M8 4h8l-1 5.5a3 3 0 0 1-6 0Z"/><path d="M12 12.5V19M9 19h6M5 6.5l1.5.5M19 6.5l-1.5.5"/></svg>`;
-  }
-  // pulse (default)
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="3 3"/></svg>`;
+  const emoji = { pulse: '👍', spark: '👏', heart: '❤️', heartbeat: '❤️', orbit: '😂', toast: '🥂' }[kind] || '👍';
+  return `<span class="ss-emoji" aria-hidden="true">${emoji}</span>`;
 }
 
 export function iconSuperKey(cls = '') {

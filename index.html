@@ -958,7 +958,7 @@
       </h1>
 
       <p class="brand-subtitle">
-        SALA PRIVADA · PRIVATE SUITE
+        SALA PRIVADA
       </p>
 
       <div class="action-group" id="landing-actions" hidden>
@@ -969,19 +969,15 @@
           INSTALAR
         </button>
         <button id="btn-share-app" type="button" class="btn-suite btn-install">
-          INVITA A TUS AMIGOS
+          INVITAR
         </button>
+        <button id="btn-logout" type="button" class="btn-suite btn-install" hidden>CERRAR SESIÓN</button>
       </div>
 
       <div class="consent" id="landing-consent" hidden>
         <label>
           <input type="checkbox" id="consent-check" />
-          <span>
-            Soy mayor de 18 años y acepto los
-            <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a>
-            y el
-            <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.
-          </span>
+          <span>Tengo 18+ y acepto <a href="/terminos.html" target="_blank" rel="noopener">Términos</a> y <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a>.</span>
         </label>
         <button id="btn-consent" type="button" class="btn-suite btn-enter" disabled>CONTINUAR</button>
       </div>
@@ -999,6 +995,18 @@
         const consent = $('landing-consent');
         const installBtn = $('btn-install-app');
         const shareBtn = $('btn-share-app');
+        // Cerrar sesión desde la pantalla de inicio (solo si hay una cuenta abierta)
+        const logoutBtn = $('btn-logout');
+        try {
+          logoutBtn.hidden = !window.localStorage.getItem('spacesuite_user_v2');
+        } catch (_) {}
+        logoutBtn.addEventListener('click', () => {
+          if (!window.confirm('¿Cerrar sesión?')) return;
+          try {
+            window.localStorage.removeItem('spacesuite_user_v2');
+          } catch (_) {}
+          window.location.reload();
+        });
         const params = new URLSearchParams(window.location.search);
         const directRoom = Boolean(params.get('room') || window.location.hash.includes('room'));
 

@@ -86,11 +86,11 @@ const AMBIENT_MOODS = [
 ];
 
 const REACTIONS = [
-  { id: 'pulse', label: 'Pulso' },
-  { id: 'spark', label: 'Destello' },
-  { id: 'orbit', label: 'Órbita' },
-  { id: 'heart', label: 'Latido' },
-  { id: 'toast', label: 'Brindis' },
+  { id: 'pulse', label: 'Me gusta' },
+  { id: 'spark', label: 'Aplauso' },
+  { id: 'heart', label: 'Me encanta' },
+  { id: 'orbit', label: 'Risa' },
+  { id: 'toast', label: 'Salud' },
 ];
 
 const SPACE_CARDS = [
@@ -711,8 +711,7 @@ export class RoomController {
           try { navigator.vibrate([120, 80, 200]); } catch (_) {}
         }
         this._triggerHeartbeatVignette();
-        addLatidos(1);
-        this.showToast(`Latido 1:1 de ${st.lastReaction.name} (+1 Latido ganado)`);
+        this.showToast(`${st.lastReaction.name} te mandó un corazón`);
       } else {
         this._spawnReactionFloat(st.lastReaction);
         if (!this.silentMode) playSound('msg');
@@ -1582,7 +1581,7 @@ export class RoomController {
         item('data-view-mode="grid"', iconGrid(), 'Cuadrícula', this.viewMode === 'grid'),
         item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Destacado', this.viewMode === 'focus'),
         item('data-view-mode="cinema"', thin('<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M2 3h20M2 21h20"/>'), 'Panorama', this.viewMode === 'cinema'),
-        item('data-dock="studio"', iconSparkles(), 'Estudio', this.studioOpen),
+        item('data-dock="studio"', iconReaction('heart'), 'Reacciones', this.studioOpen),
         item('data-fan="view-more"', iconMore, 'Más'),
       ].join('');
     }
@@ -1859,101 +1858,28 @@ export class RoomController {
     if (sig === this._lastStudioSig) return;
     this._lastStudioSig = sig;
 
-    let bodyHtml = '';
-    if (this.studioTab === 'reactions') {
-      bodyHtml = `
-        <div>
-          <div class="studio-sec-title">Reacciones espaciales</div>
+    this.studioSlot.innerHTML = `
+      <section id="studio-hud" role="dialog" aria-label="Reacciones">
+        <div class="studio-head">
+          <div class="studio-sec-title">Reacciones</div>
+          <button type="button" class="orb sm chat-icon-btn" id="studio-close-btn" aria-label="Cerrar">${iconClose()}</button>
+        </div>
+        <div class="studio-body">
           <div class="studio-rx-grid">
             ${REACTIONS.map(
               (r) =>
                 `<button type="button" class="studio-rx-btn" data-rx="${r.id}">${iconReaction(r.id)}<span>${r.label}</span></button>`,
             ).join('')}
+            <button type="button" class="studio-rx-btn" data-st-act="hand">${iconHand()}<span>${st.self?.handRaised ? 'Bajar mano' : 'Levantar mano'}</span></button>
           </div>
-        </div>
-        <div>
-          <div class="studio-sec-title">Señales de sala</div>
-          <div class="studio-chips">
-            <button type="button" class="studio-chip" data-st-act="wave">${iconWave()}<span>Enviar onda</span></button>
-            <button type="button" class="studio-chip ${st.self?.handRaised ? 'on' : ''}" data-st-act="hand">${iconHand()}<span>${
-              st.self?.handRaised ? 'Bajar mano' : 'Levantar mano'
-            }</span></button>
-          </div>
-        </div>
-      `;
-    } else if (this.studioTab === 'camera') {
-      bodyHtml = `
-        <div>
-          <div class="studio-sec-title">Clima de sala (para todos)</div>
-          <div class="studio-chips">
-            ${AMBIENT_MOODS.map(
-              (m) =>
-                `<button type="button" class="studio-chip ${mood === m.id ? 'on' : ''}" data-mood="${m.id}">${iconPalette()}<span>${m.label}</span></button>`,
-            ).join('')}
-          </div>
-        </div>
-      `;
-    } else {
-      bodyHtml = `
-        <div>
-          <div class="studio-sec-title">Cartas Cósmicas</div>
-          <div class="studio-chips">
-            <button type="button" class="studio-chip on" data-st-act="deal-card">${iconCards()}<span>${
-              hasCard ? 'Otra Carta Cósmica' : 'Sacar Carta Cósmica'
-            }</span></button>
-            ${
-              hasCard
-                ? `<button type="button" class="studio-chip" data-st-act="clear-card">${iconClose()}<span>Quitar carta</span></button>`
-                : ''
-            }
-          </div>
-        </div>
-        <div>
-          <div class="studio-sec-title">Temporizador Focus</div>
-          <div class="studio-chips">
-            <button type="button" class="studio-chip" data-timer="5">${iconTimer()}<span>5 min</span></button>
-            <button type="button" class="studio-chip" data-timer="15">${iconTimer()}<span>15 min</span></button>
-            <button type="button" class="studio-chip" data-timer="25">${iconTimer()}<span>25 min</span></button>
-            ${
-              hasTimer
-                ? `<button type="button" class="studio-chip on" data-st-act="stop-timer">${iconClose()}<span>Detener</span></button>`
-                : ''
-            }
-          </div>
-        </div>
-        <div>
-          <div class="studio-sec-title">Encuesta rápida</div>
-          <div class="studio-chips" style="margin-bottom:8px">
-            <button type="button" class="studio-chip" data-preset-poll="ready">${iconPoll()}<span>¿Listos para avanzar?</span></button>
-            ${
-              hasPoll
-                ? `<button type="button" class="studio-chip on" data-st-act="close-poll">${iconClose()}<span>Cerrar encuesta</span></button>`
-                : ''
-            }
-          </div>
-          <form class="studio-poll-form" id="studio-poll-form">
-            <input type="text" id="st-poll-q" maxlength="100" placeholder="Pregunta rápida para la sala" value="${esc(this.pollDraftQuestion)}" />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-              <input type="text" id="st-poll-a" maxlength="40" placeholder="Opción 1" value="${esc(this.pollDraftOptA)}" />
-              <input type="text" id="st-poll-b" maxlength="40" placeholder="Opción 2" value="${esc(this.pollDraftOptB)}" />
+          <div>
+            <div class="studio-sec-title">Temporizador</div>
+            <div class="studio-chips">
+              ${[5, 15, 25].map((m) => `<button type="button" class="studio-chip" data-timer="${m}">${iconTimer()}<span>${m} min</span></button>`).join('')}
+              ${hasTimer ? `<button type="button" class="studio-chip on" data-st-act="stop-timer">${iconClose()}<span>Detener</span></button>` : ''}
             </div>
-            <button type="submit" class="studio-chip on" style="justify-content:center">Lanzar encuesta en vivo</button>
-          </form>
-        </div>
-      `;
-    }
-
-    this.studioSlot.innerHTML = `
-      <section id="studio-hud" role="dialog" aria-label="Estudio spaceSUITE">
-        <div class="studio-head">
-          <div class="studio-tabs">
-            <button type="button" class="ct ${this.studioTab === 'reactions' ? 'a' : ''}" data-st-tab="reactions">Reacciones</button>
-            <button type="button" class="ct ${this.studioTab === 'camera' ? 'a' : ''}" data-st-tab="camera">Clima</button>
-            <button type="button" class="ct ${this.studioTab === 'dynamics' ? 'a' : ''}" data-st-tab="dynamics">Dinámicas</button>
           </div>
-          <button type="button" class="orb sm chat-icon-btn" id="studio-close-btn" aria-label="Cerrar Estudio">${iconClose()}</button>
         </div>
-        <div class="studio-body">${bodyHtml}</div>
       </section>
     `;
   }

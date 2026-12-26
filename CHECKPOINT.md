@@ -6,6 +6,11 @@
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
 - OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
+## 8.4 (25 dic) — rama `recuadros`, SIN publicar
+- Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).
+- Recuadros transparentes, iconos al doble, acomodo vertical/horizontal; "Membresías" ahora es "Tu llave"; inicio con menos texto y botón Cerrar sesión.
+- Probado solo en navegador simulado. Faltan las imágenes del panel que manda el dueño. Para volver atrás: `c43841a` (8.3).
+
 ## 8.3 (25 dic) — publicada en `main` con permiso del dueño (unida con la 8.2)
 - Une `suites` (límites), `video-ligero` y, de `pendientes`, solo los avisos en Android.
 - Nuevo: pantalla Planes (`js/plans.js`, `functions/api/plans.ts`) y "Pase" en Administración → usuarios. Todo lo de planes y límites se enciende solo con `SUITES`=1.

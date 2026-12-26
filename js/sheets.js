@@ -1371,10 +1371,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
             <span><b>Voltear cámara</b><small>${facingMode === 'environment' ? 'Trasera' : 'Frontal'}</small></span>
             <button type="button" class="orb sm ${facingMode === 'environment' ? 'active-mint' : ''}" data-view="flip">${iconSwap()}</button>
           </div>
-          <div class="row">
-            <span><b>Enviar onda</b><small>Pulso visual</small></span>
-            <button type="button" class="orb sm" data-view="wave">${iconWave()}</button>
-          </div>
         </div>
       </section>
     `;
@@ -1485,7 +1481,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
         `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
       cuenta: () =>
         row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
-        row('Tienda de Latidos', '', 'open-tienda', iconReaction('heartbeat')) +
         (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
         (user ? row('Cerrar sesión', 'Solo tu cuenta, sigues en la sala', 'logout', iconLeave()) : '') +

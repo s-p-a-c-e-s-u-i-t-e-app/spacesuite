@@ -25,8 +25,9 @@ export function plansHtml(plans, chosen) {
       <div class="plan-line-2">${line}</div>
     </div>`;
   if (!pass) {
-    return `<h2>Planes</h2>
-      <p>Paga quien abre la sala. Los invitados entran gratis.</p>
+    return `<img class="ss-key-img" src="/assets/brand/spacesuite-suite-portada-1600x900.jpg" alt="" />
+      <h2>Tu llave abre más</h2>
+      <p><b>Tu Suite, tu gente, sin reloj.</b> Paga quien abre; tus invitados entran gratis.</p>
       <div class="plans-container">
         ${card('Suite One', 'Gratis', 'Hasta 4 personas, 20 minutos.')}
         ${card('Suite X', 'Con pase', 'De 5 a 10 personas, sin límite de tiempo.')}
