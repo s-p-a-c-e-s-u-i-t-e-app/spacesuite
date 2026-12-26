@@ -6,7 +6,7 @@
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
 - OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
-## 8.5 (26 dic) — rama `encimados`, SIN publicar
+## 8.5 (26 dic) — publicada en `main` con permiso del dueño
 - Botones encimados (capturas del dueño): menús Vista/Invitar, Dictar, Reacciones y el nombre quedan arriba de la barra; `js/dock-space.js` mide la barra (--dockh). Probado en navegador simulado. Para volver atrás: `5f8f322` (8.4).
 - Sala: se quitó el botón Vista de la barra; las vistas y Reacciones flotan arriba de la barra. Deslizar cambia la vista (con varias páginas de cámaras, pasa de página).
 - Un toque: botones. Dos toques: barra de arriba. Aviso fino al entrar.
@@ -14,6 +14,7 @@
 - Arriba: llave = Cuenta y app (App, Chat, Cuenta); persona = Mi perfil.
 - Portada: S grande sin cuadro; la frase "Tú abres la puerta." reemplaza el lema (estaba en theme.css).
 - Chat arriba de la barra. Probado solo en simulador, sin un segundo participante.
+- Pendiente: las imágenes al compartir (`promo-*`) aún traen el lema viejo; las nuevas `lema-*` están sin conectar.
 
 ## 8.4 (25 dic) — publicada en `main` con permiso del dueño
 - Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).
@@ -85,7 +86,7 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
-- En `main`: 8.4 (25 dic). Para volver atrás: `c43841a` (8.3). La próxima versión es 8.5 (caché hoy v28). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
+- En `main`: 8.5 (26 dic). Para volver atrás: `5f8f322` (8.4). La próxima versión es 8.6 (caché hoy v29). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
 - `suites`, `video-ligero`, `planes-y-pendientes` y los avisos Android ya están en 8.3; no volver a unirlas.
