@@ -310,13 +310,13 @@ export class LobbyController {
         <div class="tr-body">
           <p class="ss-marca"><svg viewBox="128 82 260 346" fill="#fff" aria-hidden="true"><path d="M240 87 L225 89 L220 91 L214 91 L193 98 L172 110 L154 127 L148 135 L140 151 L140 155 L138 158 L135 171 L134 194 L137 212 L142 227 L149 239 L160 251 L172 260 L190 269 L196 270 L211 276 L216 276 L235 282 L245 283 L257 287 L273 290 L294 300 L302 308 L306 316 L307 330 L305 338 L297 350 L283 359 L268 362 L246 362 L232 359 L223 355 L211 344 L206 335 L202 314 L199 310 L134 310 L130 316 L130 327 L134 349 L141 367 L151 382 L164 395 L172 401 L190 411 L215 419 L247 423 L268 423 L297 419 L317 413 L344 398 L359 384 L368 371 L373 361 L378 344 L380 332 L380 309 L376 288 L372 278 L359 259 L337 242 L323 235 L303 228 L299 228 L256 216 L247 215 L227 208 L216 200 L209 189 L208 175 L210 168 L215 160 L227 151 L246 146 L261 146 L280 151 L293 161 L299 172 L302 189 L305 193 L308 194 L368 194 L373 190 L374 180 L370 156 L363 139 L355 127 L336 109 L319 99 L296 91 L269 87Z"/></svg>SPACE SUITE</p>
           <div class="ss-perfil">
-            <button type="button" class="ss-perfil-foto" data-sheet="acct" aria-label="Mi perfil y foto">
+            <button type="button" class="ss-perfil-foto" data-sheet="avatar" aria-label="Poner o cambiar mi foto">
               ${avatar ? `<img src="${esc(avatar)}" alt="" />` : '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/></svg>'}
               <i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path fill-rule="evenodd" d="M9 4h6l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.4zm3 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></i>
             </button>
             <b>${esc(u.name)}</b>
             <small>${esc(u.plan)}</small>
-            <button type="button" class="ss-perfil-link" data-sheet="acct">${avatar ? 'Te ves muy bien · ver mi perfil' : 'Pon tu foto, tu gente quiere verte'}</button>
+            <button type="button" class="ss-perfil-link" data-sheet="${avatar ? 'acct' : 'avatar'}">${avatar ? 'Te ves muy bien · ver mi perfil' : 'Pon tu foto, tu gente quiere verte'}</button>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:12px">

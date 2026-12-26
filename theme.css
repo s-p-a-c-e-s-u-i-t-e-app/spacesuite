@@ -564,5 +564,5 @@ body #tour .ss-codigo { flex: none; display: flex; flex-direction: column; align
 .ss-codigo b { font: 600 0.9rem ui-monospace, monospace; letter-spacing: 0.06em; }
 .ss-codigo small { font-size: 0.72rem; opacity: 0.6; }
 .ss-app { display: flex; flex: none; gap: 10px; margin: 0 0 4px; }
-body #tour .ss-app .lb-t { flex: 1 1 0; min-width: 0; }
+body #tour .ss-app .lb-t { flex: 1 1 0; min-width: 0; align-items: center; justify-content: center; text-align: center; }
 body.ss-instalada #tour .ss-app .ss-pwa-i { display: none; }
