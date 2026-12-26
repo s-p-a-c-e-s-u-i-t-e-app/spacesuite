@@ -1,5 +1,21 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
+ESTADO
+- main = 8.5 publicada. Planes y límites apagados (se encienden con SUITES=1).
+- Rama reportar, SIN publicar: reportar y vetar personas, salas llenas, textos legales. Se une a main sin choques.
+- Rama panel-fotos, SIN publicar: mis 3 fotos en assets/panel-*.jpg y pantallas de planes y pago. Está hecha sobre la 8.3 y sin ver funcionando. NO unirla: pasar fotos y pantallas a mano sobre la 8.5.
+
+HAZ
+1. Poner mis fotos (entrada, planes, pago) y las pantallas como mi diseño: tarjeta (Clip), SPEI, depósito. No borrar nada de lo nuevo.
+2. Enseñarme capturas antes de publicar.
+
+REGLAS
+- Las fotos sí o sí van, y Clip también. Yo contacto a Clip el lunes 28 dic (su contrato 10.5 y 10.6 prohíbe "Sexo" y "Pornografía").
+- Corregir textos: "24 horas", "7 días", Suite One hasta 4; el pase se activa cuando yo confirmo el pago.
+- Datos de cobro solo en Cloudflare, nunca en el repositorio ni en el chat.
+- No publicar sin que yo diga "publica". Contestar en español, breve; uso el celular.
+
 ## 8.2 (25 dic) — estilo de portada, publicada en `main` con permiso del dueño
 - Botones como la portada, barra de la sala con nombres, nombres y tiempo en azul, imagen de sala vacía de fondo, pantalla de Membresías y Pago (no cobra nada; lo dice).
 - Atrás del teléfono: cierra lo abierto; en la sala pregunta antes de salir.
@@ -85,7 +101,7 @@
 - Antes de cobrar con Clip: su regla prohíbe contenido para adultos; confirmar con Clip que acepta la app.
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
-## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
+## Relevo anterior (25 dic)
 - En `main`: 8.5 (26 dic). Para volver atrás: `5f8f322` (8.4). La próxima versión es 8.6 (caché hoy v29). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
