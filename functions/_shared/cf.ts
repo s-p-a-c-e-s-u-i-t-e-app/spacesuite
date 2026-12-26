@@ -225,7 +225,8 @@ export interface ChatMessage {
   toPeerId?: string | null;
   text: string;
   timestamp: number;
-  replyTo?: { name: string; text: string } | null;
+  replyTo?: { id: string; name: string; text: string } | null;
+  deleted?: boolean;
   reactions?: Record<string, string[]>;
   seenBy?: string[];
 }

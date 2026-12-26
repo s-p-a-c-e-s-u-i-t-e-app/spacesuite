@@ -45,7 +45,7 @@ export function initChatPlus(hud) {
 
   const reply = (id) => {
     const m = hud.messages.find((x) => x.id === id);
-    if (!m) return;
+    if (!m || m.deleted) return;
     hud.replyId = id;
     bar.firstChild.textContent = `Respondiendo a ${m.fromName}: ${m.text.slice(0, 60)}`;
     bar.hidden = false;
@@ -57,6 +57,19 @@ export function initChatPlus(hud) {
   const openPicker = (el) => {
     closePicker();
     picker = make('div', 'rx-pick', KINDS.map((k) => `<button type="button" data-rk="${k}" aria-label="${k}">${iconReaction(k)}</button>`).join(''));
+    const m = hud.messages.find((x) => x.id === el.dataset.mid);
+    if (!m || m.deleted) return closePicker();
+    if (m.fromPeerId === hud.selfPeerId) {
+      const del = make('button', 'rx-del', 'Eliminar para todos');
+      del.type = 'button';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if (!del.dataset.ok) { del.dataset.ok = '1'; del.textContent = 'Toca otra vez para eliminar'; return; }
+        hud.onDelete?.(m.id);
+        closePicker();
+      };
+      picker.append(del);
+    }
     el.append(picker);
     picker.scrollIntoView({ block: 'nearest' });
   };

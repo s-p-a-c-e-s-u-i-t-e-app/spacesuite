@@ -756,12 +756,13 @@ export function chatSettingsHtml(settings) {
 import { initChatPlus, messageExtrasHtml } from './chat-plus.js';
 
 export class ChatHudController {
-  constructor(mountEl, { embedded = false, onSend, onReact, onSeen, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
+  constructor(mountEl, { embedded = false, onSend, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
     this.embedded = Boolean(embedded);
     this.onSend = onSend;
     this.onReact = onReact;
     this.onSeen = onSeen;
+    this.onDelete = onDelete;
     this.replyId = null;
     this.onTyping = onTyping;
     this.onClose = onClose;
@@ -1077,7 +1078,7 @@ export class ChatHudController {
       this.inputEl.placeholder = desiredPlaceholder;
     }
 
-    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0]));
+    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0, m.deleted, m.replyTo?.text]));
     const sameTarget = this.lastRenderedTarget === activeTabKey;
     const sameList =
       sameTarget &&
@@ -1098,7 +1099,7 @@ export class ChatHudController {
             const isSelf = m.fromPeerId === this.selfPeerId;
             return `<div class="msg ${isSelf ? 'is-me' : ''}" data-mid="${esc(m.id)}"><small>${
               isSelf ? 'Tú' : esc(m.fromName)
-            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${renderLinkedTextHtml(m.text)}</span>${messageExtrasHtml(m, this.selfPeerId)}</div>`;
+            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${m.deleted ? '<i class="msg-gone">Mensaje eliminado</i>' : renderLinkedTextHtml(m.text)}</span>${messageExtrasHtml(m, this.selfPeerId)}</div>`;
           })
           .join('');
       }

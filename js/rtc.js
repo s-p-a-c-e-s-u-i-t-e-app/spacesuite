@@ -784,10 +784,10 @@ export class RoomEngine {
     }
 
     // Sin conexión no se manda a otro lado: se avisa y la reconexión automática lo resuelve
-    if (msg.type === 'chat:send') {
+    if (msg.type === 'chat:send' || msg.type === 'chat:delete') {
       (this.outbox ||= []).push({ code, msg });
       this.outbox.splice(0, this.outbox.length - 20);
-      this._emit({ mediaNotice: 'Sin señal: tu mensaje sale al reconectar.' });
+      this._emit({ mediaNotice: 'Sin señal: se envía al reconectar.' });
     }
     return Promise.resolve(null);
   }
@@ -1553,6 +1553,10 @@ export class RoomEngine {
 
   seenChat(id) {
     this._sendSignal({ type: 'chat:seen', id });
+  }
+
+  deleteChat(id) {
+    this._sendSignal({ type: 'chat:delete', id });
   }
 
   reactChat(id, kind) {

@@ -892,7 +892,7 @@ export class RoomDurableObject {
       // La cita sale del historial: nadie puede inventarla ni citar un privado ajeno
       const quoted = room.messages.find((m) => m.id === body.replyTo && (!m.toPeerId || m.toPeerId === toPeerId || m.fromPeerId === toPeerId));
       const msg: ChatMessage = {
-        replyTo: quoted ? { name: quoted.fromName, text: quoted.text.slice(0, 80) } : null,
+        replyTo: quoted ? { id: quoted.id, name: quoted.fromName, text: quoted.text.slice(0, 80) } : null,
         id: crypto.randomUUID(),
         roomCode: room.meta.code,
         fromPeerId: peerId,
@@ -931,10 +931,28 @@ export class RoomDurableObject {
       return;
     }
 
+    if (signalType === 'chat:delete') {
+      // Solo quien lo escribió puede borrarlo; se quita el texto del historial y de las citas
+      const target = room.messages.find((x) => x.id === body.id);
+      if (!target || target.fromPeerId !== peerId || target.deleted) return;
+      Object.assign(target, { text: '', deleted: true, reactions: {}, replyTo: null });
+      const changed = [target];
+      for (const m of room.messages) {
+        if (m.replyTo?.id !== target.id) continue;
+        m.replyTo.text = 'Mensaje eliminado';
+        changed.push(m);
+      }
+      await this.saveState();
+      for (const m of changed) {
+        this.broadcastAll({ type: 'chat:update', message: m }, m.toPeerId ? new Set([m.fromPeerId, m.toPeerId]) : undefined);
+      }
+      return;
+    }
+
     if (signalType === 'chat:react') {
       const m = room.messages.find((x) => x.id === body.id);
       const kind = String(body.kind || '');
-      if (!m || !['heart', 'spark', 'pulse', 'orbit', 'toast'].includes(kind)) return;
+      if (!m || m.deleted || !['heart', 'spark', 'pulse', 'orbit', 'toast'].includes(kind)) return;
       if (m.toPeerId && m.toPeerId !== peerId && m.fromPeerId !== peerId) return;
       const all = (m.reactions ||= {});
       const who = all[kind] || [];
