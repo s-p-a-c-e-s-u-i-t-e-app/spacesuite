@@ -510,3 +510,12 @@ body #room-root #pill#pill, body #pill#pill.pill { top: calc(96px + env(safe-are
 :root:not(#a#b#c) .av-ed-body .cs-seg button { flex: 1 1 0 !important; min-width: 0 !important; padding: 2px !important; font-size: 0.68rem !important; }
 @media (max-height: 880px) { :root:not(#a#b#c) .lb-h .lb-logo { width: 104px !important; height: 104px !important; } :root:not(#a#b#c) .lb-tiles .lb-t { min-height: 0 !important; aspect-ratio: auto !important; padding-block: 8px !important; } :root:not(#a#b#c) .ss-ver { margin-block: 2px !important; min-height: 32px; } }
 :root:not(#a#b#c) .av-ed-body .cs-seg { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 2px !important; }
+/* Transmitiendo: el aviso va bajo el título y los controles arriba de los botones */
+:root:not(#a#b#c) #room-root #ss-stage-hud { top: calc(60px + env(safe-area-inset-top, 0px)) !important; }
+:root:not(#a#b#c) #room-root #ss-workspace.has-screen #ss-carousel-pane { top: calc(94px + env(safe-area-inset-top, 0px)) !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 8px) !important; background: transparent !important; border: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; gap: 18px; }
+:root:not(#a#b#c) #room-root:has(.ss-views) #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 66px) !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm { width: 44px !important; height: 44px !important; background: transparent !important; border: 0 !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm svg { width: 24px !important; height: 24px !important; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .ss-stage-stop-btn { background: transparent !important; border: 0; color: #ff6b81; font-size: 0.85rem; min-height: 44px; }
+:root:not(#a#b#c) #room-root #dock .orb svg.ss-line { stroke-width: 1.5; }

@@ -1613,11 +1613,12 @@ export class RoomController {
         <button type="button" class="ss-view" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
       </div>`;
     const avatar = getStoredAvatar('');
-    const iconKey = fill('<path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>');
+    const iconKey = `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H21v3.5M17 12v2.5"/></svg>`;
     const iconProfile = avatar
       ? `<img class="ss-me" src="${esc(avatar)}" alt="" />`
-      : fill('<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/>');
-    const iconSliders = fill('<path d="M3 5h8v2H3zm12 0h6v2h-6zM3 11h3v2H3zm9 0h9v2h-9zM3 17h10v2H3zm15 0h3v2h-3z"/><circle cx="13" cy="6" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/>');
+      : `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4.2 4-6 7.500-6s6.700 1.800 7.500 6"/></svg>`;
+    const line = (inner) => `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    const iconSliders = line('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>');
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
