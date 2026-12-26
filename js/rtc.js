@@ -968,6 +968,11 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'chat:update' && msg.message) {
+      this._emit({ messages: this.state.messages.map((m) => (m.id === msg.message.id ? msg.message : m)) });
+      return;
+    }
+
     if (msg.type === 'chat:typing') {
       this._registerTypingPeer(
         String(msg.peerId || ''),
@@ -1528,10 +1533,14 @@ export class RoomEngine {
     this._sendSignal({ type: 'peer:state', patch: { handRaised: nextHand } });
   }
 
-  sendChat(text, toPeerId = null) {
+  reactChat(id, kind) {
+    this._sendSignal({ type: 'chat:react', id, kind });
+  }
+
+  sendChat(text, toPeerId = null, replyTo = null) {
     const cleanText = String(text || '').trim().slice(0, 500);
     if (!cleanText) return;
-    this._sendSignal({ type: 'chat:send', text: cleanText, toPeerId });
+    this._sendSignal({ type: 'chat:send', text: cleanText, toPeerId, replyTo });
     this._sendSignal({ type: 'chat:typing', isTyping: false, toPeerId });
   }
 

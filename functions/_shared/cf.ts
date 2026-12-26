@@ -225,6 +225,8 @@ export interface ChatMessage {
   toPeerId?: string | null;
   text: string;
   timestamp: number;
+  replyTo?: { name: string; text: string } | null;
+  reactions?: Record<string, string[]>;
 }
 
 export interface WaveEvent {

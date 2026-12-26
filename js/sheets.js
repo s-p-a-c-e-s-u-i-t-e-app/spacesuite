@@ -714,7 +714,10 @@ function formatMessageTime(ts) {
 }
 
 export function chatSettingsHtml(settings) {
+  const tone = ACCENT_TOKENS[settings.accent] || ACCENT_TOKENS.obsidian;
+  const size = { sm: '0.82rem', md: '0.94rem', lg: '1.08rem' }[settings.fontSize];
   return `
+      <p class="cs-preview" style="font-size:${size};border-color:${tone.swatch}">Así se ven tus mensajes</p>
       <div class="cs-row">
         <div class="cs-label"><b>Tamaño de texto</b></div>
         <div class="cs-seg">
@@ -750,11 +753,15 @@ export function chatSettingsHtml(settings) {
   `;
 }
 
+import { initChatPlus, messageExtrasHtml } from './chat-plus.js';
+
 export class ChatHudController {
-  constructor(mountEl, { embedded = false, onSend, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
+  constructor(mountEl, { embedded = false, onSend, onReact, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
     this.embedded = Boolean(embedded);
     this.onSend = onSend;
+    this.onReact = onReact;
+    this.replyId = null;
     this.onTyping = onTyping;
     this.onClose = onClose;
     this.onChangeTarget = onChangeTarget;
@@ -783,6 +790,7 @@ export class ChatHudController {
     this.lastRenderedTarget = '__init__';
 
     this._buildDom();
+    initChatPlus(this);
     this._syncViewport = () => {
       const vv = window.visualViewport;
       if (!vv) return;
@@ -853,6 +861,7 @@ export class ChatHudController {
       const btn = e.target.closest('[data-ctab]');
       if (!btn) return;
       const val = btn.getAttribute('data-ctab');
+      this.clearReply();
       this.onChangeTarget(val === '__sala__' ? null : val);
     });
 
@@ -896,7 +905,8 @@ export class ChatHudController {
       if (!trimmed) return;
       if (this.typingTimeout) window.clearTimeout(this.typingTimeout);
       this.justSent = true;
-      this.onSend(trimmed, this.chatTarget);
+      this.onSend(trimmed, this.chatTarget, this.replyId);
+      this.clearReply();
       this.onTyping(false, this.chatTarget);
       this.inputEl.value = '';
     });
@@ -929,7 +939,7 @@ export class ChatHudController {
   }
 
   _applyHudStyle() {
-    const accent = ACCENT_TOKENS[this.settings.accent] || ACCENT_TOKENS.emerald;
+    const accent = ACCENT_TOKENS[this.settings.accent] || ACCENT_TOKENS.obsidian;
     const alpha = (this.settings.opacity / 100).toFixed(2);
     const fontSizeCss =
       this.settings.fontSize === 'sm' ? '0.82rem' : this.settings.fontSize === 'lg' ? '1.08rem' : '0.94rem';
@@ -946,7 +956,7 @@ export class ChatHudController {
     }
     this.hudEl.style.setProperty('--chat-alpha', alpha);
     this.hudEl.style.setProperty('--chat-bubble-bg', accent.bg);
-    this.hudEl.style.setProperty('--chat-bubble-border', accent.border);
+    this.hudEl.style.setProperty('--chat-bubble-border', accent.swatch);
     this.hudEl.style.setProperty('--chat-msg-size', fontSizeCss);
   }
 
@@ -1066,7 +1076,7 @@ export class ChatHudController {
       this.inputEl.placeholder = desiredPlaceholder;
     }
 
-    const msgIds = visibleMessages.map((m) => m.id);
+    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify(m.reactions || {}));
     const sameTarget = this.lastRenderedTarget === activeTabKey;
     const sameList =
       sameTarget &&
@@ -1084,9 +1094,9 @@ export class ChatHudController {
         this.msgsEl.innerHTML = visibleMessages
           .map((m) => {
             const isSelf = m.fromPeerId === this.selfPeerId;
-            return `<div class="msg ${isSelf ? 'is-me' : ''}"><small>${
+            return `<div class="msg ${isSelf ? 'is-me' : ''}" data-mid="${esc(m.id)}"><small>${
               isSelf ? 'Tú' : esc(m.fromName)
-            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${renderLinkedTextHtml(m.text)}</span></div>`;
+            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${renderLinkedTextHtml(m.text)}</span>${messageExtrasHtml(m, this.selfPeerId)}</div>`;
           })
           .join('');
       }

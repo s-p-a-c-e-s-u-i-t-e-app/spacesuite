@@ -889,7 +889,10 @@ export class RoomDurableObject {
       const chatText = (typeof body.text === 'string' ? body.text : '').trim().slice(0, 500);
       if (!chatText) return;
       const toPeerId = typeof body.toPeerId === 'string' && body.toPeerId ? body.toPeerId : null;
+      // La cita sale del historial: nadie puede inventarla ni citar un privado ajeno
+      const quoted = room.messages.find((m) => m.id === body.replyTo && (!m.toPeerId || m.toPeerId === toPeerId || m.fromPeerId === toPeerId));
       const msg: ChatMessage = {
+        replyTo: quoted ? { name: quoted.fromName, text: quoted.text.slice(0, 80) } : null,
         id: crypto.randomUUID(),
         roomCode: room.meta.code,
         fromPeerId: peerId,
@@ -906,6 +909,20 @@ export class RoomDurableObject {
       } else {
         this.broadcastAll({ type: 'chat:message', message: msg });
       }
+      return;
+    }
+
+    if (signalType === 'chat:react') {
+      const m = room.messages.find((x) => x.id === body.id);
+      const kind = String(body.kind || '');
+      if (!m || !['heart', 'spark', 'pulse', 'orbit', 'toast'].includes(kind)) return;
+      if (m.toPeerId && m.toPeerId !== peerId && m.fromPeerId !== peerId) return;
+      const all = (m.reactions ||= {});
+      const who = all[kind] || [];
+      all[kind] = who.includes(peerId) ? who.filter((id) => id !== peerId) : [...who, peerId];
+      if (!all[kind].length) delete all[kind];
+      await this.saveState();
+      this.broadcastAll({ type: 'chat:update', message: m }, m.toPeerId ? new Set([m.fromPeerId, m.toPeerId]) : undefined);
       return;
     }
 

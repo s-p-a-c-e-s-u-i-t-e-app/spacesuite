@@ -566,3 +566,16 @@ body #tour .ss-codigo { flex: none; display: flex; flex-direction: column; align
 .ss-app { display: flex; flex: none; gap: 10px; margin: 0 0 4px; }
 body #tour .ss-app .lb-t { flex: 1 1 0; min-width: 0; align-items: center; justify-content: center; text-align: center; }
 body.ss-instalada #tour .ss-app .ss-pwa-i { display: none; }
+
+/* 9.2: chat interactivo */
+body #chatp .msg { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.msg-quote { display: block; opacity: .6; font-size: .8em; border-left: 2px solid var(--chat-bubble-border); padding-left: 8px; }
+body #chatp .msg > .msg-quote { order: -1; }
+.rx-row, .rx-pick, .chat-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+body #chatp .msg.is-me .rx-row, body #chatp .msg.is-me .rx-pick { justify-content: flex-end; }
+body #chatp :is(.rx-chip, .rx-pick button, .chat-tool, .reply-bar button) { background: none; border: 0; color: #fff; min-height: 32px; padding: 2px 8px; font: 300 .8rem var(--sys); }
+body #chatp :is(.rx-chip, .rx-pick) svg { width: 20px; height: 20px; }
+body #chatp .rx-chip.on { border-bottom: 2px solid var(--chat-bubble-border); }
+.reply-bar { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; opacity: .8; }
+.reply-bar[hidden] { display: none; }
+.cs-preview { border-right: 2px solid; padding: 6px 10px; text-align: right; }

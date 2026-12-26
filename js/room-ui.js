@@ -376,7 +376,8 @@ export class RoomController {
 
     this.chatHud = new ChatHudController(this.mountEl.querySelector('#room-chat-slot'), {
       embedded: false,
-      onSend: (text, to) => this.engine.sendChat(text, to),
+      onSend: (text, to, replyTo) => this.engine.sendChat(text, to, replyTo),
+      onReact: (id, kind) => this.engine.reactChat(id, kind),
       onTyping: (t, to) => this.engine.notifyTyping(t, to),
       onClose: () => {
         this.chatOpen = false;

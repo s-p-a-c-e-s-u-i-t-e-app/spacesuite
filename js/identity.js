@@ -24,10 +24,10 @@ export const ACCENT_TOKENS = {
     swatch: '#A1A1AA',
   },
   carbon: {
-    label: 'Carbón',
+    label: 'Azul',
     bg: '#121215',
     border: '#27272A',
-    swatch: '#71717A',
+    swatch: '#4F6BE0',
   },
 };
 
