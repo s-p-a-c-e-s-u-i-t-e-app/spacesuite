@@ -9,6 +9,7 @@
 ## 8.4 (25 dic) — rama `recuadros`, SIN publicar
 - Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).
 - Recuadros transparentes, iconos al doble, acomodo vertical/horizontal; "Membresías" ahora es "Tu llave"; inicio con menos texto y botón Cerrar sesión.
+- Reacciones con iconos blancos rellenos (el dueño NO quiere emojis ni neón). Cerrar/regresar deslizando, tocando fuera o con Esc (`js/gestures.js`).
 - Probado solo en navegador simulado. Faltan las imágenes del panel que manda el dueño. Para volver atrás: `c43841a` (8.3).
 
 ## 8.3 (25 dic) — publicada en `main` con permiso del dueño (unida con la 8.2)

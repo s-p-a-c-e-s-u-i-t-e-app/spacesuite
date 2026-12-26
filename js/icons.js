@@ -271,9 +271,23 @@ export function iconUserPlus() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="10" cy="8.5" r="3.2"/><path d="M4 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M18.5 7v5M16 9.5h5"/></svg>`;
 }
 
+// Reacciones: iconos propios, blancos y rellenos (sin emojis)
+const REACTION_ART = {
+  // Me gusta
+  pulse: '<path d="M2.5 10.5h3.6V21H2.5z"/><path d="M7.6 10.6 12 3c1.7 0 2.7 1.3 2.4 3l-.6 3h5.6c1.3 0 2.3 1.2 2 2.5l-1.7 7.6c-.2 1.100-1.1 1.9-2.2 1.9H7.6z"/>',
+  // Aplauso
+  spark: '<path d="M6.2 13.2 4.6 10.4a1.2 1.2 0 0 1 2.1-1.2l2.2 3.6-.3-6a1.25 1.25 0 0 1 2.5-.1l.5 4.8.5-5.800a1.25 1.25 0 0 1 2.5.2l-.4 5.900 1.5-4.600a1.2 1.2 0 0 1 2.3.700l-1.3 5.2 1.6-1.800a1.2 1.2 0 0 1 1.800 1.600l-3.6 5.4c-1.2 1.900-3 2.900-5 2.700-2.400-.2-3.600-1.900-5.600-5z"/><path d="M11.300 1h1.400v2.800h-1.4zM6.800 2.400l1.200-.700 1.300 2.300-1.200.700zM16 1.7l1.200.7-1.300 2.3-1.200-.7z"/>',
+  // Me encanta
+  heart: '<path d="M12 21S3 15.400 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.400-9 12-9 12z"/>',
+  // Risa: cara con ojos y boca recortados
+  orbit: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM6.6 9.800l1.1 1.1 1.2-1.100 1.2 1.100 1.100-1.100-2.300-2.300zm7.100 0 1.100 1.100 1.200-1.100 1.200 1.100 1.100-1.100-2.300-2.300zM6.500 13.500c.600 3 2.8 4.800 5.500 4.800s4.900-1.800 5.500-4.800z"/>',
+  // Salud: dos copas
+  toast: '<path d="M3 3.500 10.500 5 9.500 10.500c-.3 1.800-1.600 2.800-3 2.800l-.8 5 2.4.500-.3 1.700-6.400-1.200.3-1.700 2.400.500.800-5C3.500 12.500 2.600 11 3 9.200z"/><path d="M21 3.500 13.500 5l1 5.500c.3 1.800 1.6 2.800 3 2.800l.8 5-2.4.500.3 1.700 6.4-1.200-.3-1.700-2.4.500-.8-5c1.400-.600 2.3-2.100 1.9-3.900z"/>',
+};
+
 export function iconReaction(kind) {
-  const emoji = { pulse: '👍', spark: '👏', heart: '❤️', heartbeat: '❤️', orbit: '😂', toast: '🥂' }[kind] || '👍';
-  return `<span class="ss-emoji" aria-hidden="true">${emoji}</span>`;
+  const art = REACTION_ART[kind === 'heartbeat' ? 'heart' : kind] || REACTION_ART.pulse;
+  return `<svg viewBox="0 0 24 24" class="ss-rx" fill="#fff" stroke="none" aria-hidden="true">${art}</svg>`;
 }
 
 export function iconSuperKey(cls = '') {

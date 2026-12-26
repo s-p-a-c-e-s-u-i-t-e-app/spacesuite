@@ -1,3 +1,4 @@
+import { setupGestures } from './js/gestures.js';
 import { getRoomFromUrl, loadSuiteUser, saveSuiteUser } from './js/identity.js';
 import {
   LocalMediaBroadcaster,
@@ -310,6 +311,7 @@ window.addEventListener('popstate', () => {
   else window.history.replaceState(null, '', url);
 });
 window.addEventListener('hashchange', syncFromUrl);
+setupGestures(() => currentCtrl);
 
 if (window.__SS_CONSENT__ === false) {
   window.addEventListener('spacesuite:consent', mountActiveView, { once: true });

@@ -2,6 +2,7 @@ const CACHE_NAME = 'spacesuite-pwa-v28';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=10',
+  '/js/gestures.js',
   '/assets/favicon.ico?v=10',
   '/assets/favicon.png?v=10',
   '/assets/icon-180.png?v=10',

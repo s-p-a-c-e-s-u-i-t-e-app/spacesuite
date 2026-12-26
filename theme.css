@@ -352,7 +352,7 @@ body #tour .ss-plans { padding-top: 68px !important; }
 @media (min-height: 501px) and (max-width: 430px) { body #tour, body #wait { background: linear-gradient(transparent 30px, #000 170px) top center / 100% 210px no-repeat, url('/assets/brand/sala-fin.jpg') top center / auto 180px no-repeat #000 !important; } }
 
 /* Recuadros transparentes en todas las ventanas (pedido del dueño, 25 dic) */
-.ss-emoji { font-size: 1.5rem; line-height: 1; }
+body svg.ss-rx { width: clamp(38px, 11vmin, 48px) !important; height: clamp(38px, 11vmin, 48px) !important; fill: #fff !important; stroke: none !important; }
 body .sheet, body .pk, body .sk-sheet, body #skb .skb-panel, body .ss-confirm > div, body #studio-hud, body #chatp,
 body .ist-card, body #note, body .inst, body .pre-bottom-card, body .toast, body .chat-toast, body .ss-update-banner, body .verify-banner {
   background: rgba(8, 12, 28, 0.55) !important;
@@ -377,7 +377,6 @@ body .orb svg, body .row .orb.sm svg, body #ui .ss-hud-actions .orb svg, body .s
 body #room-root #ui #dock.ss-hud-dock .orb svg { width: var(--ico) !important; height: var(--ico) !important; }
 body .orb.sm, body .row .orb.sm, body #ui .ss-hud-actions .orb { min-width: 52px !important; min-height: 52px !important; font-size: 1.6rem; }
 body .lb-t svg { width: var(--ico) !important; height: var(--ico) !important; }
-body .ss-emoji { font-size: clamp(2.4rem, 11vmin, 3rem); }
 body .studio-rx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 body .sheet, body .pk, body #studio-hud, body .sk-sheet { max-height: 88dvh; overflow-y: auto; box-sizing: border-box; max-width: min(560px, 100vw); }
 body #room-root #ui #dock.ss-hud-dock .orb, body #room-root #ui #dock.ss-hud-dock .orb.leave { flex: 0 0 calc(var(--ico) + 26px) !important; width: calc(var(--ico) + 26px) !important; height: calc(var(--ico) + 28px) !important; }
@@ -385,7 +384,7 @@ body .lb-tiles .lb-t, body .lb-tiles .lb-t.g { background: rgba(147, 197, 253, 0
 .ss-key-img { width: 100%; max-height: 28vh; object-fit: cover; border-radius: 16px; border: 1px solid rgba(147, 197, 253, 0.24); }
 body #room-root #studio-hud { bottom: calc(2 * var(--ico) + 110px) !important; top: auto !important; max-height: calc(100dvh - 2 * var(--ico) - 130px) !important; }
 @media (min-width: 620px) { body #room-root #studio-hud { bottom: calc(var(--ico) + 72px) !important; max-height: calc(100dvh - var(--ico) - 90px) !important; } }
-@media (max-height: 500px) { :root { --ico: 36px; } body .studio-rx-grid { grid-template-columns: repeat(6, 1fr) !important; } body .ss-emoji { font-size: 2rem !important; } .ss-key-img { display: none; } }
+@media (max-height: 500px) { :root { --ico: 36px; } body .studio-rx-grid { grid-template-columns: repeat(6, 1fr) !important; } body svg.ss-rx { width: 32px !important; height: 32px !important; } .ss-key-img { display: none; } }
 :root { --ico: clamp(36px, 13vmin, 50px); }
 body .lb-tiles .lb-t svg { width: clamp(48px, 15vmin, 60px) !important; height: clamp(48px, 15vmin, 60px) !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(2 * var(--ico) + 100px + env(safe-area-inset-bottom, 0px)) !important; }

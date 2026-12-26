@@ -1870,7 +1870,7 @@ export class RoomController {
               (r) =>
                 `<button type="button" class="studio-rx-btn" data-rx="${r.id}">${iconReaction(r.id)}<span>${r.label}</span></button>`,
             ).join('')}
-            <button type="button" class="studio-rx-btn" data-st-act="hand">${iconHand()}<span>${st.self?.handRaised ? 'Bajar mano' : 'Levantar mano'}</span></button>
+            <button type="button" class="studio-rx-btn" data-st-act="hand"><svg viewBox="0 0 24 24" class="ss-rx" fill="#fff" stroke="none" aria-hidden="true"><path d="M7 12V6.2a1.2 1.2 0 0 1 2.4 0V11h.6V3.700a1.2 1.2 0 0 1 2.4 0V11h.6V4.400a1.2 1.2 0 0 1 2.4 0V11.500h.6V7a1.2 1.2 0 0 1 2.4 0v8c0 4-2.600 7-6.200 7-2.600 0-4.2-1.2-5.600-3.400L3.400 13.400a1.25 1.25 0 0 1 2.100-1.3z"/></svg><span>${st.self?.handRaised ? 'Bajar mano' : 'Levantar mano'}</span></button>
           </div>
           <div>
             <div class="studio-sec-title">Temporizador</div>
