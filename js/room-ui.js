@@ -1014,7 +1014,7 @@ export class RoomController {
               </div>
               <p class="perm-err" id="pre-err" hidden></p>
               <h2>Antes de entrar</h2>
-              <p class="pre-sub">Sala ${esc(this.initialRoomCode)} · Hasta ${this.engine.state.roomCapacity} personas</p>
+              <p class="pre-sub">Sala ${esc(this.initialRoomCode)}</p>
               <input id="pre-name" type="text" maxlength="24" placeholder="Tu nombre en la sala" value="${esc(this.nameInput)}" />
               ${
                 !this.initialPass && !this.wantHost
@@ -1639,7 +1639,7 @@ export class RoomController {
           <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=7" alt="" width="20" height="20" />
           <b class="ss-hud-brand">SPACE SUITE</b>
           <span class="ss-hud-dot"></span>
-          <span id="ss-hud-count">${st.peers.length}/${st.roomCapacity}</span>
+          <span id="ss-hud-count">${st.peers.length}${st.self.role === 'host' && st.roomCapacity < 100 ? `/${st.roomCapacity}` : ''}</span>
           <span class="ss-hud-sep">·</span>
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>

@@ -2,6 +2,7 @@
 // APAGADO salvo que en Cloudflare exista la variable SUITES con valor 1.
 export const FREE_PEERS = 4; // Suite One
 export const PASS_PEERS = 20; // Suite X (5-10) y Suite Deluxe (11-20)
+export const OWNER_PEERS = 1000; // salas del administrador: en la práctica sin tope
 export const FREE_MS = 20 * 60_000;
 export const FREE_WARN_MS = 17 * 60_000;
 
@@ -21,6 +22,16 @@ export async function hasPass(env: any, userId: string | null | undefined): Prom
     return Number(pass?.expires_at || 0) > Date.now();
   } catch {
     return null;
+  }
+}
+
+export async function isAdminUser(env: any, userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const user = await env.DB.prepare('SELECT role FROM users WHERE id = ?').bind(userId).first();
+    return user?.role === 'admin';
+  } catch {
+    return false;
   }
 }
 

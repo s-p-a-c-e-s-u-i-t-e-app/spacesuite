@@ -10,7 +10,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
-import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, hasPass, suitesOn } from '../_shared/suites.ts';
+import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, hasPass, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
 import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
@@ -142,6 +142,8 @@ export class RoomDurableObject {
 
   // Cuántas personas caben según la Suite del dueño
   private async capacity(room: StoredRoomSnapshot): Promise<number> {
+    // El dueño de la app (administrador) no tiene tope en sus salas
+    if (await isAdminUser(this.env, room.ownerUserId)) return OWNER_PEERS;
     if (!suitesOn(this.env)) return MAX_ROOM_PARTICIPANTS;
     return (await hasPass(this.env, room.ownerUserId)) === false ? FREE_PEERS : PASS_PEERS;
   }
@@ -558,6 +560,7 @@ export class RoomDurableObject {
         return;
       }
       const cap = await this.capacity(room);
+      room.meta.cap = cap;
       const isOwner = Boolean(room.hostClientId && room.hostClientId === clientId);
       if (!existing && !isOwner && room.peers.length >= cap) {
         this.sendWs(ws, {

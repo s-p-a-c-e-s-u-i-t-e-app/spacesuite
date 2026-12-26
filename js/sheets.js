@@ -1335,7 +1335,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Sala · ${peers.length}/${roomCapacity}</h2>
+        <h2 id="sh">Sala · ${peers.length}${self?.role === 'host' && roomCapacity < 100 ? `/${roomCapacity}` : ''}</h2>
         <div id="sf">
           ${
             isHost
@@ -1593,14 +1593,15 @@ export function renderRoomSheetHtml(sheet, ctx) {
           row('Reacciones', 'Envía una a toda la sala', 'open-reactions'),
         room: () =>
           head(`Tu Suite · ${code || ''}`) +
-          row('Participantes', `${peers.length} de ${roomCapacity}`, 'open-people') +
+          row('Participantes', self?.role === 'host' && roomCapacity < 100 ? `${peers.length} de ${roomCapacity}` : `${peers.length}`, 'open-people') +
           row('Invitar', 'WhatsApp, Telegram, X y más', 'open-invite') +
           row('Copiar enlace', 'Quien lo abra entra a esta sala', 'copy-link') +
           row('Copiar código', code || '', 'copy-code') +
           row('Transmitir', 'Pantalla, videos o fotos', 'open-broadcast') +
           head('Sonido y conexión') +
           toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
-          row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media'),
+          row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media') +
+          row('Prueba de sonido', 'Si no se oyen en la llamada', 'sound-test'),
         host: () =>
           (waiting.length
             ? waiting.map((w) => `<div class="row"><span><b>${esc(w.name)}</b><small>Quiere entrar</small></span><button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button><button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button></div>`).join('')

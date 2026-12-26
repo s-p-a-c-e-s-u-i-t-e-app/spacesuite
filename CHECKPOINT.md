@@ -1,6 +1,8 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 8.8 (26 dic) — rama `unificar`, SIN publicar
+## 8.8 (26 dic) — publicada en `main` con permiso
+- Ajustes → Prueba de sonido (`js/sound-test.js`). PENDIENTE: causa de "no se oye" (ambos con micro encendido, video sí); esperar capturas.
+- El tope de personas solo lo ve el anfitrión; salas del administrador sin tope (1000). Se oyen ~20 y se ven 12 a la vez.
 - 8.7 + `reportar` (reportar, vetar, salas llenas, textos legales).
 - Botones e iconos vueltos al estilo de la 8.5 (el que prefiere el dueño); se conservan los arreglos de encimados de la 8.6. No volver a `js/ui-icons.js`.
 - Borrar a mano la rama `panel-fotos` (el chat no tiene permiso).

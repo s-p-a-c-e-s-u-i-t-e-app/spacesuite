@@ -931,6 +931,7 @@ export class RoomEngine {
         waiting: Array.isArray(msg.waiting) ? msg.waiting : [],
         messages: Array.isArray(msg.messages) ? msg.messages : [],
         meta: msg.meta || null,
+        roomCapacity: this.roomMode === 'duo' ? 2 : msg.meta?.cap || this.state.roomCapacity,
         status: 'connected',
       });
       // Al reconectar el motor de video se cerró: hay que encenderlo otra vez
@@ -951,6 +952,7 @@ export class RoomEngine {
         peers: incomingPeers,
         self: updatedSelf,
         meta: msg.meta || this.state.meta,
+        roomCapacity: this.roomMode === 'duo' ? 2 : msg.meta?.cap || this.state.roomCapacity,
         typingPeers: nextTyping,
       });
       return;

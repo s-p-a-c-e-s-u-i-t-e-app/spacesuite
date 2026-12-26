@@ -4,6 +4,7 @@ const SHELL_ASSETS = [
   '/manifest.webmanifest?v=10',
   '/js/gestures.js',
   '/js/dock-space.js',
+  '/js/sound-test.js',
   '/assets/favicon.ico?v=10',
   '/assets/favicon.png?v=10',
   '/assets/icon-180.png?v=10',

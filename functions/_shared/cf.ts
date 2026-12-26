@@ -199,6 +199,7 @@ export interface RoomBroadcastState {
 }
 
 export interface RoomMeta {
+  cap?: number;
   transport?: 'direct' | 'sfu';
   directOff?: boolean;
   directTest?: boolean;

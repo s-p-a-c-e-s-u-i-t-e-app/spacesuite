@@ -509,3 +509,10 @@ body:has(#tMod) #room-root #pill.pill { right: 70px !important; }
 body .admin-sheet .admin-tabs { flex-wrap: wrap; }
 /* Sala llena: sin desenfoque sobre el video */
 body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toast, body.many #room-root #note, body.many #chatp, body.many #chatp:not(.is-embedded), body.many #room-root .sheet, body.many #modal .sheet { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(0, 0, 0, 0.78) !important; }
+
+/* Prueba de sonido */
+#sound-test { position: fixed; z-index: 90; left: 12px; right: 12px; top: calc(64px + env(safe-area-inset-top, 0px)); padding: 10px 14px; border-radius: 14px; background: rgba(3, 5, 12, 0.9); color: #fff; font: 300 0.85rem var(--sys); }
+#sound-test p { display: flex; justify-content: space-between; margin: 6px 0; }
+#sound-test b.ok { color: #00d589; }
+#sound-test b.no { color: #ff6b6b; }
+#sound-test small { display: block; margin-top: 6px; opacity: 0.7; }

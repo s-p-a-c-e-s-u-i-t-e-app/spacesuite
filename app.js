@@ -1,3 +1,4 @@
+import './js/sound-test.js';
 import { watchDock } from './js/dock-space.js';
 import { playSound } from './js/icons.js';
 import { setupGestures } from './js/gestures.js';
