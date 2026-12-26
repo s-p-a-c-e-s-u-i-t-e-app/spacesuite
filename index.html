@@ -910,6 +910,13 @@
       }
     </style>
     <link rel="stylesheet" href="/theme.css" />
+    <script>
+      // El aviso de instalación puede llegar muy pronto: se guarda desde el principio
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        window.__PWA_PROMPT__ = e;
+      });
+    </script>
   </head>
 
   <body class="rd">
@@ -1025,10 +1032,11 @@
         const installed =
           window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         const syncInstall = () => {
-          installBtn.hidden = installed;
+          const can = !installed && Boolean(window.__PWA_PROMPT__);
+          installBtn.hidden = !can;
           shareBtn.hidden = false;
           shareBtn.textContent = 'COMPARTIR APP';
-          document.body.classList.toggle('ss-instalada', installed);
+          document.body.classList.toggle('ss-instalada', !can);
         };
         window.addEventListener('beforeinstallprompt', (e) => {
           e.preventDefault();
@@ -1043,13 +1051,7 @@
 
         installBtn.addEventListener('click', async () => {
           const prompt = window.__PWA_PROMPT__;
-          if (!prompt) {
-            const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-            window.alert(ios
-              ? 'En Safari toca Compartir y luego "Agregar a inicio".'
-              : 'En Chrome toca ⋮ y luego "Instalar app" o "Agregar a pantalla principal". Si ya la tienes, ábrela desde su ícono.');
-            return;
-          }
+          if (!prompt) return;
           window.__PWA_PROMPT__ = null;
           try {
             await prompt.prompt();

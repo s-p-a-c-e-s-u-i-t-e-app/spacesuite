@@ -329,7 +329,6 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Tu llave</span></button>` : ''}
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
@@ -348,7 +347,10 @@ export class LobbyController {
             </div>
           </div>
 
-          ${this.plans ? '' : '<button type="button" class="tr-g ss-member" data-go="plans">Tu llave</button>'}
+          <button type="button" class="ss-llave" data-go="plans">
+            <img src="/assets/brand/planes.jpg" alt="" />
+            <span><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><b>Tu llave</b><em>Desde $79</em><small>Más gente, más tiempo, más noche</small></span>
+          </button>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>

@@ -524,3 +524,12 @@ body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toa
 #landing-screen .consent label { font-size: 0.76rem; font-weight: 300; }
 .ss-pwa { background: none; border: 0; color: #8ea2ff; font: inherit; font-size: 0.8rem; padding: 6px 10px; }
 .ss-instalada .ss-pwa-i { display: none; }
+/* Tu llave: la foto es el botón */
+body #tour .ss-llave { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 2.1; min-height: 140px; margin: 8px 0; padding: 0; overflow: hidden; border: 1px solid var(--azul-linea); border-radius: 20px; background: #000; color: #fff; text-align: left; font: inherit; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.ss-llave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.ss-llave > span { position: absolute; inset: auto 0 0 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; padding: 34px 14px 12px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 55%); }
+.ss-llave svg { width: 30px; height: 30px; }
+.ss-llave b { font-size: 1.25rem; font-weight: 600; }
+.ss-llave em { font-style: normal; font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; background: #1f3fd1; white-space: nowrap; }
+.ss-llave small { grid-column: 1 / -1; font-size: 0.8rem; opacity: 0.85; }
+.ss-llave:active { transform: scale(0.98); }
