@@ -1,4 +1,4 @@
-import { loadPlans, notifyPayment, plansHtml } from './plans.js';
+import { loadPlans, newPlanView, planAction, plansHtml } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import {
   dob18,
@@ -348,10 +348,9 @@ export class LobbyController {
         </form>
       `;
     } else if (sc === 'plans' && u && this.plans) {
-      body = `
-        <div class="tr-body">${plansHtml(this.plans, this.chosenPass)}</div>
-        <div class="tr-bar"><button type="button" class="tr-g" data-go="home">Volver</button></div>
-      `;
+      this.planView ||= newPlanView();
+      const view = plansHtml(this.plans, this.planView);
+      body = `<div class="tr-body pl">${view.body}</div><div class="tr-bar">${view.bar}</div>`;
     }
 
     if (!u) preloadGoogle();
@@ -608,9 +607,8 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
-      else if (act === 'pass-notify') notifyPayment(this.chosenPass, this.user?.email, (m) => this.showToast(m));
       else if (act.startsWith('pass-')) {
-        this.chosenPass = act === 'pass-back' ? null : act.slice(5);
+        planAction(act, this.plans, this.planView, this.user?.email, (m) => this.showToast(m));
         this._renderTour();
       }
       else if (act === 'test-sound') {

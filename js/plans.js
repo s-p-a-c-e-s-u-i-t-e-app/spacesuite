@@ -2,7 +2,12 @@
 const PASSES = [
   { id: 'noche', name: 'Noche', price: 49, time: '24 horas' },
   { id: 'semana', name: 'Semana', price: 99, time: '7 días' },
-  { id: 'residente', name: 'Residente', price: 179, time: '30 días + SUPER KEY extra' },
+  { id: 'residente', name: 'Residente', price: 179, time: '30 días · SUPER KEY extra' },
+];
+const WAYS = [
+  { id: 'clip', name: 'Tarjeta de crédito / débito', line: 'Link de pago Clip' },
+  { id: 'spei', name: 'Transferencia SPEI', line: 'Desde tu banca móvil' },
+  { id: 'tienda', name: 'Depósito en tienda', line: 'Pago en efectivo' },
 ];
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -17,42 +22,58 @@ export async function loadPlans(token) {
   }
 }
 
-export function plansHtml(plans, chosen) {
-  const pass = PASSES.find((p) => p.id === chosen);
-  const card = (name, price, line, extra = '') => `
-    <div class="plan-touch-card" ${extra}>
-      <div class="plan-line-1"><span class="plan-name">${name}</span><span class="plan-price">${price}</span></div>
-      <div class="plan-line-2">${line}</div>
-    </div>`;
-  if (!pass) {
-    return `<h2>Planes</h2>
-      <p>Paga quien abre la sala. Los invitados entran gratis.</p>
-      <div class="plans-container">
-        ${card('Suite One', 'Gratis', 'Hasta 4 personas, 20 minutos.')}
-        ${card('Suite X', 'Con pase', 'De 5 a 10 personas, sin límite de tiempo.')}
-        ${card('Suite Deluxe', 'Con pase', 'De 11 a 20 personas, sin límite de tiempo.')}
-        <p>Elige tu pase para Suite X o Deluxe:</p>
-        ${PASSES.map((p) => card(p.name, `$${p.price} MXN`, p.time, `role="button" tabindex="0" data-act="pass-${p.id}"`)).join('')}
-      </div>`;
+export const newPlanView = () => ({ step: 'planes', pass: 'residente', way: 'clip' });
+
+const passOf = (view) => PASSES.find((p) => p.id === view.pass) || PASSES[2];
+const photo = (name) => `<img class="pl-photo" src="/assets/panel-${name}.jpg" alt="" />`;
+const option = (act, on, title, side, line) => `
+  <button type="button" class="pl-opt ${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">
+    <i></i><span><b>${title}</b><small>${line}</small></span><em>${side}</em>
+  </button>`;
+
+export function plansHtml(plans, view) {
+  const pass = passOf(view);
+  if (view.step === 'planes') {
+    const suite = (name, side, line) => `<div class="pl-suite"><span><b>${name}</b><small>${line}</small></span><em>${side}</em></div>`;
+    return {
+      body: `<h2>Planes y membresías</h2>${photo('planes')}
+        ${suite('Suite One', 'Gratis', 'Hasta 4 personas · 20 minutos')}
+        ${suite('Suite X', '', 'Hasta 10 personas · Sin límite · Con pase')}
+        ${suite('Suite Deluxe', '', 'Hasta 20 personas · Sin límite · Con pase')}
+        ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, p.name, `$${p.price} MXN`, p.time)).join('')}
+        <p>Paga quien abre la sala. Los invitados entran gratis.</p>`,
+      bar: `<button type="button" class="tr-b" data-act="pass-next">Elegir plan ${pass.name}</button>
+        <button type="button" class="tr-g" data-go="home">Volver</button>`,
+    };
   }
-  const clip = plans.clip?.[pass.id];
-  const ways = [
-    clip ? `<a class="tr-b" href="${esc(clip)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Pagar con tarjeta (Clip)</a>` : '',
-    plans.spei ? card('SPEI', '', esc(plans.spei)) : '',
-    plans.tienda ? card('Depósito en tienda', '', esc(plans.tienda)) : '',
-  ].join('');
-  return `<h2>${pass.name} · $${pass.price} MXN</h2>
-    <p>${pass.time}. El pase se activa cuando se confirma tu pago; no es inmediato.</p>
-    <div class="plans-container">
-      ${ways || '<p>El pago todavía no está disponible.</p>'}
-      ${ways ? '<button type="button" class="tr-g" data-act="pass-notify">Ya pagué: enviar aviso</button>' : ''}
-      <button type="button" class="tr-g" data-act="pass-back">Ver otros pases</button>
-    </div>`;
+  const data = view.way === 'clip' ? (plans.clip?.[pass.id] ? 'Se abre la página segura de Clip.' : '') : esc(plans[view.way]);
+  return {
+    body: `<h2>Método de pago</h2><p>${pass.name} · $${pass.price} MXN (${pass.time})</p>${photo('pago')}
+      ${WAYS.map((w) => option(`pass-way-${w.id}`, w.id === view.way, w.name, '', w.line)).join('')}
+      <p class="pl-data">${data || 'Este método todavía no está disponible.'}</p>
+      <button type="button" class="tr-g" data-act="pass-notify">Ya pagué: enviar aviso</button>
+      <p>El pase se activa cuando se confirma tu pago; no es inmediato.</p>`,
+    bar: `<button type="button" class="tr-b" data-act="pass-pay">Procesar pago</button>
+      <button type="button" class="tr-g" data-act="pass-back">Planes</button>`,
+  };
 }
 
-export async function notifyPayment(chosen, email, toast) {
-  const pass = PASSES.find((p) => p.id === chosen);
-  if (!pass) return;
+// Atiende los toques de la pantalla de planes
+export function planAction(act, plans, view, email, toast) {
+  const pass = passOf(view);
+  if (act === 'pass-next') view.step = 'pago';
+  else if (act === 'pass-back') view.step = 'planes';
+  else if (act === 'pass-notify') notifyPayment(pass, email, toast);
+  else if (act === 'pass-pay') {
+    const link = plans.clip?.[pass.id];
+    if (view.way === 'clip' && link) window.open(link, '_blank', 'noopener');
+    else if (view.way !== 'clip' && plans[view.way]) toast('Paga con los datos mostrados y envía tu aviso.');
+    else toast('Este método todavía no está disponible.');
+  } else if (act.startsWith('pass-way-')) view.way = act.slice(9);
+  else view.pass = act.slice(5);
+}
+
+async function notifyPayment(pass, email, toast) {
   const text = `Ya pagué el pase ${pass.name} ($${pass.price} MXN) de spaceSUITE. Mi cuenta: ${email}. Adjunto mi comprobante.`;
   try {
     if (navigator.share) await navigator.share({ text });
