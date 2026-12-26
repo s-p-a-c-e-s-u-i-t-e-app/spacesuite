@@ -418,3 +418,5 @@ body .ss-acts { display: flex; gap: 8px; margin-left: auto; }
 /* La señal no se encima con el escudo del anfitrión */
 body:has(#tMod) #room-root #pill.pill { right: 70px !important; }
 body .admin-sheet .admin-tabs { flex-wrap: wrap; }
+/* Sala llena: sin desenfoque sobre el video */
+body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toast, body.many #room-root #note, body.many #chatp, body.many #chatp:not(.is-embedded), body.many #room-root .sheet, body.many #modal .sheet { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(0, 0, 0, 0.78) !important; }

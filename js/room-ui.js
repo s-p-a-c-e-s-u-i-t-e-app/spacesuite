@@ -802,7 +802,16 @@ export class RoomController {
     }
     this._prevStatus = st.status;
 
-    this._renderAll();
+    this._queueRender();
+  }
+
+  // En salas llenas llegan muchos avisos juntos: se pinta una sola vez por tanda
+  _queueRender() {
+    if (this._renderTimer) return;
+    this._renderTimer = window.setTimeout(() => {
+      this._renderTimer = null;
+      this._renderAll();
+    }, 60);
   }
 
   _notifySystem(title, body) {
@@ -912,6 +921,8 @@ export class RoomController {
     document.body.classList.toggle('weak', st.weakConnection);
     document.body.classList.toggle('open', this.sheet !== null);
     document.body.classList.toggle('peeking', this.peekPeer !== null);
+    // Con mucha gente se quita el desenfoque sobre el video: pesa demasiado en el celular
+    document.body.classList.toggle('many', st.status === 'connected' && st.peers.length >= 8);
     for (const m of AMBIENT_MOODS) {
       document.body.classList.toggle(`mood-${m.id}`, mood === m.id);
     }
@@ -1372,16 +1383,19 @@ export class RoomController {
       const stream = this._streamForPeer(peer);
       const shouldAttach = this._hasAttachableVideo(peer, stream);
 
-      entry.btn.style.background = getPeerTint(peer.peerId);
-      entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
-      if (isSelf && selfAvatar) {
-        entry.av.innerHTML = `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
-      } else {
-        entry.av.innerHTML = S_MARK;
+      // Solo se toca lo que cambió: reescribir 20 cuadros en cada aviso traba el video
+      const avatarKey = isSelf && selfAvatar ? selfAvatar : 's';
+      if (entry.avatarKey !== avatarKey) {
+        entry.avatarKey = avatarKey;
+        entry.btn.style.background = getPeerTint(peer.peerId);
+        entry.av.innerHTML =
+          avatarKey === 's' ? S_MARK : `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
       }
+      entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
       const micStatus = peer.micOn ? '' : ' · sin mic';
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
-      entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
+      const label = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
+      if (entry.name.textContent !== label) entry.name.textContent = label;
 
       if (!shouldAttach) {
         this._detachVideoEl(entry.vid);
@@ -2961,6 +2975,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    window.clearTimeout(this._renderTimer);
     this.skBubble?.destroy();
     if (this.speechRecognizer) {
       try {
