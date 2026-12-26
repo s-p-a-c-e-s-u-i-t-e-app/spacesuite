@@ -890,7 +890,8 @@ export class RoomDurableObject {
       if (!chatText) return;
       const toPeerId = typeof body.toPeerId === 'string' && body.toPeerId ? body.toPeerId : null;
       // La cita sale del historial: nadie puede inventarla ni citar un privado ajeno
-      const quoted = room.messages.find((m) => m.id === body.replyTo && (!m.toPeerId || m.toPeerId === toPeerId || m.fromPeerId === toPeerId));
+      const quoted = room.messages.find((m) => m.id === body.replyTo && (!m.toPeerId ||
+        (m.fromPeerId === peerId && m.toPeerId === toPeerId) || (m.fromPeerId === toPeerId && m.toPeerId === peerId)));
       const msg: ChatMessage = {
         replyTo: quoted ? { id: quoted.id, name: quoted.fromName, text: quoted.text.slice(0, 80) } : null,
         id: crypto.randomUUID(),

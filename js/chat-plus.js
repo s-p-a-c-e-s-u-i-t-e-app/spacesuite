@@ -128,14 +128,16 @@ export function initChatPlus(hud) {
 
   // Dos toques para no mandar la ubicación por accidente
   let armed = 0;
+  let reset = null;
   tool('Ubicación', (b) => {
     if (Date.now() - armed > 4000) {
       armed = Date.now();
       b.textContent = 'Toca otra vez para enviar';
-      setTimeout(() => { b.textContent = 'Ubicación'; }, 4000);
+      reset = setTimeout(() => { b.textContent = 'Ubicación'; }, 4000);
       return;
     }
     armed = 0;
+    clearTimeout(reset);
     const to = hud.chatTarget;
     b.textContent = 'Buscando…';
     if (!navigator.geolocation) return void (b.textContent = 'No disponible');
@@ -144,7 +146,10 @@ export function initChatPlus(hud) {
         hud.onSend(`Mi ubicación: https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`, to);
         b.textContent = 'Ubicación';
       },
-      () => { b.textContent = 'Sin permiso de ubicación'; },
+      () => {
+        b.textContent = 'Sin permiso de ubicación';
+        reset = setTimeout(() => { b.textContent = 'Ubicación'; }, 4000);
+      },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   });
