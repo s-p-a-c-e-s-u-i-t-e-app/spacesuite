@@ -6,6 +6,9 @@
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
 - OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
+## 8.5 (26 dic) — rama `encimados`, SIN publicar
+- Botones encimados (capturas del dueño): menús Vista/Invitar, Dictar, Reacciones y el nombre quedan arriba de la barra; `js/dock-space.js` mide la barra (--dockh). Probado en navegador simulado. Para volver atrás: `5f8f322` (8.4).
+
 ## 8.4 (25 dic) — publicada en `main` con permiso del dueño
 - Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).
 - Recuadros transparentes, iconos al doble, acomodo vertical/horizontal; "Membresías" ahora es "Tu llave"; inicio con menos texto y botón Cerrar sesión.

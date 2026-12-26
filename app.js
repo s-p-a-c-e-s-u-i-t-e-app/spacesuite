@@ -1,3 +1,4 @@
+import { watchDock } from './js/dock-space.js';
 import { playSound } from './js/icons.js';
 import { setupGestures } from './js/gestures.js';
 import { getRoomFromUrl, loadSuiteUser, saveSuiteUser } from './js/identity.js';
@@ -313,6 +314,7 @@ window.addEventListener('popstate', () => {
 });
 window.addEventListener('hashchange', syncFromUrl);
 setupGestures(() => currentCtrl);
+watchDock();
 // El teléfono solo deja sonar después de un toque: el sonido de inicio suena al entrar
 document.getElementById('btn-enter-suite')?.addEventListener('click', () => playSound('intro'));
 
