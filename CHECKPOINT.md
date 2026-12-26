@@ -1,6 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
 ## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
+RAMA panel-8.5 (26 dic, SIN publicar): pantallas de planes y pago sobre la 8.5, con assets/panel-pago.jpg. Probado solo en simulador; datos de cobro de ejemplo. Falta: subir versión y caché al publicar.
+NO usar panel-entrada.jpg ni panel-planes.jpg (rama panel-fotos): las personas pueden parecer menores de 18.
+
 ESTADO
 - main = 8.5 publicada. Planes y límites apagados (se encienden con SUITES=1).
 - Rama reportar, SIN publicar: reportar y vetar personas, salas llenas, textos legales. Se une a main sin choques.

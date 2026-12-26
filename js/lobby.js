@@ -1,4 +1,4 @@
-import { loadPlans, notifyPayment, plansHtml } from './plans.js';
+import { loadPlans, newPlanView, planAction, plansHtml } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import {
   dob18,
@@ -370,54 +370,10 @@ export class LobbyController {
           </div>
         </form>
       `;
-    } else if (sc === 'plans' && u && this.plans) {
-      body = `
-        <div class="tr-body">${plansHtml(this.plans, this.chosenPass)}</div>
-        <div class="tr-bar"><button type="button" class="tr-g" data-go="home">Volver</button></div>
-      `;
-    } else if (sc === 'plans') {
-      const row = (name, who, detail) => `<li><b>${name}</b><span>${who}</span><small>${detail}</small></li>`;
-      const pass = (id, name, price, detail) =>
-        `<button type="button" class="ss-pass" data-pass="${id}" aria-pressed="${this.pass === id}"><b>${name}</b><em>$${price} <i>MXN</i></em><small>${detail}</small></button>`;
-      body = `
-        <div class="tr-body ss-plans">
-          <img class="ss-key-img" src="/assets/brand/spacesuite-suite-portada-1600x900.jpg" alt="" />
-          <h2>Tu llave abre más</h2>
-          <p><b>Tu Suite, tu gente, sin reloj.</b> Tú decides quién entra y tus invitados no pagan.</p>
-          <ul class="ss-suites">
-            ${row('Suite One', 'Hasta 4', 'Pruébala gratis, 20 minutos')}
-            ${row('Suite X', 'Hasta 10', 'Junta a tu grupo y quédense lo que quieran')}
-            ${row('Suite Deluxe', 'Hasta 20', 'La noche grande: todos dentro, sin reloj')}
-          </ul>
-          <div class="ss-passes">
-            ${pass('noche', 'Noche', 49, '24 horas')}
-            ${pass('semana', 'Semana', 99, '7 días')}
-            ${pass('residente', 'Residente', 179, 'Un mes · SUPER KEY extra')}
-          </div>
-          <p class="ss-soon">Muy pronto. Todavía no se cobra nada.</p>
-        </div>
-        <div class="tr-bar">
-          <button type="button" class="tr-b" data-go="pay" ${this.pass ? '' : 'disabled'}>Quiero mi llave</button>
-          <button type="button" class="tr-g" data-go="${u ? 'home' : 'welcome'}">Volver</button>
-        </div>
-      `;
-    } else if (sc === 'pay') {
-      const way = (name, detail) => `<li><b>${name}</b><small>${detail}</small></li>`;
-      body = `
-        <div class="tr-body ss-plans">
-          <h2>Pago</h2>
-          <p>Así podrás pagar tu pase.</p>
-          <ul class="ss-suites">
-            ${way('Tarjeta', 'Enlace de pago')}
-            ${way('SPEI', 'Transferencia bancaria')}
-            ${way('Depósito', 'En tienda')}
-          </ul>
-          <p class="ss-soon">Muy pronto. Todavía no se cobra nada: no envíes pagos.</p>
-        </div>
-        <div class="tr-bar">
-          <button type="button" class="tr-g" data-go="plans">Volver</button>
-        </div>
-      `;
+    } else if (sc === 'plans' || sc === 'pay') {
+      this.planView ||= newPlanView();
+      const view = plansHtml(u ? this.plans : null, this.planView, sc, u ? 'home' : 'welcome');
+      body = `<div class="tr-body ss-plans pl">${view.body}</div><div class="tr-bar">${view.bar}</div>`;
     }
 
     if (!u) preloadGoogle();
@@ -645,13 +601,6 @@ export class LobbyController {
     });
 
     this.tourEl.addEventListener('click', (e) => {
-      const passBtn = e.target.closest('[data-pass]');
-      if (passBtn) {
-        this.pass = passBtn.getAttribute('data-pass');
-        this._renderTour();
-        return;
-      }
-
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {
         this._setScreen(goBtn.getAttribute('data-go'));
@@ -680,9 +629,8 @@ export class LobbyController {
       else if (act === 'enter-suite') this._handleEnterSuite();
       else if (act === 'open-superkey') this._setSheet('superkey');
       else if (act === 'open-tienda') this._setSheet('tienda');
-      else if (act === 'pass-notify') notifyPayment(this.chosenPass, this.user?.email, (m) => this.showToast(m));
       else if (act.startsWith('pass-')) {
-        this.chosenPass = act === 'pass-back' ? null : act.slice(5);
+        planAction(act, this.plans, (this.planView ||= newPlanView()), this.user?.email, (m) => this.showToast(m));
         this._renderTour();
       }
       else if (act === 'test-sound') {
