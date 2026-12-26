@@ -1634,7 +1634,7 @@ export class RoomController {
     const iconProfile = avatar
       ? `<img class="ss-me" src="${esc(avatar)}" alt="" />`
       : fill('<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/>');
-    const iconSliders = fill('<path d="M3 5h8v2H3zm12 0h6v2h-6zM3 11h3v2H3zm9 0h9v2h-9zM3 17h10v2H3zm15 0h3v2h-3z"/><circle cx="13" cy="6" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/>');
+    const iconSliders = thin('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>');
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
