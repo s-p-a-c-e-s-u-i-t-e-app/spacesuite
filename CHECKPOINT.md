@@ -1,12 +1,12 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 8.6 (26 dic) — rama `iconos`, SIN publicar
-- Botones sin cuadros, icono blanco + nombre (`js/ui-icons.js`, según el texto del botón), crecen al tocar. Círculo de perfil grande (lobby) y mediano (sala). Chat y Reacciones ya no se enciman.
-- Probado solo en navegador simulado. Falta celular. Para publicar: el dueño dice "publica". Para volver atrás: `e210083`.
+## 8.6 (26 dic) — publicada en `main` con permiso del dueño
+- Botones sin cuadros, icono blanco + nombre (`js/ui-icons.js`, según el texto del botón), crecen al tocar. Círculo de perfil grande (lobby) y mediano (sala). Chat y Reacciones ya no se enciman; controles de video y aviso de transmisión tampoco; barra de línea fina.
+- Probado solo en navegador simulado. Falta celular. Para volver atrás: `e210083`.
 
 ## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
 ESTADO
-- main = 8.5 publicada. Planes y límites apagados (se encienden con SUITES=1).
+- main = 8.6 publicada. Planes y límites apagados (se encienden con SUITES=1).
 - Rama reportar, SIN publicar: reportar y vetar personas, salas llenas, textos legales. Se une a main sin choques.
 - Rama panel-fotos, SIN publicar: mis 3 fotos en assets/panel-*.jpg y pantallas de planes y pago. Está hecha sobre la 8.3 y sin ver funcionando. NO unirla: pasar fotos y pantallas a mano sobre la 8.5.
 
