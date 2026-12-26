@@ -8,6 +8,12 @@
 
 ## 8.5 (26 dic) — rama `encimados`, SIN publicar
 - Botones encimados (capturas del dueño): menús Vista/Invitar, Dictar, Reacciones y el nombre quedan arriba de la barra; `js/dock-space.js` mide la barra (--dockh). Probado en navegador simulado. Para volver atrás: `5f8f322` (8.4).
+- Sala: se quitó el botón Vista de la barra; las vistas y Reacciones flotan arriba de la barra. Deslizar cambia la vista (con varias páginas de cámaras, pasa de página).
+- Un toque: botones. Dos toques: barra de arriba. Aviso fino al entrar.
+- Ajustes (icono de controles): Pantalla, Sala, Anfitrión (aquí quedó la Administración del escudo).
+- Arriba: llave = Cuenta y app (App, Chat, Cuenta); persona = Mi perfil.
+- Portada: S grande sin cuadro; la frase "Tú abres la puerta." reemplaza el lema (estaba en theme.css).
+- Chat arriba de la barra. Probado solo en simulador, sin un segundo participante.
 
 ## 8.4 (25 dic) — publicada en `main` con permiso del dueño
 - Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).

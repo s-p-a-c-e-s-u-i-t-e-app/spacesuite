@@ -43,6 +43,7 @@ import {
   buildRoomInviteUrl,
   getPurchasedPerks,
   getStoredAvatar,
+  setStoredAvatar,
   getStoredName,
   loadChatSettings,
   loadPrefs,
@@ -140,6 +141,7 @@ export class RoomController {
 
     this.fitContain = true;
     this.viewMode = 'grid';
+    this.appTab = 'app';
     this.fan = null;
     this.spotlightPeerId = null;
     this.carouselPage = 0;
@@ -421,9 +423,32 @@ export class RoomController {
     if (document.body.classList.contains('hud-off')) return;
     this._hudTimer = window.setTimeout(() => {
       if (this.engine.state.status === 'connected' && !this.sheet && !this.peekPeer && !this.chatOpen && !this.studioOpen) {
-        document.body.classList.add('hud-off');
+        document.body.classList.add('hud-off', 'bar-off');
       }
     }, 15000);
+  }
+
+  _cycleView(step) {
+    const modes = ['grid', 'focus', 'cinema'];
+    const next = modes[(modes.indexOf(this.viewMode) + step + modes.length) % modes.length];
+    this.viewMode = next;
+    this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[next]}`);
+    this._renderAll();
+  }
+
+  // Dos toques: muestra u oculta la barra de arriba (con los botones a la vista)
+  _toggleBars() {
+    const show = document.body.classList.contains('bar-off') || document.body.classList.contains('hud-off');
+    document.body.classList.toggle('bar-off', !show);
+    this._toggleHud(true);
+  }
+
+  _showHint() {
+    const hint = document.createElement('p');
+    hint.className = 'ss-hint';
+    hint.textContent = 'Un toque: botones · Dos: barra · Desliza: cambia la vista';
+    this.rootEl.appendChild(hint);
+    window.setTimeout(() => hint.remove(), 7000);
   }
 
   _toggleHud(forceVisible = null) {
@@ -757,6 +782,8 @@ export class RoomController {
     }
 
     if (st.status === 'connected' && this._prevStatus !== 'connected') {
+      document.body.classList.remove('bar-off');
+      this._showHint();
       this._acquireWakeLock();
       this._applyOrientationPref();
       this._resetHudTimer();
@@ -797,7 +824,7 @@ export class RoomController {
         window.clearTimeout(this._hudTimer);
         this._hudTimer = null;
       }
-      document.body.classList.remove('hud-off');
+      document.body.classList.remove('hud-off', 'bar-off');
       this.studioOpen = false;
     }
     this._prevStatus = st.status;
@@ -1556,16 +1583,15 @@ export class RoomController {
       this.fan,
       this.chatOpen,
       this.studioOpen,
+      Boolean(this.peekPeer),
       unreadCount,
+      Boolean(getStoredAvatar('')),
     ].join('|');
 
     if (sig === this._lastUiSig) return;
     this._lastUiSig = sig;
 
     const thin = (inner) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-    const iconMore = thin('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
-    const iconShield = thin('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/>');
-    const iconGear = thin('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>');
     const item = (attrs, icon, label, on) => `<button type="button" class="ss-fan-item ${on ? 'on' : ''}" ${attrs}>${icon}<span>${label}</span></button>`;
 
     let fanItems = '';
@@ -1576,15 +1602,22 @@ export class RoomController {
           : '',
         item('data-fan="invite"', iconInvite(), 'Invitar'),
       ].join('');
-    } else if (this.fan === 'view') {
-      fanItems = [
-        item('data-view-mode="grid"', iconGrid(), 'Cuadrícula', this.viewMode === 'grid'),
-        item('data-view-mode="focus"', thin('<rect x="3" y="3" width="18" height="12"/><path d="M3 19h4M10 19h4M17 19h4"/>'), 'Destacado', this.viewMode === 'focus'),
-        item('data-view-mode="cinema"', thin('<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M2 3h20M2 21h20"/>'), 'Panorama', this.viewMode === 'cinema'),
-        item('data-dock="studio"', iconReaction('heart'), 'Reacciones', this.studioOpen),
-        item('data-fan="view-more"', iconMore, 'Más'),
-      ].join('');
     }
+
+    const fill = (inner) => `<svg viewBox="0 0 24 24" fill="#fff" stroke="none" aria-hidden="true">${inner}</svg>`;
+    const viewBtn = (mode, label, icon) => `<button type="button" class="ss-view ${this.viewMode === mode ? 'on' : ''}" data-view-mode="${mode}" aria-pressed="${this.viewMode === mode}">${icon}<span>${label}</span></button>`;
+    const views = fanItems || this.chatOpen || this.studioOpen || this.sheet || this.peekPeer ? '' : `<div class="ss-views">
+        ${viewBtn('grid', 'Cuadrícula', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
+        ${viewBtn('focus', 'Destacado', fill('<rect x="3" y="3" width="18" height="12" rx="2"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="17" width="5" height="4" rx="1"/><rect x="16" y="17" width="5" height="4" rx="1"/>'))}
+        ${viewBtn('cinema', 'Panorama', fill('<rect x="2" y="7" width="20" height="10" rx="2"/><rect x="2" y="3" width="20" height="2" rx="1"/><rect x="2" y="19" width="20" height="2" rx="1"/>'))}
+        <button type="button" class="ss-view" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
+      </div>`;
+    const avatar = getStoredAvatar('');
+    const iconKey = fill('<path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>');
+    const iconProfile = avatar
+      ? `<img class="ss-me" src="${esc(avatar)}" alt="" />`
+      : fill('<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/>');
+    const iconSliders = fill('<path d="M3 5h8v2H3zm12 0h6v2h-6zM3 11h3v2H3zm9 0h9v2h-9zM3 17h10v2H3zm15 0h3v2h-3z"/><circle cx="13" cy="6" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/>');
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
@@ -1597,16 +1630,12 @@ export class RoomController {
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>
         <div class="ss-hud-actions">
-          ${
-            isHost
-              ? `<button type="button" class="orb sm" id="tMod" aria-label="Moderación" title="Moderación">${iconShield}${
-                  st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''
-                }</button>`
-              : ''
-          }
+          <button type="button" class="orb sm" id="tApp" aria-label="Cuenta y app" title="Cuenta y app">${iconKey}</button>
+          <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}</button>
         </div>
       </div>
 
+      ${views}
       ${fanItems ? `<div class="ss-fan">${fanItems}</div>` : ''}
 
       <div class="ctl ss-hud-dock" id="dock">
@@ -1622,11 +1651,8 @@ export class RoomController {
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
-        <button type="button" class="orb ${this.fan === 'view' ? 'active-mint' : ''}" id="tView" aria-label="Vista y cámara" aria-expanded="${this.fan === 'view'}">
-          ${iconGrid()}<span class="lb">Vista</span>
-        </button>
-        <button type="button" class="orb" id="tMenu" aria-label="Ajustes y herramientas">
-          ${iconGear}<span class="lb">Ajustes</span>
+        <button type="button" class="orb" id="tMenu" aria-label="Ajustes de la sala y la pantalla">
+          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Ajustes</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
@@ -1670,10 +1696,12 @@ export class RoomController {
       sheetSig += `|${this.fitContain}|${this.viewMode}|${this.prefs.orientation}|${st.facingMode}|${st.self?.isEmitter}`;
     } else if (this.sheet === 'mod') {
       sheetSig += `|${st.waiting.map((w) => w.peerId).join(',')}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
+    } else if (this.sheet === 'app') {
+      sheetSig += `|${this.appTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.user?.role}|${this.user?.email}`;
     } else if (this.sheet === 'acct') {
-      sheetSig += `|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
+      sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
-      sheetSig += `|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     } else if (this.sheet === 'leave-confirm') {
@@ -1754,6 +1782,10 @@ export class RoomController {
           silentMode: this.silentMode,
           chatSettings: this.chatSettings,
           suiteTab: this.suiteTab,
+          appTab: this.appTab,
+          code: currentCode,
+          peers: st.peers,
+          roomCapacity: st.roomCapacity,
           waiting: st.waiting,
           inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined),
           mirror: this.prefs.mirror !== false,
@@ -2115,14 +2147,31 @@ export class RoomController {
         this._resetHudTimer();
         return;
       }
-      // Con el chat abierto, tocar el video lo minimiza
-      if (this.chatOpen) {
-        this.chatOpen = false;
-        this._renderChat();
-        this._renderUiAndDock();
-        return;
+      const from = this._touchFrom;
+      this._touchFrom = null;
+      if (from) {
+        const dx = e.clientX - from.x;
+        const dy = e.clientY - from.y;
+        if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) {
+          // Con varias páginas de cámaras, deslizar pasa de página
+          if (from.pages || this.sheet || this.studioOpen || this.fan) return;
+          return this._cycleView(dx < 0 ? 1 : -1);
+        }
+        if (Math.hypot(dx, dy) > 12) return;
       }
-      this._toggleHud();
+      if (this._tapTimer) {
+        window.clearTimeout(this._tapTimer);
+        this._tapTimer = null;
+        return this._toggleBars();
+      }
+      this._tapTimer = window.setTimeout(() => {
+        this._tapTimer = null;
+        this._toggleHud();
+      }, 260);
+    });
+    this.workspaceEl.addEventListener('pointerdown', (e) => {
+      const track = this.carouselTrackEl;
+      this._touchFrom = { x: e.clientX, y: e.clientY, pages: Boolean(track && track.scrollWidth > track.clientWidth + 4) };
     });
 
     this._onUserActivity = () => {
@@ -2301,11 +2350,15 @@ export class RoomController {
     this.uiEl.addEventListener('click', (e) => {
       if (e.target.closest('#room-logo-refresh')) return this._handleSafeRefresh();
       if (e.target.closest('#tPe')) return this._setSheet('people');
-      if (e.target.closest('#tMod')) {
+      if (e.target.closest('#tApp')) {
         this.fan = null;
-        return this._setSheet('mod');
+        return this._setSheet('app');
       }
-      const fanToggle = e.target.closest('#tIn') ? 'share' : e.target.closest('#tView') ? 'view' : null;
+      if (e.target.closest('#tProfile')) {
+        this.fan = null;
+        return this._setSheet('acct');
+      }
+      const fanToggle = e.target.closest('#tIn') ? 'share' : null;
       if (fanToggle === 'share' && !canBroadcast()) return this._openInviteSafe();
       if (fanToggle) {
         this.fan = this.fan === fanToggle ? null : fanToggle;
@@ -2333,7 +2386,10 @@ export class RoomController {
         this._renderUiAndDock();
         return;
       }
-      if (e.target.closest('#tMenu')) return this._setSheet('suite');
+      if (e.target.closest('#tMenu')) {
+        if (this.engine.state.waiting.length > 0 && this.engine.state.self?.role === 'host') this.suiteTab = 'host';
+        return this._setSheet('suite');
+      }
 
       const dockBtn = e.target.closest('[data-dock]');
       if (!dockBtn) return;
@@ -2561,6 +2617,40 @@ export class RoomController {
       const stab = e.target.closest('[data-stab]')?.getAttribute('data-stab');
       if (stab) {
         this.suiteTab = stab;
+        return this._renderAll();
+      }
+      const atab = e.target.closest('[data-atab]')?.getAttribute('data-atab');
+      if (atab) {
+        this.appTab = atab;
+        return this._renderAll();
+      }
+      if (act === 'open-people') return this._setSheet('people');
+      if (act === 'open-reactions') {
+        this.sheet = null;
+        this.studioOpen = true;
+        return this._renderAll();
+      }
+      if (act === 'copy-code' || act === 'copy-link') {
+        const st = this.engine.state;
+        const code = st.meta?.code || this.initialRoomCode;
+        const text = act === 'copy-code' ? code : buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined);
+        try {
+          await navigator.clipboard.writeText(text);
+          this.showToast(act === 'copy-code' ? 'Código copiado' : 'Enlace copiado');
+        } catch (_) {
+          this.showToast(`No se pudo copiar. Código: ${code}`);
+        }
+        return;
+      }
+      if (act === 'toggle-hand') {
+        this.engine.toggleHand();
+        return this._renderAll();
+      }
+      if (act === 'toggle-mic') return this.engine.toggleMic();
+      if (act === 'toggle-cam') return this.engine.toggleCam();
+      if (act === 'remove-avatar') {
+        setStoredAvatar('');
+        this.showToast('Foto quitada');
         return this._renderAll();
       }
       if (act === 'flip-cam') return this.engine.flipCamera();
@@ -2999,6 +3089,7 @@ export class RoomController {
       'open',
       'peeking',
       'hud-off',
+      'bar-off',
       'mood-cosmos',
       'mood-emerald',
       'mood-amber',

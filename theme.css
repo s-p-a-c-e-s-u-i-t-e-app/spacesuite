@@ -9,7 +9,7 @@ body #landing-screen .brand-subtitle .crimson { border: 0; color: inherit; }
 body #landing-screen .brand-subtitle .crimson::after { display: none; }
 body #landing-screen .action-group { flex-direction: column !important; align-items: center; gap: 10px; width: min(88vw, 360px); }
 body #landing-screen .action-group:not([hidden]) { display: flex !important; margin-top: clamp(24px, 14vh, 130px); }
-body #landing-screen .action-group::before { content: 'LO QUE BUSCAS, AHORA.\A Tu llave al acceso privado'; white-space: pre; text-align: center; font-weight: 600; font-size: 0.95rem; line-height: 1.9; color: #fff; }
+body #landing-screen .action-group::before { content: 'Tú abres la puerta.\A Tu llave al acceso privado'; white-space: pre; text-align: center; font-weight: 600; font-size: 0.95rem; line-height: 1.9; color: #fff; }
 body #landing-screen .action-group .btn-suite { width: 100% !important; max-width: none !important; flex: 0 0 auto !important; border-radius: 999px !important; min-height: 50px; }
 body #landing-screen .action-group .btn-enter { box-shadow: 0 0 34px rgba(31, 63, 209, 0.45); }
 body #landing-screen .action-group .btn-install { background: transparent !important; border: 0 !important; min-height: 36px; color: #93a5ee !important; letter-spacing: 0.04em; }
@@ -413,3 +413,57 @@ body #skb .skb-panel { bottom: calc(var(--dockh, 190px) + 6px) !important; max-h
 body #room-root #studio-hud { bottom: calc(var(--dockh, 190px) + 6px) !important; max-height: calc(100dvh - var(--dockh, 190px) - 70px) !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(var(--dockh, 190px) + 6px) !important; }
 body #room-root #ui .ss-fan .ss-fan-item svg { width: 40px !important; height: 40px !important; }
+
+/* 8.5: vistas flotantes arriba de la barra, más pequeñas que los botones */
+body #room-root #ui .ss-views { position: absolute; left: 8px; right: 8px; bottom: calc(var(--dockh, 190px) + 4px); display: flex; justify-content: center; gap: clamp(8px, 4vw, 22px); pointer-events: none; }
+body #room-root #ui .ss-view { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 60px; min-height: 48px; padding: 2px; background: none; border: 0; color: #fff; opacity: 0.6; pointer-events: auto; text-shadow: 0 0 3px #000, 0 0 1px #000; }
+body #room-root #ui .ss-view svg { width: 26px !important; height: 26px !important; filter: drop-shadow(0 0 2px #000); }
+body #room-root #ui .ss-view span { font: 300 0.62rem var(--sys); letter-spacing: 0.04em; }
+body #room-root #ui .ss-view.on { opacity: 1; }
+body #room-root #ui .ss-view.on span { color: #9db0ff; }
+/* Dos toques: la barra de arriba va aparte de los botones */
+body.bar-off #room-root #ui .ss-hud-top { opacity: 0; visibility: hidden; }
+body #room-root #ui .ss-hud-top { transition: opacity 0.28s ease; }
+body #ui .ss-hud-actions { display: flex; gap: 8px; }
+body #ui .ss-hud-actions .orb { background: transparent !important; }
+body #ui .ss-me { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #5a76ee; }
+.ss-hint { position: fixed; left: 16px; right: 16px; top: calc(70px + env(safe-area-inset-top, 0px)); margin: 0; z-index: 66; text-align: center; font: 200 0.68rem var(--sys); letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.8); text-shadow: 0 0 4px #000; pointer-events: none; animation: ssHint 7s ease both; }
+@keyframes ssHint { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+/* Ajustes, cuenta y perfil: cada renglón completo se toca */
+body .sheet .ss-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; box-sizing: border-box; text-align: left; color: #fff; font: inherit; text-decoration: none; text-transform: none !important; letter-spacing: 0 !important; border-radius: 14px !important; cursor: pointer; }
+body #modal .sheet .ss-opt { text-transform: none !important; letter-spacing: 0 !important; border-radius: 14px !important; }
+body .sheet .ss-opt > svg { width: 16px !important; height: 16px !important; flex: none; opacity: 0.6; }
+body .sheet .ss-group { margin: 12px 2px 6px; font: 300 0.72rem var(--sys); letter-spacing: 0.14em; text-transform: uppercase; color: #9db0ff; }
+body .sheet .ss-danger b { color: var(--danger); }
+.ss-sw { flex: none; position: relative; width: 42px; height: 24px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); }
+.ss-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left 0.18s ease; }
+[aria-pressed='true'] > .ss-sw { background: #1f3fd1; }
+[aria-pressed='true'] > .ss-sw::after { left: 21px; }
+/* El chat queda arriba de la barra de botones */
+body #room-root #chatp#chatp:not(.is-embedded), body #chatp#chatp:not(.is-embedded) { bottom: calc(var(--dockh, 190px) + 6px) !important; top: auto !important; height: auto !important; max-height: calc(100dvh - var(--dockh, 190px) - 60px) !important; }
+body #chatp#chatp:not(.is-embedded):not([hidden]) { display: flex; flex-direction: column; }
+body #chatp .msgs { flex: 1 1 auto; min-height: 0 !important; overflow-y: auto; }
+body #chatp > :not(.msgs) { flex-shrink: 0; }
+/* La S de la portada: grande y sola, sin el cuadro */
+body #landing-screen .brand-icon { width: clamp(150px, 46vw, 240px) !important; height: clamp(150px, 46vw, 240px) !important; }
+body #landing-screen .brand-icon-img { display: none; }
+body #landing-screen .brand-s { opacity: 1; }
+body #landing-screen .brand-s path { fill: #fff; stroke: #fff; }
+@media (max-height: 700px) { body #landing-screen .brand-icon { width: clamp(110px, 24vh, 170px) !important; height: clamp(110px, 24vh, 170px) !important; } }
+@media (max-height: 500px) { body #landing-screen .brand-icon { width: 96px !important; height: 96px !important; } }
+body #landing-screen.intro .brand-s { animation: none; opacity: 1; }
+body #landing-screen.intro .brand-s path { animation: ssTrace 1.15s cubic-bezier(0.6, 0, 0.3, 1) both, ssTinta 0.6s ease 1s both; }
+@keyframes ssTinta { from { fill-opacity: 0; } to { fill-opacity: 1; } }
+body #landing-screen .brand-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(var(--dockh, 190px) + 62px) !important; }
+body #room-root #ui #dock.ss-hud-dock .orb, body #room-root #ui #dock.ss-hud-dock .orb.leave { flex: 0 0 min(calc(var(--ico) + 26px), calc((100vw - 40px) / 6)) !important; width: auto !important; max-width: none !important; }
+body #room-root #ui #dock.ss-hud-dock { column-gap: clamp(2px, 1.5vw, 22px) !important; }
+body #modal .sheet .cs-seg, body #room-root .sheet .cs-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+body #modal .sheet .cs-seg button, body #room-root .sheet .cs-seg button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; letter-spacing: 0.04em !important; font-size: 0.7rem !important; }
+body #modal .sheet button.row.ss-opt:not(.orb), body #room-root .sheet button.row.ss-opt:not(.orb) { text-transform: none !important; letter-spacing: 0 !important; border-radius: 14px !important; min-height: 54px; font-size: 0.95rem !important; }
+body.weak #room-root .pill { top: calc(62px + env(safe-area-inset-top, 0px)) !important; }
+body #room-root #ui #dock.ss-hud-dock { flex-wrap: nowrap !important; justify-content: center; padding-left: 4px !important; padding-right: 4px !important; }
+body #room-root #ui #dock.ss-hud-dock .orb, body #room-root #ui #dock.ss-hud-dock .orb.leave { flex: 1 1 0 !important; min-width: 0 !important; max-width: calc(var(--ico) + 26px) !important; }
+body #room-root #room-sheet-slot .sheet button.row.ss-opt { letter-spacing: 0 !important; text-transform: none !important; }
+body #room-root #room-sheet-slot .sheet .cs-seg button { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.82rem !important; }
+body #room-root #pill#pill, body #pill#pill.pill { top: calc(96px + env(safe-area-inset-top, 0px)) !important; }

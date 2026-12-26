@@ -1450,6 +1450,11 @@ export function renderRoomSheetHtml(sheet, ctx) {
                 </form>`
               : ''
           }
+          ${avatar ? '<button type="button" class="row ss-opt" data-act="remove-avatar"><span><b>Quitar foto</b><small>Vuelves a la S</small></span></button>' : ''}
+          <h3 class="ss-group">En esta sala</h3>
+          <button type="button" class="row ss-opt" data-act="toggle-mic" aria-pressed="${Boolean(self?.micOn)}"><span><b>Micrófono</b><small>${self?.micOn ? 'Te escuchan' : 'En silencio'}</small></span><i class="ss-sw"></i></button>
+          <button type="button" class="row ss-opt" data-act="toggle-cam" aria-pressed="${Boolean(self?.camOn)}"><span><b>Cámara</b><small>${self?.camOn ? 'Te ven' : 'Apagada'}</small></span><i class="ss-sw"></i></button>
+          <button type="button" class="row ss-opt" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}"><span><b>Pedir la palabra</b><small>${self?.handRaised ? 'Tu mano está arriba' : 'Levanta la mano'}</small></span><i class="ss-sw"></i></button>
           <div class="row">
             <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Sin foto'}</small></span>
             <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-act="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
@@ -1459,46 +1464,97 @@ export function renderRoomSheetHtml(sheet, ctx) {
     `;
   }
 
-  if (sheet === 'suite') {
-    const { self, user, silentMode, subtitlesActive, waitingCount, isRoomFull, chatSettings } = ctx;
+  if (sheet === 'suite' || sheet === 'app') {
+    const { self, user, silentMode, subtitlesActive, chatSettings, meta, viewMode, orientation, fitContain, facingMode, code, peers = [], roomCapacity, waiting = [] } = ctx;
     const isHost = self?.role === 'host';
     const isAdmin = user?.role === 'admin';
-    const tabs = [['av', 'Cámara'], ['chat', 'Chat'], ['cuenta', 'Cuenta']];
-    const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'av';
-    const row = (title, sub, act, icon, extra = '') => `
-          <div class="row">
-            <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
-            <button type="button" class="orb sm" aria-label="${title}" data-act="${act}" ${extra}>${icon}</button>
+    const chev = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M9 5l7 7-7 7-1.8-1.8L12.4 12 7.2 6.8z"/></svg>';
+    const row = (title, sub, act, extra = '') => `
+          <button type="button" class="row ss-opt" data-act="${act}" ${extra}>
+            <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${chev}
+          </button>`;
+    const toggle = (title, sub, on, attrs) => `
+          <button type="button" class="row ss-opt" ${attrs} aria-pressed="${Boolean(on)}">
+            <span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="ss-sw"></i>
+          </button>`;
+    const head = (text) => `<h3 class="ss-group">${text}</h3>`;
+    const seg = (title, attr, options, current) => `
+          <div class="cs-row"><div class="cs-label"><b>${title}</b></div>
+            <div class="cs-seg">${options.map(([k, l]) => `<button type="button" class="${current === k ? 'on' : ''}" ${attr}="${k}">${l}</button>`).join('')}</div>
           </div>`;
-    const panels = {
-      av: () =>
-        row('Cambiar cámara', 'Frontal o trasera', 'flip-cam', iconCam()) +
-        row('Modo espejo', ctx.mirror ? 'Activado' : 'Apagado', 'toggle-mirror', '⇋', `aria-pressed="${ctx.mirror}"`) +
-        row('Reconectar cámara/mic', '', 'retry-media', '↻') +
-        row('Subtítulos', subtitlesActive ? 'Activos' : 'Apagados', 'toggle-subtitles', iconSubtitles(), `aria-pressed="${subtitlesActive}"`),
-      chat: () =>
-        row('Sonidos y alertas', silentMode ? 'Silenciado' : 'Activo', 'toggle-silent', iconBell(silentMode), `aria-pressed="${!silentMode}"`) +
-        `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
-      cuenta: () =>
-        row('Mi cuenta', 'Nombre y foto', 'open-acct', iconUsers()) +
-        (isAdmin ? row('Admin', '', 'open-admin', iconChart()) : '') +
-        row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update', '↻') +
-        (user ? row('Cerrar sesión', 'Solo tu cuenta, sigues en la sala', 'logout', iconLeave()) : '') +
-        `<p class="suite-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>`,
-    };
-    return `
+    const link = (href, title, sub) => `<a class="row ss-opt" href="${href}" target="_blank" rel="noopener"><span><b>${title}</b><small>${sub}</small></span>${chev}</a>`;
+    const sheetHtml = (title, sub, tabs, tabAttr, tab, body) => `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Ajustes</h2>
+        <h2 id="sh">${title}</h2>
+        <p id="sp">${sub}</p>
         <div class="suite-tabs" role="tablist">
-          ${tabs
-            .map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-stab="${k}">${l}</button>`)
-            .join('')}
+          ${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" ${tabAttr}="${k}">${l}</button>`).join('')}
         </div>
-        <div id="sf">${panels[tab]()}
+        <div id="sf">${body}
         </div>
       </section>
     `;
+
+    if (sheet === 'suite') {
+      const tabs = [['av', 'Pantalla'], ['room', 'Sala']];
+      if (isHost) tabs.push(['host', waiting.length ? `Anfitrión (${waiting.length})` : 'Anfitrión']);
+      const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'av';
+      const panels = {
+        av: () =>
+          seg('Modo de vista', 'data-view-mode', [['grid', 'Cuadrícula'], ['focus', 'Destacado'], ['cinema', 'Panorama']], viewMode) +
+          seg('Orientación', 'data-view-orient', [['auto', 'Auto'], ['landscape', 'Horizontal'], ['portrait', 'Vertical']], orientation || 'auto') +
+          head('Video') +
+          toggle('Llenar el cuadro', fitContain ? 'Se ve completo' : 'Sin franjas', !fitContain, 'data-view="full"') +
+          toggle('Modo espejo', 'Solo cambia cómo te ves tú', ctx.mirror, 'data-act="toggle-mirror"') +
+          row('Voltear cámara', facingMode === 'environment' ? 'Usando la trasera' : 'Usando la frontal', 'flip-cam') +
+          head('Ambiente') +
+          toggle('Subtítulos', 'Lo que se dice, en texto', subtitlesActive, 'data-act="toggle-subtitles"') +
+          row('Reacciones', 'Envía una a toda la sala', 'open-reactions'),
+        room: () =>
+          head(`Tu Suite · ${code || ''}`) +
+          row('Participantes', `${peers.length} de ${roomCapacity}`, 'open-people') +
+          row('Invitar', 'WhatsApp, Telegram, X y más', 'open-invite') +
+          row('Copiar enlace', 'Quien lo abra entra a esta sala', 'copy-link') +
+          row('Copiar código', code || '', 'copy-code') +
+          row('Transmitir', 'Pantalla, videos o fotos', 'open-broadcast') +
+          head('Sonido y conexión') +
+          toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
+          row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media'),
+        host: () =>
+          (waiting.length
+            ? waiting.map((w) => `<div class="row"><span><b>${esc(w.name)}</b><small>Quiere entrar</small></span><button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button><button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button></div>`).join('')
+            : '<div class="row"><span><b>Nadie esperando</b><small>Aquí aparece quien pida entrar</small></span></div>') +
+          head('Puerta') +
+          toggle('Sala de espera', meta?.waitingRoom ? 'Tú apruebas cada entrada' : 'Entrada directa', meta?.waitingRoom, 'data-mod="waitingRoom"') +
+          toggle('Cerrar la puerta', meta?.locked ? 'Nadie más puede entrar' : 'Abierta', meta?.locked, 'data-mod="lock"') +
+          head('Sala') +
+          row('Moderar participantes', 'Dar escenario o sacar a alguien', 'open-people') +
+          (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
+          `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
+      };
+      return sheetHtml('Ajustes de la sala', 'Tu pantalla, tu sala y quién entra.', tabs, 'data-stab', tab, panels[tab]());
+    }
+
+    const tabs = [['app', 'App'], ['chat', 'Chat'], ['cuenta', 'Cuenta']];
+    const tab = tabs.some(([k]) => k === ctx.appTab) ? ctx.appTab : 'app';
+    const panels = {
+      app: () =>
+        head('Avisos') +
+        toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
+        head('Aplicación') +
+        row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update') +
+        (isAdmin ? row('Administración', 'Panel del dueño', 'open-admin') : '') +
+        head('Legal') +
+        link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
+        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no'),
+      chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
+      cuenta: () =>
+        `<div class="row"><span><b>${user ? esc(user.name || self?.name || 'Tu cuenta') : 'Entraste como invitado'}</b><small>${user ? esc(user.email || 'Sesión iniciada') : 'Sin cuenta, solo esta sala'}</small></span></div>` +
+        row('Mi perfil', 'Nombre, foto y cómo te ven', 'open-acct') +
+        (user ? row('Cerrar sesión', 'Solo tu cuenta, sigues en la sala', 'logout') : ''),
+    };
+    return sheetHtml('Cuenta y app', 'Lo que se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
   }
 
   if (sheet === 'tienda') {
