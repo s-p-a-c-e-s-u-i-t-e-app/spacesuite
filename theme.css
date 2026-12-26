@@ -527,3 +527,9 @@ body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toa
 #landing-screen .consent label { font-size: 0.76rem; font-weight: 300; }
 .ss-pwa { background: none; border: 0; color: #8ea2ff; font: inherit; font-size: 0.8rem; padding: 6px 10px; }
 .ss-instalada .ss-pwa-i { display: none; }
+
+/* Círculo de perfil grande en la pantalla de inicio */
+:root:not(#a#b#c) .lb-h { flex-direction: column; text-align: center; gap: 10px; }
+:root:not(#a#b#c) .lb-h .lb-logo { width: 124px !important; height: 124px !important; border-radius: 50% !important; border: 2px solid #5a76ee !important; }
+:root:not(#a#b#c) .lb-h .lb-me { background: none; border: 0; padding: 0; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+@media (max-height: 880px) { :root:not(#a#b#c) .lb-h .lb-logo { width: 104px !important; height: 104px !important; } }

@@ -309,13 +309,13 @@ export class LobbyController {
       body = `
         <div class="tr-body">
           <div class="lb-h">
-            <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
+            <button type="button" class="tlg-btn" data-sheet="avatar" aria-label="Poner o cambiar mi foto">
               <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=7')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
             </button>
-            <div>
+            <button type="button" class="lb-me" data-sheet="acct" aria-label="Mi cuenta">
               <b>${esc(u.name)}</b>
-              <small>${esc(u.plan)}</small>
-            </div>
+              <small>Toca el círculo para tu foto · Mi cuenta ›</small>
+            </button>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:12px">
