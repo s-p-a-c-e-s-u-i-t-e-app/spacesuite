@@ -1,3 +1,4 @@
+import { playSound } from './js/icons.js';
 import { setupGestures } from './js/gestures.js';
 import { getRoomFromUrl, loadSuiteUser, saveSuiteUser } from './js/identity.js';
 import {
@@ -312,6 +313,8 @@ window.addEventListener('popstate', () => {
 });
 window.addEventListener('hashchange', syncFromUrl);
 setupGestures(() => currentCtrl);
+// El teléfono solo deja sonar después de un toque: el sonido de inicio suena al entrar
+document.getElementById('btn-enter-suite')?.addEventListener('click', () => playSound('intro'));
 
 if (window.__SS_CONSENT__ === false) {
   window.addEventListener('spacesuite:consent', mountActiveView, { once: true });

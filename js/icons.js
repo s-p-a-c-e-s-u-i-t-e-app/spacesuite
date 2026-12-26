@@ -57,6 +57,52 @@ export function dob18() {
 
 import { loadPrefs } from './identity.js';
 
+// Sonidos propios de spaceSUITE: cálidos, graves y de entrada suave (nada de pitidos de juego).
+// Cada nota: [frecuencia, cuándo, duración, volumen]
+const SOUNDS = {
+  // Inicio: acorde que se abre
+  intro: [[110, 0, 2.4, 0.16], [220, 0.05, 2.2, 0.1], [329.63, 0.22, 2, 0.08], [415.3, 0.42, 1.8, 0.065], [493.88, 0.66, 1.7, 0.05]],
+  // Llegada: dos tonos graves, como timbre de hotel
+  join: [[293.66, 0, 1.1, 0.16], [220, 0.19, 1.3, 0.17]],
+  leave: [[220, 0, 0.9, 0.12], [164.81, 0.17, 1.1, 0.12]],
+  // Alguien pide entrar: dos llamados discretos
+  knock: [[220, 0, 0.5, 0.2], [220, 0.26, 0.7, 0.2]],
+  msg: [[329.63, 0, 0.45, 0.09]],
+};
+
+export function scheduleSound(ctx, kind, volScale = 1) {
+  const out = ctx.createBiquadFilter();
+  out.type = 'lowpass';
+  out.frequency.value = 1800;
+  out.connect(ctx.destination);
+  // Un eco corto le da espacio de sala
+  const echo = ctx.createDelay(1);
+  const back = ctx.createGain();
+  echo.delayTime.value = 0.17;
+  back.gain.value = 0.28;
+  out.connect(echo);
+  echo.connect(back);
+  back.connect(echo);
+  back.connect(ctx.destination);
+  (SOUNDS[kind] || []).forEach(([freq, delay, dur, vol]) => {
+    // Nota base y un armónico suave que se apaga antes
+    [[1, 1, dur], [2.01, 0.22, dur * 0.5]].forEach(([mult, level, len]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + delay;
+      osc.type = 'sine';
+      osc.frequency.value = freq * mult;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(vol * level * volScale, t + (kind === 'intro' ? 0.35 : 0.04));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(t);
+      osc.stop(t + len + 0.05);
+    });
+  });
+}
+
 export function playSound(kind) {
   try {
     const prefs = loadPrefs();
@@ -67,40 +113,8 @@ export function playSound(kind) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = {
-      join: [
-        [660, 0, 0.14, 0.22 * volScale],
-        [880, 0.13, 0.2, 0.22 * volScale],
-      ],
-      leave: [
-        [880, 0, 0.14, 0.2 * volScale],
-        [587, 0.14, 0.22, 0.2 * volScale],
-      ],
-      knock: [
-        [784, 0, 0.12, 0.24 * volScale],
-        [988, 0.16, 0.16, 0.24 * volScale],
-      ],
-      msg: [
-        [988, 0, 0.07, 0.14 * volScale],
-        [1318, 0.07, 0.14, 0.14 * volScale],
-      ],
-    };
-    const seq = notes[kind] || [];
-    seq.forEach(([freq, delay, dur, vol]) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const t = ctx.currentTime + delay;
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(vol, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + dur + 0.04);
-    });
-    setTimeout(() => ctx.close().catch(() => {}), 700);
+    scheduleSound(ctx, kind, volScale);
+    setTimeout(() => ctx.close().catch(() => {}), 3600);
   } catch {
     // ignore AudioContext restriction
   }
