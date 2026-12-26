@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.8 (26 dic) — rama `unificar`, SIN publicar
+- 8.7 + `reportar` (reportar, vetar, salas llenas, textos legales).
+- Botones e iconos vueltos al estilo de la 8.5 (el que prefiere el dueño); se conservan los arreglos de encimados de la 8.6. No volver a `js/ui-icons.js`.
+- Borrar a mano la rama `panel-fotos` (el chat no tiene permiso).
+
 ## 8.7 (26 dic) — publicada en `main` con permiso del dueño
 - Pantallas de planes y pago (tarjeta Clip, SPEI, depósito) con `assets/panel-pago.jpg`. No cobran mientras `SUITES` no sea 1.
 - Retiradas `portada.jpg` y `promo-*`: las personas pueden parecer menores de 18. NO restaurarlas, ni usar `panel-entrada.jpg` o `panel-planes.jpg` de la rama `panel-fotos`.

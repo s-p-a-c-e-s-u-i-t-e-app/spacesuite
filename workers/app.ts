@@ -15,6 +15,7 @@ import { onRequestPost as adminUserCreateHandler } from '../functions/api/admin/
 import { onRequestPost as adminUserRoleHandler } from '../functions/api/admin/users/role.ts';
 import { onRequestGet as plansHandler } from '../functions/api/plans.ts';
 import { onRequestPost as adminUserPassHandler } from '../functions/api/admin/users/pass.ts';
+import { onRequestGet as adminReportsHandler, onRequestPost as adminReportActionHandler } from '../functions/api/admin/reports.ts';
 import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/rooms/[code]/action.ts';
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
 
@@ -240,6 +241,12 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       }
       if (path === '/api/admin/users/role' && method === 'POST') {
         return adminUserRoleHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/reports' && method === 'GET') {
+        return adminReportsHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/reports' && method === 'POST') {
+        return adminReportActionHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
       const adminRoomMatch = /^\/api\/admin\/rooms\/([^/]+)\/action\/?$/.exec(path);
       if (adminRoomMatch && method === 'POST') {

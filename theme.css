@@ -468,57 +468,14 @@ body #room-root #room-sheet-slot .sheet button.row.ss-opt { letter-spacing: 0 !i
 body #room-root #room-sheet-slot .sheet .cs-seg button { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.82rem !important; }
 body #room-root #pill#pill, body #pill#pill.pill { top: calc(96px + env(safe-area-inset-top, 0px)) !important; }
 
-/* 8.6: sin cuadros. Icono y nombre; al tocar o pasar encima salen al frente */
-.ssi { width: 30px; height: 30px; flex: none; fill: #fff; stroke: none; }
-:root:not(#a#b#c) :is(.lb-h, .lb-card, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-opt, .cs-row, .suite-sheet .row) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#a#b#c) :is(.tr-b, .tr-g, .cs-seg button, .row2 button, .btn-superkey, .lb-card-actions button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; letter-spacing: 0.04em !important; text-transform: none !important; }
-:root:not(#a#b#c) .tr-b[hidden] { display: none; }
-:root:not(#a#b#c) :is(.suite-tabs button) { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-:root:not(#a#b#c) .suite-tabs .ssi { width: 24px; height: 24px; }
-:root:not(#a#b#c) .ss-ver { display: flex; align-items: center; justify-content: center; gap: 8px; }
-:root:not(#a#b#c) .ss-ver .ssi { width: 20px; height: 20px; opacity: 0.7; }
-:root:not(#a#b#c) .ss-opt { justify-content: flex-start; }
-:root:not(#a#b#c) .ss-opt > span { flex: 1; min-width: 0; }
-/* Elegido: en azul */
-:root:not(#a#b#c) :is(.cs-seg button.on, .studio-chip.on) { color: #9db0ff !important; }
-:root:not(#a#b#c) :is(.cs-seg button.on, .tr-b) .ssi { fill: #6f8cff; }
-:root:not(#a#b#c) .studio-chip svg { stroke: #fff; }
-:root:not(#a#b#c) .tr-b:disabled { opacity: 0.4; }
-/* Movimiento hacia el frente */
-:root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn) { transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) !important; -webkit-tap-highlight-color: transparent; }
-:root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn):not(:disabled):active { transform: translateY(-4px) scale(1.14) !important; }
-:root:not(#a#b#c) .ss-opt { transition: transform 0.18s ease !important; }
-:root:not(#a#b#c) .ss-opt:active { transform: scale(1.04) !important; }
-@media (hover: hover) { :root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn):not(:disabled):hover { transform: translateY(-4px) scale(1.14) !important; } :root:not(#a#b#c) .ss-opt:hover { transform: scale(1.03) !important; } }
-@media (prefers-reduced-motion: reduce) { :root:not(#a#b#c) * { transition: none !important; } }
-/* Círculo de perfil grande: en el lobby al centro; en la sala un poco menos */
-:root:not(#a#b#c) .lb-h { flex-direction: column; text-align: center; gap: 10px; }
-:root:not(#a#b#c) .lb-h .lb-logo { width: 124px !important; height: 124px !important; border-radius: 50% !important; border: 2px solid #5a76ee !important; }
-:root:not(#a#b#c) #ui .ss-me { width: 50px !important; height: 50px !important; border-width: 2px; }
-:root:not(#a#b#c) #ui #tProfile { width: 54px !important; height: 54px !important; }
-:root:not(#a#b#c) #ui #tProfile > svg { width: 36px !important; height: 36px !important; }
-:root:not(#a#b#c) .sheet .row { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#a#b#c) .sheet .row .orb { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-:root:not(#a#b#c) .sheet .row .orb svg { width: 28px !important; height: 28px !important; }
-:root:not(#a#b#c) .btn-superkey svg { width: 30px !important; height: 30px !important; }
-:root:not(#a#b#c) .lb-t span { white-space: nowrap; }
-:root:not(#a#b#c) .av-ed-stage { flex: none !important; aspect-ratio: 1; height: auto !important; width: min(220px, 56vw) !important; margin-inline: auto; }
-:root:not(#a#b#c) .av-ed-body .cs-seg { flex-wrap: nowrap !important; }
+/* Sin encimarse (arreglos de la 8.6; el estilo de botones es el de la 8.5) */
 /* El nombre no se encima con la barra cuando estás solo */
 :root:not(#a#b#c) #room-root:has(.ss-views) #ss-workspace:not(.has-screen) .ss-ctile:only-child .ss-ctile-name { bottom: calc(var(--dockh, 190px) + 62px) !important; }
-:root:not(#a#b#c) .av-ed-stage { width: min(170px, 46vw) !important; }
-:root:not(#a#b#c) .av-ed-body .cs-seg button { flex: 1 1 0 !important; min-width: 0 !important; padding: 2px !important; font-size: 0.68rem !important; }
-@media (max-height: 880px) { :root:not(#a#b#c) .lb-h .lb-logo { width: 104px !important; height: 104px !important; } :root:not(#a#b#c) .lb-tiles .lb-t { min-height: 0 !important; aspect-ratio: auto !important; padding-block: 8px !important; } :root:not(#a#b#c) .ss-ver { margin-block: 2px !important; min-height: 32px; } }
-:root:not(#a#b#c) .av-ed-body .cs-seg { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 2px !important; }
 /* Transmitiendo: el aviso va bajo el título y los controles arriba de los botones */
 :root:not(#a#b#c) #room-root #ss-stage-hud { top: calc(60px + env(safe-area-inset-top, 0px)) !important; }
 :root:not(#a#b#c) #room-root #ss-workspace.has-screen #ss-carousel-pane { top: calc(94px + env(safe-area-inset-top, 0px)) !important; }
-:root:not(#a#b#c) #room-root #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 8px) !important; background: transparent !important; border: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; gap: 18px; }
+:root:not(#a#b#c) #room-root #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 8px) !important; }
 :root:not(#a#b#c) #room-root:has(.ss-views) #ss-stage-emitter-bar { bottom: calc(var(--dockh, 190px) + 66px) !important; }
-:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm { width: 44px !important; height: 44px !important; background: transparent !important; border: 0 !important; }
-:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm svg { width: 24px !important; height: 24px !important; }
-:root:not(#a#b#c) #room-root #ss-stage-emitter-bar .ss-stage-stop-btn { background: transparent !important; border: 0; color: #ff6b81; font-size: 0.85rem; min-height: 44px; }
-:root:not(#a#b#c) #room-root #dock .orb svg.ss-line { stroke-width: 1.5; }
 
 /* Planes y pago */
 body .tr-body.pl { overflow-y: auto; justify-content: flex-start; }
@@ -537,3 +494,18 @@ body .tr-body.pl > * { flex-shrink: 0; }
 body #tour .ss-plans.pl { padding-top: 0 !important; margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
 body #landing-screen .brand-subtitle { color: rgba(255, 255, 255, 0.85) !important; }
 @media (max-width: 360px) { body #landing-screen .brand-subtitle { letter-spacing: 0.06em !important; } }
+
+/* Reportar y vetar */
+body #modal .sheet button.row.ss-reason { width: 100%; text-align: left; justify-content: flex-start; color: #fff; font-weight: 200; min-height: 48px; }
+body .sheet .row.adm-report { flex-wrap: wrap; }
+body .row.adm-report > span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+body .adm-report-acts { display: flex; gap: 8px; margin-left: auto; }
+body .adm-report-acts button { min-height: 40px; width: auto; margin: 0; padding: 0 16px; }
+body .sheet .row.ss-prow { flex-wrap: wrap; row-gap: 6px; }
+body .sheet .row.ss-prow > span { flex: 1 1 90px; min-width: 0; overflow-wrap: anywhere; }
+body .ss-acts { display: flex; gap: 8px; margin-left: auto; }
+/* La señal no se encima con el escudo del anfitrión */
+body:has(#tMod) #room-root #pill.pill { right: 70px !important; }
+body .admin-sheet .admin-tabs { flex-wrap: wrap; }
+/* Sala llena: sin desenfoque sobre el video */
+body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toast, body.many #room-root #note, body.many #chatp, body.many #chatp:not(.is-embedded), body.many #room-root .sheet, body.many #modal .sheet { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(0, 0, 0, 0.78) !important; }

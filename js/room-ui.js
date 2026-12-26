@@ -829,7 +829,16 @@ export class RoomController {
     }
     this._prevStatus = st.status;
 
-    this._renderAll();
+    this._queueRender();
+  }
+
+  // En salas llenas llegan muchos avisos juntos: se pinta una sola vez por tanda
+  _queueRender() {
+    if (this._renderTimer) return;
+    this._renderTimer = window.setTimeout(() => {
+      this._renderTimer = null;
+      this._renderAll();
+    }, 60);
   }
 
   _notifySystem(title, body) {
@@ -939,6 +948,8 @@ export class RoomController {
     document.body.classList.toggle('weak', st.weakConnection);
     document.body.classList.toggle('open', this.sheet !== null);
     document.body.classList.toggle('peeking', this.peekPeer !== null);
+    // Con mucha gente se quita el desenfoque sobre el video: pesa demasiado en el celular
+    document.body.classList.toggle('many', st.status === 'connected' && st.peers.length >= 8);
     for (const m of AMBIENT_MOODS) {
       document.body.classList.toggle(`mood-${m.id}`, mood === m.id);
     }
@@ -1399,16 +1410,19 @@ export class RoomController {
       const stream = this._streamForPeer(peer);
       const shouldAttach = this._hasAttachableVideo(peer, stream);
 
-      entry.btn.style.background = getPeerTint(peer.peerId);
-      entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
-      if (isSelf && selfAvatar) {
-        entry.av.innerHTML = `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
-      } else {
-        entry.av.innerHTML = S_MARK;
+      // Solo se toca lo que cambió: reescribir 20 cuadros en cada aviso traba el video
+      const avatarKey = isSelf && selfAvatar ? selfAvatar : 's';
+      if (entry.avatarKey !== avatarKey) {
+        entry.avatarKey = avatarKey;
+        entry.btn.style.background = getPeerTint(peer.peerId);
+        entry.av.innerHTML =
+          avatarKey === 's' ? S_MARK : `<img src="${esc(selfAvatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
       }
+      entry.btn.setAttribute('aria-label', isSelf ? 'Tú' : peer.name);
       const micStatus = peer.micOn ? '' : ' · sin mic';
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
-      entry.name.textContent = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
+      const label = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
+      if (entry.name.textContent !== label) entry.name.textContent = label;
 
       if (!shouldAttach) {
         this._detachVideoEl(entry.vid);
@@ -1613,12 +1627,11 @@ export class RoomController {
         <button type="button" class="ss-view" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
       </div>`;
     const avatar = getStoredAvatar('');
-    const iconKey = `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H21v3.5M17 12v2.5"/></svg>`;
+    const iconKey = fill('<path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>');
     const iconProfile = avatar
       ? `<img class="ss-me" src="${esc(avatar)}" alt="" />`
-      : `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4.2 4-6 7.500-6s6.700 1.800 7.500 6"/></svg>`;
-    const line = (inner) => `<svg class="ss-line" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-    const iconSliders = line('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>');
+      : fill('<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/>');
+    const iconSliders = fill('<path d="M3 5h8v2H3zm12 0h6v2h-6zM3 11h3v2H3zm9 0h9v2h-9zM3 17h10v2H3zm15 0h3v2h-3z"/><circle cx="13" cy="6" r="2.6"/><circle cx="9" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/>');
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
@@ -1768,6 +1781,7 @@ export class RoomController {
           isRoomFull,
           orderedPeers,
           kickArmedId: this.kickArmedId,
+          reportTarget: this.reportTarget,
           fitContain: this.fitContain,
           viewMode: this.viewMode,
           orientation: this.prefs.orientation,
@@ -2810,6 +2824,19 @@ export class RoomController {
         return this._renderAll();
       }
 
+      const reportBtn = e.target.closest('[data-report]');
+      if (reportBtn) {
+        this.reportTarget = { id: reportBtn.getAttribute('data-report'), name: reportBtn.getAttribute('data-report-name') };
+        return this._setSheet('report');
+      }
+
+      const reasonBtn = e.target.closest('[data-report-reason]');
+      if (reasonBtn) {
+        if (this.reportTarget) this.engine.reportPeer(this.reportTarget.id, reasonBtn.getAttribute('data-report-reason'));
+        this.reportTarget = null;
+        return this._setSheet(null);
+      }
+
       const kickBtn = e.target.closest('[data-kick]');
       if (kickBtn) {
         const kid = kickBtn.getAttribute('data-kick');
@@ -3041,6 +3068,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    window.clearTimeout(this._renderTimer);
     this.skBubble?.destroy();
     if (this.speechRecognizer) {
       try {
