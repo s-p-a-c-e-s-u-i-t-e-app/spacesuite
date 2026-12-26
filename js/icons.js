@@ -219,10 +219,10 @@ export function iconShareTarget(target) {
     return '<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
   }
   if (target === 'wa') {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.6 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5Z"/><path fill="#fff" d="M8.6 7.6c-.3.3-.9 1-.8 2 .2 1.7 1.7 3.9 3.5 5 1.4.9 2.6 1.1 3.4.9.8-.2 1.3-.9 1.4-1.4 0-.2 0-.4-.2-.5l-1.7-.8c-.2-.1-.4 0-.5.1l-.7.8c-1.1-.5-2-1.4-2.4-2.4l.7-.7c.1-.1.2-.3.1-.5l-.8-1.7c-.1-.2-.3-.3-.5-.3-.4 0-.7 0-.8.1Z"/></svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.6 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5Z"/><path fill="#0b1440" d="M8.6 7.6c-.3.3-.9 1-.8 2 .2 1.7 1.7 3.9 3.5 5 1.4.9 2.6 1.1 3.4.9.8-.2 1.3-.9 1.4-1.4 0-.2 0-.4-.2-.5l-1.7-.8c-.2-.1-.4 0-.5.1l-.7.8c-1.1-.5-2-1.4-2.4-2.4l.7-.7c.1-.1.2-.3.1-.5l-.8-1.7c-.1-.2-.3-.3-.5-.3-.4 0-.7 0-.8.1Z"/></svg>';
   }
   if (target === 'tg') {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#29A9EB" d="M21.6 3.9 2.9 11.1c-.8.3-.8 1.4 0 1.7l4.7 1.5 1.8 5.6c.2.6 1 .8 1.4.3l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6l3-15.2c.2-.8-.6-1.5-1.4-1.1Z"/><path fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" d="M8 14.4 17.4 8"/></svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.6 3.9 2.9 11.1c-.8.3-.8 1.4 0 1.7l4.7 1.5 1.8 5.6c.2.6 1 .8 1.4.3l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6l3-15.2c.2-.8-.6-1.5-1.4-1.1Z"/><path fill="none" stroke="#0b1440" stroke-width="1.4" stroke-linecap="round" d="M8 14.4 17.4 8"/></svg>';
   }
   if (target === 'x') {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.2 21H2l7.2-8.2L1.5 3h6.4l4.4 5.8ZM16.7 19.2h1.7L6.9 4.7H5.1Z"/></svg>';
@@ -234,7 +234,7 @@ export function iconShareTarget(target) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="m3.8 7 8.2 6 8.2-6"/></svg>';
   }
   if (target === 'reddit') {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="#FF4500" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="14.5" rx="8.5" ry="6"/><path d="m12 8.5 1.2-5 4.3 1M8.8 17c2 1.3 4.4 1.3 6.4 0"/><circle cx="19" cy="4.8" r="1.4"/><path d="M8.8 13.4h.01M15.2 13.4h.01" stroke-width="2.4"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="14.5" rx="8.5" ry="6"/><path d="m12 8.5 1.2-5 4.3 1M8.8 17c2 1.3 4.4 1.3 6.4 0"/><circle cx="19" cy="4.8" r="1.4"/><path d="M8.8 13.4h.01M15.2 13.4h.01" stroke-width="2.4"/></svg>';
   }
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34C759" d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7.2L7 21.2v-3.7H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5Z"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="10.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/></svg>';
 }
