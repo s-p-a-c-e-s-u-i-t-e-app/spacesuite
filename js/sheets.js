@@ -756,11 +756,12 @@ export function chatSettingsHtml(settings) {
 import { initChatPlus, messageExtrasHtml } from './chat-plus.js';
 
 export class ChatHudController {
-  constructor(mountEl, { embedded = false, onSend, onReact, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
+  constructor(mountEl, { embedded = false, onSend, onReact, onSeen, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
     this.embedded = Boolean(embedded);
     this.onSend = onSend;
     this.onReact = onReact;
+    this.onSeen = onSeen;
     this.replyId = null;
     this.onTyping = onTyping;
     this.onClose = onClose;
@@ -1076,13 +1077,14 @@ export class ChatHudController {
       this.inputEl.placeholder = desiredPlaceholder;
     }
 
-    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify(m.reactions || {}));
+    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0]));
     const sameTarget = this.lastRenderedTarget === activeTabKey;
     const sameList =
       sameTarget &&
       msgIds.length === this.renderedMsgIds.length &&
       msgIds.every((id, i) => id === this.renderedMsgIds[i]);
 
+    const grew = !sameTarget || msgIds.length > this.renderedMsgIds.length || !this.renderedMsgIds.at(-1)?.startsWith(visibleMessages.at(-1)?.id);
     if (!sameList) {
       this.lastRenderedTarget = activeTabKey;
       this.renderedMsgIds = msgIds;
@@ -1108,7 +1110,7 @@ export class ChatHudController {
           requestAnimationFrame(() => {
             this.msgsEl.scrollTop = this.msgsEl.scrollHeight;
           });
-        } else if (visibleMessages.length > 0) {
+        } else if (grew && visibleMessages.length > 0) {
           this.showNewBelow = true;
           this.jumpBtn.hidden = false;
         }
@@ -1118,6 +1120,9 @@ export class ChatHudController {
         this.msgsEl.scrollTop = this.msgsEl.scrollHeight;
       });
     }
+
+    this.visibleMessages = visibleMessages;
+    requestAnimationFrame(() => this.markSeen?.());
 
     const relevantTyping = this.typingPeers.filter((tp) => {
       if (!this.chatTarget) return !tp.toPeerId;

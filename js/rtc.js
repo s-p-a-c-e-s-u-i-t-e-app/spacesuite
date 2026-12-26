@@ -784,7 +784,11 @@ export class RoomEngine {
     }
 
     // Sin conexión no se manda a otro lado: se avisa y la reconexión automática lo resuelve
-    if (msg.type === 'chat:send') this._emit({ mediaNotice: 'Sin conexión: tu mensaje no se envió.' });
+    if (msg.type === 'chat:send') {
+      (this.outbox ||= []).push({ code, msg });
+      this.outbox.splice(0, this.outbox.length - 20);
+      this._emit({ mediaNotice: 'Sin señal: tu mensaje sale al reconectar.' });
+    }
     return Promise.resolve(null);
   }
 
@@ -916,6 +920,11 @@ export class RoomEngine {
 
     if (msg.type === 'room:joined' && msg.self) {
       this.reconnectAttempts = 0;
+      const pending = this.outbox || [];
+      this.outbox = [];
+      // Solo lo de esta misma sala; se espera a que la entrada quede aplicada
+      const room = msg.meta?.code;
+      setTimeout(() => pending.filter((p) => !room || p.code === room).forEach((p) => this._sendSignal(p.msg)), 300);
       // Si el video sigue conectado y el servidor conservó mi sesión, no se reinicia nada
       const keepVideo = Boolean(
         this.sfu && this.sfu.status === 'live' && msg.self?.callsSessionId && msg.self.callsSessionId === this.sfu.sid &&
@@ -970,6 +979,15 @@ export class RoomEngine {
 
     if (msg.type === 'chat:update' && msg.message) {
       this._emit({ messages: this.state.messages.map((m) => (m.id === msg.message.id ? msg.message : m)) });
+      return;
+    }
+
+    if (msg.type === 'chat:seen' && Array.isArray(msg.ids)) {
+      const ids = new Set(msg.ids);
+      this._emit({
+        messages: this.state.messages.map((m) =>
+          ids.has(m.id) ? { ...m, seenBy: [...new Set([...(m.seenBy || []), msg.peerId])] } : m),
+      });
       return;
     }
 
@@ -1531,6 +1549,10 @@ export class RoomEngine {
       peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, handRaised: nextHand } : p)),
     });
     this._sendSignal({ type: 'peer:state', patch: { handRaised: nextHand } });
+  }
+
+  seenChat(id) {
+    this._sendSignal({ type: 'chat:seen', id });
   }
 
   reactChat(id, kind) {

@@ -227,6 +227,7 @@ export interface ChatMessage {
   timestamp: number;
   replyTo?: { name: string; text: string } | null;
   reactions?: Record<string, string[]>;
+  seenBy?: string[];
 }
 
 export interface WaveEvent {

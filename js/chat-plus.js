@@ -3,6 +3,13 @@ import { iconReaction } from './icons.js';
 
 const KINDS = ['heart', 'spark', 'pulse', 'orbit', 'toast'];
 
+function statusHtml(m, selfId) {
+  if (m.fromPeerId !== selfId) return '';
+  const n = m.seenBy?.length || 0;
+  const text = !n ? '✓ Enviado' : m.toPeerId || n === 1 ? '✓✓ Visto' : `✓✓ Visto por ${n}`;
+  return `<i class="msg-status">${text}</i>`;
+}
+
 export function messageExtrasHtml(m, selfId) {
   const safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const quote = m.replyTo ? `<em class="msg-quote">${safe(m.replyTo.name)}: ${safe(m.replyTo.text)}</em>` : '';
@@ -10,7 +17,7 @@ export function messageExtrasHtml(m, selfId) {
     .filter(([k]) => KINDS.includes(k))
     .map(([k, who]) => `<button type="button" class="rx-chip ${who.includes(selfId) ? 'on' : ''}" data-rk="${k}">${iconReaction(k)}${who.length}</button>`)
     .join('');
-  return `${quote}${chips ? `<div class="rx-row">${chips}</div>` : ''}`;
+  return `${quote}${chips ? `<div class="rx-row">${chips}</div>` : ''}${statusHtml(m, selfId)}`;
 }
 
 export function initChatPlus(hud) {
@@ -24,6 +31,18 @@ export function initChatPlus(hud) {
 
   hud.clearReply = () => { hud.replyId = null; bar.hidden = true; };
   bar.querySelector('button').onclick = hud.clearReply;
+  // Visto: solo con el chat abierto, la app al frente y al final de la conversación
+  let sent = '';
+  hud.markSeen = () => {
+    if (!hud.open || document.hidden || !hud.isNearBottom || !list.clientHeight) return;
+    const m = [...(hud.visibleMessages || [])].reverse().find((x) => x.fromPeerId !== hud.selfPeerId);
+    if (!m || m.id === sent || m.seenBy?.includes(hud.selfPeerId)) return;
+    sent = m.id;
+    hud.onSeen?.(m.id);
+  };
+  list.addEventListener('scroll', () => requestAnimationFrame(hud.markSeen));
+  document.addEventListener('visibilitychange', hud.markSeen);
+
   const reply = (id) => {
     const m = hud.messages.find((x) => x.id === id);
     if (!m) return;

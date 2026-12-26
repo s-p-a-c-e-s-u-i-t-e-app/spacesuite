@@ -912,6 +912,25 @@ export class RoomDurableObject {
       return;
     }
 
+    if (signalType === 'chat:seen') {
+      const end = room.messages.findIndex((x) => x.id === body.id);
+      const last = room.messages[end];
+      if (!last || last.fromPeerId === peerId || (last.toPeerId && last.toPeerId !== peerId)) return;
+      const ids: string[] = [];
+      const authors = new Set<string>([peerId]);
+      for (const m of room.messages.slice(0, end + 1)) {
+        const same = last.toPeerId ? m.toPeerId === peerId && m.fromPeerId === last.fromPeerId : !m.toPeerId;
+        if (!same || m.fromPeerId === peerId || m.seenBy?.includes(peerId)) continue;
+        (m.seenBy ||= []).push(peerId);
+        ids.push(m.id);
+        authors.add(m.fromPeerId);
+      }
+      if (!ids.length) return;
+      await this.saveState();
+      this.broadcastAll({ type: 'chat:seen', peerId, ids }, authors);
+      return;
+    }
+
     if (signalType === 'chat:react') {
       const m = room.messages.find((x) => x.id === body.id);
       const kind = String(body.kind || '');

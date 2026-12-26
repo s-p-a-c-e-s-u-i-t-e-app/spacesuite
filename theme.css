@@ -579,3 +579,4 @@ body #chatp .rx-chip.on { border-bottom: 2px solid var(--chat-bubble-border); }
 .reply-bar { display: flex; justify-content: space-between; align-items: center; font-size: .8rem; opacity: .8; }
 .reply-bar[hidden] { display: none; }
 .cs-preview { border-right: 2px solid; padding: 6px 10px; text-align: right; }
+.msg-status { display: block; font: 300 .68rem var(--sys); font-style: normal; opacity: .6; }
