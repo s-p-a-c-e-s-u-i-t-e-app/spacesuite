@@ -6,7 +6,7 @@
 - Probado en navegador simulado (390, 320 y acostado). Falta teléfono real.
 - OJO: la rama `suites` también se llama 8.2; al unirla debe ser 8.3. Para volver atrás: `a8d16a1`.
 
-## 8.4 (25 dic) — rama `recuadros`, SIN publicar
+## 8.4 (25 dic) — publicada en `main` con permiso del dueño
 - Sin Latidos ni Tienda a la vista; "Estudio" pasó a "Reacciones" (reacciones comunes, mano, temporizador; se quitaron encuesta, cartas, clima y onda).
 - Recuadros transparentes, iconos al doble, acomodo vertical/horizontal; "Membresías" ahora es "Tu llave"; inicio con menos texto y botón Cerrar sesión.
 - Reacciones con iconos blancos rellenos (el dueño NO quiere emojis ni neón). Sonidos nuevos en `js/icons.js` (inicio, llegada, salida, aviso, mensaje). Cerrar/regresar deslizando, tocando fuera o con Esc (`js/gestures.js`).
@@ -76,7 +76,7 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
-- En `main`: 8.3 (25 dic). Para volver atrás: `0e2f439` (8.2). La próxima versión es 8.4 (caché hoy v27). Planes y límites apagados (`SUITES`). Falta probar en cels.
+- En `main`: 8.4 (25 dic). Para volver atrás: `c43841a` (8.3). La próxima versión es 8.5 (caché hoy v28). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
 - `suites`, `video-ligero`, `planes-y-pendientes` y los avisos Android ya están en 8.3; no volver a unirlas.
