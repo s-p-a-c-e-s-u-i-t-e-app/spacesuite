@@ -1,5 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.1 (26 dic) — SIN publicar, rama `v9.1`
+- Parche 9.1 (entrada en fundido, instalar de un toque, perfil grande, Tu llave con foto, Mi Suite en un renglón) unido con `circulo-perfil`: el círculo abre directo la foto.
+- Falta: probar en cel real. Para publicar: unir a `main` con permiso.
+
 ## 9.0 (26 dic) — publicada en `main` con permiso del dueño
 - Parche del otro chat unido sobre la 8.9 (sin quitar reportar/vetar, prueba de sonido ni salas del administrador sin tope): intro S, aceptación legal nueva, Instalar/Compartir, foto de inicio `portada-2.jpg`, `planes.jpg`, pases One $79 (4, 24 h), X $129 (10, 7 días), Deluxe $179 (20, 30 días) con límites por pase y reembolsos.
 - Los links de Clip van en `functions/api/plans.ts` (las variables `CLIP_ONE`, `CLIP_X`, `CLIP_DELUXE` los reemplazan). `SUITES` sigue sin ponerse: no cobra.

@@ -1635,8 +1635,10 @@ export class RoomController {
 
     this.uiEl.innerHTML = `
       <div class="ss-hud-top">
+        <button type="button" class="ss-s" id="room-logo-refresh" aria-label="Actualizar la sala" title="Actualizar la sala">
+          <img src="/assets/icon-512.png?v=7" alt="" width="44" height="44" />
+        </button>
         <button type="button" class="ss-hud-counter" id="tPe" aria-label="Ver participantes" title="Ver participantes">
-          <img class="ss-hud-s-icon" src="/assets/icon-512.png?v=7" alt="" width="20" height="20" />
           <b class="ss-hud-brand">SPACE SUITE</b>
           <span class="ss-hud-dot"></span>
           <span id="ss-hud-count">${st.peers.length}${st.self.role === 'host' && st.roomCapacity < 100 ? `/${st.roomCapacity}` : ''}</span>
@@ -2078,7 +2080,8 @@ export class RoomController {
       if (tlg) tlg.classList.remove('refreshing');
     }, 480);
 
-    this.engine.softRefresh();
+    // Reconecta video y audio sin recargar: la cámara sigue encendida
+    this.engine.onAppForeground();
     if (this.stageVidEl?.srcObject && this.stageVidEl.paused) {
       this.stageVidEl.play().catch(() => {});
     }

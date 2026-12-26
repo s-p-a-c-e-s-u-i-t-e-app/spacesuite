@@ -308,14 +308,15 @@ export class LobbyController {
     } else if (sc === 'home' && u) {
       body = `
         <div class="tr-body">
-          <div class="lb-h">
-            <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=7')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
+          <p class="ss-marca"><svg viewBox="128 82 260 346" fill="#fff" aria-hidden="true"><path d="M240 87 L225 89 L220 91 L214 91 L193 98 L172 110 L154 127 L148 135 L140 151 L140 155 L138 158 L135 171 L134 194 L137 212 L142 227 L149 239 L160 251 L172 260 L190 269 L196 270 L211 276 L216 276 L235 282 L245 283 L257 287 L273 290 L294 300 L302 308 L306 316 L307 330 L305 338 L297 350 L283 359 L268 362 L246 362 L232 359 L223 355 L211 344 L206 335 L202 314 L199 310 L134 310 L130 316 L130 327 L134 349 L141 367 L151 382 L164 395 L172 401 L190 411 L215 419 L247 423 L268 423 L297 419 L317 413 L344 398 L359 384 L368 371 L373 361 L378 344 L380 332 L380 309 L376 288 L372 278 L359 259 L337 242 L323 235 L303 228 L299 228 L256 216 L247 215 L227 208 L216 200 L209 189 L208 175 L210 168 L215 160 L227 151 L246 146 L261 146 L280 151 L293 161 L299 172 L302 189 L305 193 L308 194 L368 194 L373 190 L374 180 L370 156 L363 139 L355 127 L336 109 L319 99 L296 91 L269 87Z"/></svg>SPACE SUITE</p>
+          <div class="ss-perfil">
+            <button type="button" class="ss-perfil-foto" data-sheet="avatar" aria-label="Poner o cambiar mi foto">
+              ${avatar ? `<img src="${esc(avatar)}" alt="" />` : '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/></svg>'}
+              <i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path fill-rule="evenodd" d="M9 4h6l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.4zm3 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></i>
             </button>
-            <div>
-              <b>${esc(u.name)}</b>
-              <small>${esc(u.plan)}</small>
-            </div>
+            <b>${esc(u.name)}</b>
+            <small>${esc(u.plan)}</small>
+            <button type="button" class="ss-perfil-link" data-sheet="${avatar ? 'acct' : 'avatar'}">${avatar ? 'Te ves muy bien · ver mi perfil' : 'Pon tu foto, tu gente quiere verte'}</button>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:12px">
@@ -329,26 +330,22 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            ${this.plans ? `<button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Tu llave</span></button>` : ''}
+            <button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Tu llave</span></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
-          <div class="lb-card">
-            <div style="display:flex;align-items:center;gap:12px;width:100%">
-              <img src="/assets/icon-512.png?v=7" alt="SUITE" width="44" height="44" style="border-radius:12px;object-fit:cover;flex:none;border:1px solid rgba(147,197,253,0.28)" />
-              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-                <span>Mi SUITE</span>
-                <b>${esc(u.suiteCode)}</b>
-                <small>Clave ${esc(u.suitePass)}</small>
-              </div>
-            </div>
-            <div class="lb-card-actions">
-              <button type="button" data-act="copy-own">Copiar</button>
-              <button type="button" data-sheet="invite">Invitar</button>
-            </div>
+          <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">
+            <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Clave ${esc(u.suitePass)} · toca para copiar</small>
+          </button>
+          <div class="ss-app">
+            <button type="button" class="lb-t ss-pwa-i" data-pwa="install">${iconDownload()}<span>Instalar app</span></button>
+            <button type="button" class="lb-t" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Comparte la app</span></button>
           </div>
 
-          ${this.plans ? '' : '<button type="button" class="tr-g ss-member" data-go="plans">Tu llave</button>'}
+          <button type="button" class="ss-llave" data-go="plans">
+            <img src="/assets/brand/llave-tres.jpg" alt="" />
+            <span><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><b>Tu llave</b><em>Desde $79</em><small>Que nadie se quede fuera: más gente, más tiempo, más noche</small></span>
+          </button>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
@@ -377,7 +374,8 @@ export class LobbyController {
     }
 
     if (!u) preloadGoogle();
-    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal"><button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
+    const appLinks = sc === 'home' ? '' : '<button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br>';
+    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal">${appLinks}<a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
   }
 
   _renderSheet() {

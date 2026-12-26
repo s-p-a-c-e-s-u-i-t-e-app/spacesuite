@@ -450,9 +450,6 @@ body #landing-screen .brand-s { opacity: 1; }
 body #landing-screen .brand-s path { fill: #fff; stroke: #fff; }
 @media (max-height: 700px) { body #landing-screen .brand-icon { width: clamp(110px, 24vh, 170px) !important; height: clamp(110px, 24vh, 170px) !important; } }
 @media (max-height: 500px) { body #landing-screen .brand-icon { width: 96px !important; height: 96px !important; } }
-body #landing-screen.intro .brand-s { animation: none; opacity: 1; }
-body #landing-screen.intro .brand-s path { animation: ssTrace 1.15s cubic-bezier(0.6, 0, 0.3, 1) both, ssTinta 0.6s ease 1s both; }
-@keyframes ssTinta { from { fill-opacity: 0; } to { fill-opacity: 1; } }
 body #landing-screen .brand-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
 body #room-root #ss-workspace:not(.has-screen) .ss-ctile.is-low .ss-ctile-name { bottom: calc(var(--dockh, 190px) + 62px) !important; }
 body #room-root #ui #dock.ss-hud-dock .orb, body #room-root #ui #dock.ss-hud-dock .orb.leave { flex: 0 0 min(calc(var(--ico) + 26px), calc((100vw - 40px) / 6)) !important; width: auto !important; max-width: none !important; }
@@ -527,3 +524,45 @@ body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toa
 #landing-screen .consent label { font-size: 0.76rem; font-weight: 300; }
 .ss-pwa { background: none; border: 0; color: #8ea2ff; font: inherit; font-size: 0.8rem; padding: 6px 10px; }
 .ss-instalada .ss-pwa-i { display: none; }
+/* Tu llave: la foto es el botón */
+body #tour .ss-llave { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 1.36; min-height: 140px; margin: 8px 0; padding: 0; overflow: hidden; border: 1px solid var(--azul-linea); border-radius: 20px; background: #000; color: #fff; text-align: left; font: inherit; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.ss-llave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.ss-llave > span { position: absolute; inset: auto 0 0 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; padding: 34px 14px 12px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 55%); }
+.ss-llave svg { width: 30px; height: 30px; }
+.ss-llave b { font-size: 1.25rem; font-weight: 600; }
+.ss-llave em { font-style: normal; font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; background: #1f3fd1; white-space: nowrap; }
+.ss-llave small { grid-column: 1 / -1; font-size: 0.8rem; opacity: 0.85; }
+.ss-llave:active { transform: scale(0.98); }
+/* Perfil: círculo grande, con cámara, para que se entienda que ahí va la foto */
+.ss-perfil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 0 14px; text-align: center; color: #fff; }
+body #tour .ss-perfil-foto { position: relative; flex: none; width: 112px; height: 112px; padding: 0; margin-bottom: 8px; border-radius: 50%; border: 2px solid var(--azul-linea); background: rgba(31, 63, 209, 0.25); display: flex; align-items: center; justify-content: center; }
+.ss-perfil-foto > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.ss-perfil-foto > svg { width: 64px; height: 64px; }
+.ss-perfil-foto i { position: absolute; right: -2px; bottom: 2px; width: 36px; height: 36px; border-radius: 50%; background: #1f3fd1; border: 2px solid #000; display: flex; align-items: center; justify-content: center; }
+.ss-perfil-foto i svg { width: 20px; height: 20px; }
+.ss-perfil b { font-size: 1.1rem; }
+.ss-perfil small { font-size: 0.75rem; opacity: 0.7; }
+body #tour .ss-perfil-link { background: none; border: 0; color: #9db0ff; font: inherit; font-size: 0.85rem; padding: 6px 12px; }
+/* La S de la sala: grande; al tocarla se actualiza sin salir */
+body #room-root #ui .ss-s { flex: none; width: 48px; height: 48px; padding: 2px; background: none; border: 0; pointer-events: auto; }
+body #room-root #ui .ss-s img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+body #room-root #ui .ss-s:active { transform: scale(0.92); }
+body #room-root #ui .ss-hud-top { justify-content: flex-start; align-items: center; gap: 6px; }
+body #room-root #ui .ss-hud-actions { margin-left: auto; }
+body #room-root #ui .ss-hud-brand { font-size: 0.72rem !important; }
+/* Identidad: el isotipo y el botón píldora de la portada, en todo el inicio */
+.ss-marca { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; color: #fff; font-weight: 300; font-size: 0.95rem; letter-spacing: 0.3em; }
+.ss-marca svg { width: 17px; height: 23px; }
+body #tour .ss-perfil-foto { width: clamp(144px, 42vw, 176px); height: clamp(144px, 42vw, 176px); }
+body #tour .ss-perfil-foto > svg { width: 56%; height: 56%; }
+body #tour .ss-perfil-foto i { width: 44px; height: 44px; right: 4px; bottom: 6px; }
+body #tour .ss-perfil-foto i svg { width: 24px; height: 24px; }
+body #tour .ss-perfil b { font-size: 1.3rem; }
+/* Mi Suite en un renglón; instalar y compartir en sus cuadros */
+body #tour .ss-codigo { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin: 8px 0; padding: 8px; background: none; border: 0; color: #fff; font: inherit; }
+.ss-codigo span { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9db0ff; }
+.ss-codigo b { font: 600 0.9rem ui-monospace, monospace; letter-spacing: 0.06em; }
+.ss-codigo small { font-size: 0.72rem; opacity: 0.6; }
+.ss-app { display: flex; flex: none; gap: 10px; margin: 0 0 4px; }
+body #tour .ss-app .lb-t { flex: 1 1 0; min-width: 0; align-items: center; justify-content: center; text-align: center; }
+body.ss-instalada #tour .ss-app .ss-pwa-i { display: none; }
