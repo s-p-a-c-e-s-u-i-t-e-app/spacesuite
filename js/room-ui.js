@@ -2380,6 +2380,7 @@ export class RoomController {
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
+          this.studioOpen = false;
           this._lastReadMsgCount = (this.engine.state.messages || []).length;
         }
         this._renderChat();
@@ -2432,6 +2433,7 @@ export class RoomController {
         this.studioOpen = !this.studioOpen;
         if (this.studioOpen) {
           this.peekPeer = null;
+          this.chatOpen = false;
         }
         this._renderAll();
       } else if (d === 'view') {
@@ -2628,6 +2630,7 @@ export class RoomController {
       if (act === 'open-reactions') {
         this.sheet = null;
         this.studioOpen = true;
+        this.chatOpen = false;
         return this._renderAll();
       }
       if (act === 'copy-code' || act === 'copy-link') {

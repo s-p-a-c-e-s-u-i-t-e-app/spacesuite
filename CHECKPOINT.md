@@ -1,5 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.6 (26 dic) — rama `iconos`, SIN publicar
+- Botones sin cuadros, icono blanco + nombre (`js/ui-icons.js`, según el texto del botón), crecen al tocar. Círculo de perfil grande (lobby) y mediano (sala). Chat y Reacciones ya no se enciman.
+- Probado solo en navegador simulado. Falta celular. Para publicar: el dueño dice "publica". Para volver atrás: `e210083`.
+
 ## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
 ESTADO
 - main = 8.5 publicada. Planes y límites apagados (se encienden con SUITES=1).

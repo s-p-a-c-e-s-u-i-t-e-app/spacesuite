@@ -521,7 +521,7 @@ export class LobbyController {
           <div id="sf">
             <div class="row">
               <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Subir o capturar'}</small></span>
-              <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-lsh="edit-avatar">${iconCam()}</button>
+              <button type="button" class="orb sm" data-lsh="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
             </div>
             <div class="row">
               <span><b>Nombre</b><small>${this.editingName ? 'Mínimo 2 letras' : esc(u.name)}</small></span>
