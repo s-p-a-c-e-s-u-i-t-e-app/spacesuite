@@ -976,6 +976,11 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'report:done') {
+      this._emit({ mediaNotice: String(msg.message || '') });
+      return;
+    }
+
     if (msg.type === 'wave:received' && msg.wave) {
       this._emit({ lastWave: msg.wave });
       return;
@@ -1583,6 +1588,12 @@ export class RoomEngine {
     this._emit({ facingMode: nextFacing, mediaNotice: null });
     this._replaceLocalVideo(newTrack);
     return true;
+  }
+
+  reportPeer(targetPeerId, reason) {
+    this._sendSignal({ type: 'peer:report', targetPeerId, reason }).then((sent) => {
+      if (!sent) this._emit({ mediaNotice: 'Sin conexión: el reporte no se envió.' });
+    });
   }
 
   hostAction(action, opts = {}) {

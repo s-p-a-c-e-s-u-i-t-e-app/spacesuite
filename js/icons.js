@@ -184,6 +184,10 @@ export function iconClose() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
 }
 
+export function iconFlag() {
+  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M6 21V4M6 4.8c4-2 8 2 12 0v8.4c-4 2-8-2-12 0"/></svg>`;
+}
+
 export function iconCheck() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.4 2.7 2.7 4.9-5.3"/></svg>`;
 }

@@ -1739,6 +1739,7 @@ export class RoomController {
           isRoomFull,
           orderedPeers,
           kickArmedId: this.kickArmedId,
+          reportTarget: this.reportTarget,
           fitContain: this.fitContain,
           viewMode: this.viewMode,
           orientation: this.prefs.orientation,
@@ -2714,6 +2715,19 @@ export class RoomController {
         this.chatOpen = true;
         this.sheet = null;
         return this._renderAll();
+      }
+
+      const reportBtn = e.target.closest('[data-report]');
+      if (reportBtn) {
+        this.reportTarget = { id: reportBtn.getAttribute('data-report'), name: reportBtn.getAttribute('data-report-name') };
+        return this._setSheet('report');
+      }
+
+      const reasonBtn = e.target.closest('[data-report-reason]');
+      if (reasonBtn) {
+        if (this.reportTarget) this.engine.reportPeer(this.reportTarget.id, reasonBtn.getAttribute('data-report-reason'));
+        this.reportTarget = null;
+        return this._setSheet(null);
       }
 
       const kickBtn = e.target.closest('[data-kick]');

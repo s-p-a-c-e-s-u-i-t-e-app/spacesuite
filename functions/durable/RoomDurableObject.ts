@@ -11,6 +11,7 @@ import {
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, hasPass, suitesOn } from '../_shared/suites.ts';
+import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
@@ -18,6 +19,8 @@ const VIDEO_CALLS_PER_MINUTE = 240;
 
 // Hasta este número de personas el video va directo de teléfono a teléfono
 const DIRECT_MAX_PEERS = 4;
+
+const BANNED_MESSAGE = 'Tu acceso a spaceSUITE fue suspendido.';
 
 interface StoredRoomSnapshot {
   meta: RoomMeta;
@@ -30,6 +33,8 @@ interface StoredRoomSnapshot {
   hostClientId?: string | null;
   // Cuenta de Google dueña de la sala: nadie más puede tomar el mando
   ownerUserId?: string | null;
+  // Cuenta de quien entró con Google (por teléfono). No se envía a nadie; sirve para vetar
+  accounts?: Record<string, string>;
   // Inicio de la reunión (para los 20 min de Suite One) y si ya se avisó
   meetingAt?: number;
   warned?: boolean;
@@ -185,10 +190,26 @@ export class RoomDurableObject {
     return true;
   }
 
+  // Veto desde Administración: sale de la sala en ese momento
+  private async removeBanned(clientId: string, userId: string | null): Promise<void> {
+    const room = await this.loadState();
+    const out = [...room.peers, ...room.waiting].filter(
+      (p) => p.clientId === clientId || (userId && room.accounts?.[p.clientId] === userId),
+    );
+    for (const p of out) {
+      for (const s of this.socketsOf(p.peerId)) {
+        this.sendWs(s, { type: 'room:rejected', reason: 'blocked', message: BANNED_MESSAGE });
+        this.setMeta(s, { peerId: p.peerId, status: 'waiting', seen: Date.now() });
+      }
+      await this.removePeerAndBroadcast(p.peerId);
+    }
+  }
+
   // Al quedar vacía la sala se olvida la reunión (chat, admitidos y candado)
   private forgetMeeting(room: StoredRoomSnapshot): void {
     room.messages = [];
     room.admittedClientIds = [];
+    room.accounts = {};
     room.meta.locked = false;
     room.meta.waitingRoom = true;
   }
@@ -406,7 +427,16 @@ export class RoomDurableObject {
     }
 
     if (url.pathname === '/admin') {
-      const { action, value } = (await request.json()) as { action: string; value?: boolean };
+      const { action, value, clientId, userId } = (await request.json()) as {
+        action: string;
+        value?: boolean;
+        clientId?: string;
+        userId?: string | null;
+      };
+      if (action === 'ban') {
+        await this.removeBanned(String(clientId || ''), userId || null);
+        return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json' } });
+      }
       const ok = await this.adminAction(action, Boolean(value));
       return new Response(JSON.stringify({ ok }), { headers: { 'Content-Type': 'application/json' } });
     }
@@ -480,6 +510,21 @@ export class RoomDurableObject {
         });
         return;
       }
+
+      let account: string | null = null;
+      if (typeof body.authToken === 'string' && body.authToken) {
+        try {
+          const u = await verifyAuthToken(this.env, body.authToken);
+          if (u?.verified) account = u.id;
+        } catch {
+          account = null;
+        }
+      }
+      if (await isBanned(this.env, clientId, account)) {
+        this.sendWs(ws, { type: 'room:rejected', reason: 'blocked', message: BANNED_MESSAGE });
+        return;
+      }
+      if (account) room.accounts = { ...(room.accounts || {}), [clientId]: account };
 
       // Una pestaña que ya fue reemplazada no vuelve a sacar a la nueva
       const snapshot = room as typeof room & { replacedPeerIds?: string[] };
@@ -683,6 +728,31 @@ export class RoomDurableObject {
 
     const sender = room.peers.find((p) => p.peerId === peerId);
     if (!sender) return;
+
+    if (signalType === 'peer:report') {
+      const target = room.peers.find((p) => p.peerId === body.targetPeerId);
+      const reason = String(body.reason || '');
+      let message = 'Esa persona ya salió de la sala.';
+      if (target && target.clientId !== sender.clientId && Object.hasOwn(REPORT_REASONS, reason)) {
+        const result = await fileReport(this.env, {
+          room: room.meta.code,
+          reporterName: sender.name,
+          reporterKey: sender.clientId,
+          targetName: target.name,
+          targetKey: target.clientId,
+          targetUser: room.accounts?.[target.clientId] || null,
+          reason,
+        });
+        message =
+          result === 'ok'
+            ? 'Reporte enviado. Gracias por avisar.'
+            : result === 'limit'
+              ? 'Ya enviaste varios reportes. Espera unos minutos.'
+              : 'No se pudo enviar el reporte. Intenta otra vez.';
+      }
+      this.sendWs(ws, { type: 'report:done', message });
+      return;
+    }
 
     if (signalType === 'webrtc:signal') {
       const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';

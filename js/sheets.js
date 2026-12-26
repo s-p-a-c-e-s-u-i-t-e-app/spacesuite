@@ -12,6 +12,7 @@ import {
   iconChat,
   iconCheck,
   iconClose,
+  iconFlag,
   iconDownload,
   iconExpand,
   iconFit,
@@ -256,6 +257,7 @@ export class AdminPanelController {
         headers: { Authorization: `Bearer ${this.user.token}` },
       });
       const json = await res.json();
+      if (res.ok) await this.fetchReports();
       if (!this._mounted) return;
       if (!res.ok) {
         this.error = json.error || 'No se pudieron cargar las métricas.';
@@ -271,6 +273,35 @@ export class AdminPanelController {
         this.loading = false;
         this._renderContent();
       }
+    }
+  }
+
+  async fetchReports() {
+    try {
+      const res = await fetch('/api/admin/reports', { headers: { Authorization: `Bearer ${this.user.token}` } });
+      if (res.ok) this.reports = (await res.json()).reports || [];
+    } catch {
+      // se reintenta en la siguiente actualización
+    }
+  }
+
+  async handleReport(id, action, name) {
+    if (!this.user?.token) return;
+    if (action === 'ban' && !window.confirm(`Vetar a ${name}? Sale de la sala y no podrá volver a entrar.`)) return;
+    try {
+      const res = await fetch('/api/admin/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
+        body: JSON.stringify({ id, action }),
+      });
+      const json = await res.json();
+      this.onToast(
+        res.ok ? { ban: 'Persona vetada', unban: 'Veto quitado', dismiss: 'Reporte descartado' }[action] : json.error || 'No se pudo',
+      );
+      await this.fetchReports();
+      this._renderContent();
+    } catch {
+      this.onToast('Error de conexión');
     }
   }
 
@@ -432,6 +463,7 @@ export class AdminPanelController {
     tabsEl.innerHTML = `
       <button type="button" class="admin-tab ${this.tab === 'rooms' ? 'on' : ''}" data-adm-tab="rooms">Salas (${d?.rooms?.length ?? 0})</button>
       <button type="button" class="admin-tab ${this.tab === 'users' ? 'on' : ''}" data-adm-tab="users">Cuentas (${d?.users?.length ?? 0})</button>
+      <button type="button" class="admin-tab ${this.tab === 'reports' ? 'on' : ''}" data-adm-tab="reports">Reportes (${(this.reports || []).filter((r) => r.status === 'new').length})</button>
       <button type="button" class="admin-tab ${this.tab === 'audit' ? 'on' : ''}" data-adm-tab="audit">Registro</button>
       <button type="button" class="admin-tab ${this.tab === 'brand' ? 'on' : ''}" data-adm-tab="brand">Marca</button>
     `;
@@ -569,6 +601,32 @@ export class AdminPanelController {
               </div>`;
           })
           .join('');
+    } else if (d && this.tab === 'reports') {
+      const list = this.reports || [];
+      bodyEl.innerHTML =
+        list.length === 0
+          ? `<div class="admin-empty">Sin reportes.</div>`
+          : list
+              .map((r) => {
+                const data = `data-id="${esc(r.id)}" data-name="${esc(r.target)}"`;
+                return `
+              <div class="row adm-report">
+                <span>
+                  <b>${esc(r.target)} · ${esc(r.reason)}</b>
+                  <small>Sala ${esc(r.room)} · reportó ${esc(r.reporter)} · ${esc(formatTime(r.timestamp))} · ${r.account ? 'con cuenta' : 'invitado'}${r.status === 'banned' ? ' · Vetado' : r.status === 'dismissed' ? ' · Descartado' : ''}</small>
+                </span>
+                <div class="adm-report-acts">
+                  ${
+                    r.status === 'banned'
+                      ? `<button type="button" class="tr-g" data-report-act="unban" ${data}>Quitar veto</button>`
+                      : `<button type="button" class="tr-b" data-report-act="ban" ${data}>Vetar</button>${
+                          r.status === 'new' ? `<button type="button" class="tr-g" data-report-act="dismiss" ${data}>Descartar</button>` : ''
+                        }`
+                  }
+                </div>
+              </div>`;
+              })
+              .join('');
     } else if (d && this.tab === 'audit') {
       bodyEl.innerHTML =
         d.audit.length === 0
@@ -628,6 +686,11 @@ export class AdminPanelController {
       if (tabBtn) {
         this.tab = tabBtn.getAttribute('data-adm-tab');
         this._renderContent();
+        return;
+      }
+      const repBtn = e.target.closest('[data-report-act]');
+      if (repBtn) {
+        this.handleReport(repBtn.getAttribute('data-id'), repBtn.getAttribute('data-report-act'), repBtn.getAttribute('data-name'));
         return;
       }
       const roomBtn = e.target.closest('[data-room-act]');
@@ -1301,15 +1364,21 @@ export function renderRoomSheetHtml(sheet, ctx) {
               const isMe = p.peerId === self?.peerId;
               const isEmitting = emitterId === p.peerId || p.isEmitter;
               return `
-                <div class="row">
+                <div class="row ss-prow">
                   <i class="av" style="background:${getPeerTint(p.peerId)}">${S_MARK}</i>
                   <span>
                     <b class="ss-person">${isMe ? 'Tú' : esc(p.name)}</b>
                     <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''}</small>
                   </span>
+                  <div class="ss-acts">
                   ${
                     isHost
                       ? `<button type="button" class="orb sm ${isEmitting ? 'active-mint' : ''}" aria-pressed="${isEmitting}" data-grant-emitter="${isEmitting ? '' : esc(p.peerId)}" title="${isEmitting ? 'Quitar escenario' : 'Dar escenario'}" aria-label="Escenario">${iconBroadcastPro(isEmitting)}</button>`
+                      : ''
+                  }
+                  ${
+                    !isMe
+                      ? `<button type="button" class="orb sm" data-report="${esc(p.peerId)}" data-report-name="${esc(p.name)}" title="Reportar" aria-label="Reportar a ${esc(p.name)}">${iconFlag()}</button>`
                       : ''
                   }
                   ${
@@ -1317,8 +1386,31 @@ export function renderRoomSheetHtml(sheet, ctx) {
                       ? `<button type="button" class="orb sm rm ${kickArmedId === p.peerId ? 'arm' : ''}" data-kick="${esc(p.peerId)}" data-kick-name="${esc(p.name)}" aria-label="Quitar">${iconClose()}</button>`
                       : ''
                   }
+                  </div>
                 </div>`;
             })
+            .join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  if (sheet === 'report') {
+    const { reportTarget } = ctx;
+    return `
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        <h2 id="sh">Reportar a ${esc(reportTarget?.name || '')}</h2>
+        <p>Solo lo ve la administración. La otra persona no recibe aviso.</p>
+        <div id="sf">
+          ${[
+            ['menor', 'Parece menor de 18'],
+            ['acoso', 'Acoso o insultos'],
+            ['captura', 'Graba o captura sin permiso'],
+            ['estafa', 'Estafa o publicidad'],
+            ['otro', 'Otro motivo'],
+          ]
+            .map(([k, label]) => `<button type="button" class="row ss-reason" data-report-reason="${k}">${label}</button>`)
             .join('')}
         </div>
       </section>

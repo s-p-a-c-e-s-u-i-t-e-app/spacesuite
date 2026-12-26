@@ -166,6 +166,7 @@ const STATIC_API_ROUTES = {
   '/api/admin/metrics': 'api/admin/metrics.ts',
   '/api/admin/users/role': 'api/admin/users/role.ts',
   '/api/admin/users/create': 'api/admin/users/create.ts',
+  '/api/admin/reports': 'api/admin/reports.ts',
   '/api/gemini/super-key': 'api/gemini/super-key.ts',
 };
 

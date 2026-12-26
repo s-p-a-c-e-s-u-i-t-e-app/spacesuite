@@ -76,6 +76,7 @@
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
 ## RELEVO ACTUAL (25 dic; leer solo esto para empezar, vale sobre lo de abajo)
+- 8.5 en la rama `reportar` (26 dic), SIN publicar: reportar en Personas (cualquiera), pestaña Reportes en Administración con Vetar / Descartar / Quitar veto (tablas `reports` y `bans`, `functions/_shared/reports.ts`). Probado en cels simulados con el Durable Object real; falta probar en cels reales. Límite: un invitado sin cuenta puede evadir el veto borrando los datos del navegador.
 - En `main`: 8.4 (25 dic). Para volver atrás: `c43841a` (8.3). La próxima versión es 8.5 (caché hoy v28). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
