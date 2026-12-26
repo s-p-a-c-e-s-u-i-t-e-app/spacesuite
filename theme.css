@@ -533,3 +533,20 @@ body #tour .ss-llave { position: relative; display: block; flex: none; width: 10
 .ss-llave em { font-style: normal; font-size: 0.8rem; padding: 5px 12px; border-radius: 999px; background: #1f3fd1; white-space: nowrap; }
 .ss-llave small { grid-column: 1 / -1; font-size: 0.8rem; opacity: 0.85; }
 .ss-llave:active { transform: scale(0.98); }
+/* Perfil: círculo grande, con cámara, para que se entienda que ahí va la foto */
+.ss-perfil { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 0 14px; text-align: center; color: #fff; }
+body #tour .ss-perfil-foto { position: relative; flex: none; width: 112px; height: 112px; padding: 0; margin-bottom: 8px; border-radius: 50%; border: 2px solid var(--azul-linea); background: rgba(31, 63, 209, 0.25); display: flex; align-items: center; justify-content: center; }
+.ss-perfil-foto > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.ss-perfil-foto > svg { width: 64px; height: 64px; }
+.ss-perfil-foto i { position: absolute; right: -2px; bottom: 2px; width: 36px; height: 36px; border-radius: 50%; background: #1f3fd1; border: 2px solid #000; display: flex; align-items: center; justify-content: center; }
+.ss-perfil-foto i svg { width: 20px; height: 20px; }
+.ss-perfil b { font-size: 1.1rem; }
+.ss-perfil small { font-size: 0.75rem; opacity: 0.7; }
+body #tour .ss-perfil-link { background: none; border: 0; color: #9db0ff; font: inherit; font-size: 0.85rem; padding: 6px 12px; }
+/* La S de la sala: grande; al tocarla se actualiza sin salir */
+body #room-root #ui .ss-s { flex: none; width: 48px; height: 48px; padding: 2px; background: none; border: 0; pointer-events: auto; }
+body #room-root #ui .ss-s img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+body #room-root #ui .ss-s:active { transform: scale(0.92); }
+body #room-root #ui .ss-hud-top { justify-content: flex-start; align-items: center; gap: 6px; }
+body #room-root #ui .ss-hud-actions { margin-left: auto; }
+body #room-root #ui .ss-hud-brand { font-size: 0.72rem !important; }

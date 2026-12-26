@@ -308,14 +308,14 @@ export class LobbyController {
     } else if (sc === 'home' && u) {
       body = `
         <div class="tr-body">
-          <div class="lb-h">
-            <button type="button" class="tlg-btn" data-sheet="acct" aria-label="Mi cuenta y foto">
-              <img class="lb-logo ${this.logoRefreshing ? 'refreshing' : ''}" src="${esc(avatar || '/assets/icon-512.png?v=7')}" alt="SPACE SUITE" width="60" height="60" style="object-fit:cover;border:1.5px solid rgba(147,197,253,0.35);border-radius:${avatar ? '50%' : '16px'};box-shadow:0 8px 20px rgba(0,0,0,0.65)" />
+          <div class="ss-perfil">
+            <button type="button" class="ss-perfil-foto" data-sheet="acct" aria-label="Mi perfil y foto">
+              ${avatar ? `<img src="${esc(avatar)}" alt="" />` : '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/></svg>'}
+              <i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path fill-rule="evenodd" d="M9 4h6l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.4zm3 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></i>
             </button>
-            <div>
-              <b>${esc(u.name)}</b>
-              <small>${esc(u.plan)}</small>
-            </div>
+            <b>${esc(u.name)}</b>
+            <small>${esc(u.plan)}</small>
+            <button type="button" class="ss-perfil-link" data-sheet="acct">${avatar ? 'Ver mi perfil' : 'Poner mi foto'}</button>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:12px">
