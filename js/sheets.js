@@ -1601,7 +1601,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           head('Sonido y conexión') +
           toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
           row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media') +
-          row('Prueba de sonido', 'Si no se oyen en la llamada', 'sound-test'),
+          row('Prueba de sonido', '', 'sound-test'),
         host: () =>
           (waiting.length
             ? waiting.map((w) => `<div class="row"><span><b>${esc(w.name)}</b><small>Quiere entrar</small></span><button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button><button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button></div>`).join('')

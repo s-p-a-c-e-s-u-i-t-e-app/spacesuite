@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.9 (26 dic) — publicada en `main` con permiso del dueño
+- Quitada la leyenda "Si no se oyen en la llamada" (el dueño probó con 2 cels y sí se oye; "no se oye" queda cerrado).
+- La instalación de la 8.8 salió en error en Cloudflare; el código es el mismo más este cambio.
+- Pendiente: el dueño mencionó un parche con planes $79/$129/$179 que no llegó a este chat; en `main` siguen $49/$99/$179.
+
 ## 8.8 (26 dic) — publicada en `main` con permiso
 - Ajustes → Prueba de sonido (`js/sound-test.js`). PENDIENTE: causa de "no se oye" (ambos con micro encendido, video sí); esperar capturas.
 - El tope de personas solo lo ve el anfitrión; salas del administrador sin tope (1000). Se oyen ~20 y se ven 12 a la vez.
