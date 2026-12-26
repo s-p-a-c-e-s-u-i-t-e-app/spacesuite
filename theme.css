@@ -525,8 +525,8 @@ body.many #pill.pill, body.many #room-root #pill.pill, body.many #room-root #toa
 .ss-pwa { background: none; border: 0; color: #8ea2ff; font: inherit; font-size: 0.8rem; padding: 6px 10px; }
 .ss-instalada .ss-pwa-i { display: none; }
 /* Tu llave: la foto es el botón */
-body #tour .ss-llave { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 2.1; min-height: 140px; margin: 8px 0; padding: 0; overflow: hidden; border: 1px solid var(--azul-linea); border-radius: 20px; background: #000; color: #fff; text-align: left; font: inherit; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
-.ss-llave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+body #tour .ss-llave { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 1.36; min-height: 140px; margin: 8px 0; padding: 0; overflow: hidden; border: 1px solid var(--azul-linea); border-radius: 20px; background: #000; color: #fff; text-align: left; font: inherit; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.ss-llave img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
 .ss-llave > span { position: absolute; inset: auto 0 0 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; padding: 34px 14px 12px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 55%); }
 .ss-llave svg { width: 30px; height: 30px; }
 .ss-llave b { font-size: 1.25rem; font-weight: 600; }
@@ -558,14 +558,3 @@ body #tour .ss-perfil-foto > svg { width: 56%; height: 56%; }
 body #tour .ss-perfil-foto i { width: 44px; height: 44px; right: 4px; bottom: 6px; }
 body #tour .ss-perfil-foto i svg { width: 24px; height: 24px; }
 body #tour .ss-perfil b { font-size: 1.3rem; }
-body #tour .tr-b, body #tour .btn-superkey, body #tour .lb-t, body #tour .lb-t.g, body #tour .lb-card-actions button { border-radius: 999px !important; text-transform: uppercase; letter-spacing: 0.12em !important; font-weight: 500 !important; font-size: 0.8rem !important; min-height: 52px; }
-body #tour .tr-b { box-shadow: 0 0 34px rgba(31, 63, 209, 0.45); }
-body #tour .ss-entrar { flex-direction: column; align-items: stretch; }
-body #tour .ss-entrar > button { flex: none !important; width: 100%; justify-content: center; }
-body #tour .lb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-body #tour .lb-tiles .lb-t { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 0 12px; background: transparent !important; border: 1px solid var(--azul-linea) !important; }
-body #tour .lb-tiles .lb-t svg { width: 24px !important; height: 24px !important; flex: none; }
-body #tour .lb-tiles { grid-template-columns: 1fr !important; }
-body #tour .lb-card { border-radius: 24px !important; }
-body #tour .tr-body div.lb-tiles { display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; }
-body #tour .tr-body div.lb-tiles > button.lb-t { flex: none !important; width: 100% !important; max-width: none !important; min-height: 52px; height: auto !important; aspect-ratio: auto !important; }
