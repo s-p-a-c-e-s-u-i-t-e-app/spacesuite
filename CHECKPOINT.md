@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.2 (26 dic) — publicada en `main` con permiso del dueño
+- Chat: responder deslizando, reacciones, dictado, ubicación, Visto, escribiendo, reenvío sin señal, eliminar para todos. Corregido: cita de privados ajenos.
+- Admin → Marca → Fotos para redes (máx. 6): la marcada sale al compartir el enlace. Solo adultos.
+- Probado solo simulado. Falta cel real. La 9.1 quedó incluida. Para volver atrás: `c88b113`.
+
 ## 9.1 (26 dic) — SIN publicar, rama `v9.1`
 - Parche 9.1 (entrada en fundido, instalar de un toque, perfil grande, Tu llave con foto, Mi Suite en un renglón) unido con `circulo-perfil`: el círculo abre directo la foto.
 - Falta: probar en cel real. Para publicar: unir a `main` con permiso.

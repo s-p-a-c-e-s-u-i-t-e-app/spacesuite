@@ -219,6 +219,52 @@ function formatTime(ts) {
   }
 }
 
+// Recorta al centro a 1200x630 y comprime para que quepa en la vista previa
+async function toShareJpeg(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 });
+    const scale = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight);
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    canvas.getContext('2d').drawImage(img, (1200 - w) / 2, (630 - h) / 2, w, h);
+    let out = '';
+    for (const q of [0.85, 0.72, 0.6, 0.45]) {
+      out = canvas.toDataURL('image/jpeg', q);
+      if (out.length < 400_000) break;
+    }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function sharePhotosHtml(photos = [], busy) {
+  const none = !photos.some((p) => p.active);
+  return `
+    <div class="admin-card">
+      <b style="display:block;font-size:13px">Fotos para redes</b>
+      <small style="display:block;opacity:.7">Sale la marcada al compartir el enlace. Se recorta al centro (horizontal). Solo adultos.</small>
+      <button type="button" class="adm-create-toggle" data-adm="photo-add" ${busy ? 'disabled' : ''}>${busy ? 'Subiendo…' : 'Subir foto'}</button>
+      ${photos
+        .map(
+          (p) => `
+        <div style="margin-top:10px">
+          <img src="/api/share/${esc(p.id)}.jpg" alt="Foto para redes" style="width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:10px" />
+          <div class="adm-report-acts">
+            <button type="button" class="${p.active ? 'tr-b' : 'tr-g'}" data-adm="photo-use" data-id="${esc(p.id)}">${p.active ? 'En uso' : 'Usar'}</button>
+            <button type="button" class="tr-g" data-adm="photo-del" data-id="${esc(p.id)}">Borrar</button>
+          </div>
+        </div>`,
+        )
+        .join('')}
+      ${none ? '<small style="display:block;margin-top:8px">Ahora sale la imagen original.</small>' : '<button type="button" class="tr-g" style="margin-top:8px" data-adm="photo-use" data-id="">Usar la original</button>'}
+    </div>`;
+}
+
 export class AdminPanelController {
   constructor(mountEl, { user, onClose, onToast }) {
     this.mountEl = mountEl;
@@ -283,6 +329,43 @@ export class AdminPanelController {
     } catch {
       // se reintenta en la siguiente actualización
     }
+  }
+
+  async photoRequest(body) {
+    if (!this.user?.token) return;
+    try {
+      const res = await fetch('/api/admin/share-photos', {
+        method: body ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json();
+      if (res.ok) this.photos = json.photos;
+      if (body) this.onToast(res.ok ? 'Listo' : json.error || 'No se pudo');
+    } catch {
+      this.onToast('Error de conexión');
+    }
+    this._renderContent();
+  }
+
+  // El selector vive fuera del panel: así el refresco automático no lo pierde
+  pickPhoto() {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      this.busyKey = 'photo';
+      this._renderContent();
+      try {
+        await this.photoRequest({ action: 'add', image: await toShareJpeg(file) });
+      } catch {
+        this.onToast('No se pudo leer la foto');
+      } finally {
+        this.busyKey = null;
+        this._renderContent();
+      }
+    };
+    input.click();
   }
 
   async handleReport(id, action, name) {
@@ -523,6 +606,7 @@ export class AdminPanelController {
           </div>`,
         )
         .join('');
+      bodyEl.innerHTML = sharePhotosHtml(this.photos, this.busyKey === 'photo') + bodyEl.innerHTML;
     } else if (this.loading) {
       bodyEl.innerHTML = `<p>Cargando…</p>`;
     } else if (this.error) {
@@ -660,6 +744,11 @@ export class AdminPanelController {
       if (admBtn) {
         const a = admBtn.getAttribute('data-adm');
         if (a === 'close') this.onClose();
+        else if (a === 'photo-add') this.pickPhoto();
+        else if (a === 'photo-use') this.photoRequest({ action: 'use', id: admBtn.dataset.id });
+        else if (a === 'photo-del') {
+          if (window.confirm('Borrar esta foto?')) this.photoRequest({ action: 'delete', id: admBtn.dataset.id });
+        }
         else if (a === 'refresh') this.fetchMetrics();
         else if (a === 'open-create') {
           this.createOpen = true;
@@ -673,6 +762,7 @@ export class AdminPanelController {
       const tabBtn = e.target.closest('[data-adm-tab]');
       if (tabBtn) {
         this.tab = tabBtn.getAttribute('data-adm-tab');
+        if (this.tab === 'brand') this.photoRequest();
         this._renderContent();
         return;
       }

@@ -19,6 +19,9 @@ import { onRequestGet as adminReportsHandler, onRequestPost as adminReportAction
 import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/rooms/[code]/action.ts';
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
 
+import { onRequestGet as adminShareHandler, onRequestPost as adminShareActionHandler } from '../functions/api/admin/share-photos.ts';
+import { activeShareId, sharePhotoResponse } from '../functions/_shared/share-photos.ts';
+
 export { RoomDurableObject } from '../functions/durable/RoomDurableObject.ts';
 
 interface AssetsFetcher {
@@ -248,6 +251,16 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       if (path === '/api/admin/reports' && method === 'POST') {
         return adminReportActionHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
+      if (path === '/api/admin/share-photos' && method === 'GET') {
+        return adminShareHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/share-photos' && method === 'POST') {
+        return adminShareActionHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      // Pública: la leen WhatsApp, X y demás al armar la vista previa
+      const share = /^\/api\/share\/([0-9a-f-]{36})\.jpg$/.exec(path);
+      if (share && (method === 'GET' || method === 'HEAD')) return sharePhotoResponse(env, share[1]);
+
       const adminRoomMatch = /^\/api\/admin\/rooms\/([^/]+)\/action\/?$/.exec(path);
       if (adminRoomMatch && method === 'POST') {
         return adminRoomActionHandler(
@@ -293,7 +306,16 @@ export default {
     }
 
     const html = await assetRes.text();
-    const updated = html.replaceAll('https://spacesuite.pages.dev', url.origin);
+    let page = html;
+    // Si Administración subió una foto, sale esa al compartir; si la base falla, queda la original
+    const shareId = await activeShareId(env).catch(() => null);
+    if (shareId) {
+      page = page.replace(
+        /https:\/\/spacesuite\.pages\.dev\/assets\/brand\/lema-(enlace-1200x630|x-1200x675)\.jpg/g,
+        `${url.origin}/api/share/${shareId}.jpg`,
+      );
+    }
+    const updated = page.replaceAll('https://spacesuite.pages.dev', url.origin);
     const headers = new Headers(assetRes.headers);
     headers.delete('content-length');
     return new Response(updated, {
