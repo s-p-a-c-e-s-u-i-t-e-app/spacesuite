@@ -211,7 +211,7 @@ body #chatp .cb .orb svg { width: 22px; height: 22px; stroke-width: 1.2; }
 body #chatp .cb:focus-within { border-top-color: #1f3fd1; }
 /* Portada con foto (maqueta) */
 body #landing-screen { background: #000 !important; justify-content: flex-start !important; padding-top: calc(28px + env(safe-area-inset-top, 0px)) !important; }
-body #landing-screen .portada-foto { position: absolute; left: 50%; translate: -50% 0; top: 18%; bottom: 0; width: 100%; max-width: 560px; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: linear-gradient(#000 0, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.9) 84%, #000 100%), url('/assets/brand/portada.jpg') center top / cover no-repeat; }
+body #landing-screen .portada-foto { position: absolute; left: 50%; translate: -50% 0; top: 18%; bottom: 0; width: 100%; max-width: 560px; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: linear-gradient(#000 0, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.9) 84%, #000 100%); }
 body #landing-screen.con-foto .portada-foto { opacity: 1; }
 body #landing-screen > :not(.portada-foto) { position: relative; z-index: 1; }
 body #landing-screen .brand-icon { width: 76px !important; height: 76px !important; margin: 0 0 12px !important; flex: none; }
@@ -519,3 +519,21 @@ body #room-root #pill#pill, body #pill#pill.pill { top: calc(96px + env(safe-are
 :root:not(#a#b#c) #room-root #ss-stage-emitter-bar .orb.sm svg { width: 24px !important; height: 24px !important; }
 :root:not(#a#b#c) #room-root #ss-stage-emitter-bar .ss-stage-stop-btn { background: transparent !important; border: 0; color: #ff6b81; font-size: 0.85rem; min-height: 44px; }
 :root:not(#a#b#c) #room-root #dock .orb svg.ss-line { stroke-width: 1.5; }
+
+/* Planes y pago */
+body .tr-body.pl { overflow-y: auto; justify-content: flex-start; }
+body .tr-body.pl > * { flex-shrink: 0; }
+.pl-photo { display: block; width: 100%; height: auto; border-radius: 16px; margin: 6px 0; }
+.pl-suite, .pl-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: #fff; }
+.pl-suite { padding: 8px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.pl-opt { padding: 10px 12px; margin-top: 8px; min-height: 54px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(0, 0, 0, 0.4); font: inherit; }
+.pl-opt.on { border-color: var(--azul-linea); background: rgba(31, 63, 209, 0.3); }
+.pl-opt i { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid var(--azul-linea); }
+.pl-opt.on i { background: var(--azul-linea); box-shadow: inset 0 0 0 2px #000; }
+.pl-suite span, .pl-opt span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pl-suite small, .pl-opt small { opacity: 0.65; font-size: 0.75rem; }
+.pl-suite em, .pl-opt em { font-style: normal; font-weight: 600; white-space: nowrap; }
+.pl-data { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+body #tour .ss-plans.pl { padding-top: 0 !important; margin-top: calc(64px + env(safe-area-inset-top, 0px)); }
+body #landing-screen .brand-subtitle { color: rgba(255, 255, 255, 0.85) !important; }
+@media (max-width: 360px) { body #landing-screen .brand-subtitle { letter-spacing: 0.06em !important; } }

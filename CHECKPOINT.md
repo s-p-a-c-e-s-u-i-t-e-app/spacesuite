@@ -1,10 +1,19 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 8.7 (26 dic) — publicada en `main` con permiso del dueño
+- Pantallas de planes y pago (tarjeta Clip, SPEI, depósito) con `assets/panel-pago.jpg`. No cobran mientras `SUITES` no sea 1.
+- Retiradas `portada.jpg` y `promo-*`: las personas pueden parecer menores de 18. NO restaurarlas, ni usar `panel-entrada.jpg` o `panel-planes.jpg` de la rama `panel-fotos`.
+- Toda foto nueva: solo adultos que se vean claramente adultos.
+- `reportar` sigue sin publicar. Para volver atrás NO usar commits anteriores (traen esas fotos); corregir hacia adelante.
+
 ## 8.6 (26 dic) — publicada en `main` con permiso del dueño
 - Botones sin cuadros, icono blanco + nombre (`js/ui-icons.js`, según el texto del botón), crecen al tocar. Círculo de perfil grande (lobby) y mediano (sala). Chat y Reacciones ya no se enciman; controles de video y aviso de transmisión tampoco; barra de línea fina.
 - Probado solo en navegador simulado. Falta celular. Para volver atrás: `e210083`.
 
 ## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
+RAMA panel-8.5: ya incluida en la 8.7.
+(sigue vigente) NO usar panel-entrada.jpg ni panel-planes.jpg (rama panel-fotos): las personas pueden parecer menores de 18.
+
 ESTADO
 - main = 8.6 publicada. Planes y límites apagados (se encienden con SUITES=1).
 - Rama reportar, SIN publicar: reportar y vetar personas, salas llenas, textos legales. Se une a main sin choques.
