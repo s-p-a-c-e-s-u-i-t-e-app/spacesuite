@@ -645,3 +645,8 @@ body .sheet .suite-tabs button svg { opacity: 1 !important; }
 .px-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
 body .sheet .px { background: none; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; min-height: 32px; padding: 2px 10px; font: 300 .76rem var(--sys); }
 .px-title { display: block; opacity: .6; margin-top: 8px; }
+
+/* 9.8: sin destello al tocar; el toque solo oculta los modos de vista */
+*, *::before, *::after { -webkit-tap-highlight-color: transparent !important; }
+body.views-off #room-root #ui .ss-views { opacity: 0; visibility: hidden; }
+body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }

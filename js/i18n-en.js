@@ -1,5 +1,6 @@
 // Textos en inglés: "español|english", uno por línea. {} es una parte que cambia.
 const T = `
+Toca: modos de vista · Desliza: cambia la vista|Tap: view modes · Swipe: change view
 Vuelvo enseguida|Be right back
 En pausa|On a break
 No disponible|Unavailable

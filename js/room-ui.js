@@ -418,18 +418,8 @@ export class RoomController {
     this._showToast(msg);
   }
 
-  _resetHudTimer() {
-    if (this._hudTimer) {
-      window.clearTimeout(this._hudTimer);
-      this._hudTimer = null;
-    }
-    if (document.body.classList.contains('hud-off')) return;
-    this._hudTimer = window.setTimeout(() => {
-      if (this.engine.state.status === 'connected' && !this.sheet && !this.peekPeer && !this.chatOpen && !this.studioOpen) {
-        document.body.classList.add('hud-off', 'bar-off');
-      }
-    }, 15000);
-  }
+  // Las barras de arriba y abajo quedan fijas: ya no hay ocultado automático
+  _resetHudTimer() {}
 
   _cycleView(step) {
     const modes = ['grid', 'focus', 'cinema'];
@@ -445,35 +435,18 @@ export class RoomController {
     }
   }
 
-  // Dos toques: muestra u oculta la barra de arriba (con los botones a la vista)
-  _toggleBars() {
-    const show = document.body.classList.contains('bar-off') || document.body.classList.contains('hud-off');
-    document.body.classList.toggle('bar-off', !show);
-    this._toggleHud(true);
-  }
-
   _showHint() {
     const hint = document.createElement('p');
     hint.className = 'ss-hint';
-    hint.textContent = 'Un toque: botones · Dos: barra · Desliza: cambia la vista';
+    hint.textContent = 'Toca: modos de vista · Desliza: cambia la vista';
     this.rootEl.appendChild(hint);
     window.setTimeout(() => hint.remove(), 7000);
   }
 
+  // Un toque muestra u oculta solo los modos de vista
   _toggleHud(forceVisible = null) {
-    const isCurrentlyOff = document.body.classList.contains('hud-off');
-    const shouldBeOff = forceVisible === null ? !isCurrentlyOff : !forceVisible;
-    if (shouldBeOff) {
-      document.body.classList.add('hud-off');
-      if (this._hudTimer) {
-        window.clearTimeout(this._hudTimer);
-        this._hudTimer = null;
-      }
-    } else {
-      document.body.classList.remove('hud-off');
-      this._revealedAt = performance.now();
-      this._resetHudTimer();
-    }
+    document.body.classList.toggle('views-off', forceVisible === null ? undefined : !forceVisible);
+    if (forceVisible !== false && !document.body.classList.contains('views-off')) this._revealedAt = performance.now();
   }
 
   _setVideoStream(videoEl, stream, { muted = false, mirror = false, filterId = '', onBlockedAudio = null } = {}) {
@@ -841,7 +814,7 @@ export class RoomController {
         window.clearTimeout(this._hudTimer);
         this._hudTimer = null;
       }
-      document.body.classList.remove('hud-off', 'bar-off');
+      document.body.classList.remove('hud-off', 'bar-off', 'views-off');
       this.studioOpen = false;
     }
     this._prevStatus = st.status;
@@ -2201,15 +2174,7 @@ export class RoomController {
         }
         if (Math.hypot(dx, dy) > 12) return;
       }
-      if (this._tapTimer) {
-        window.clearTimeout(this._tapTimer);
-        this._tapTimer = null;
-        return this._toggleBars();
-      }
-      this._tapTimer = window.setTimeout(() => {
-        this._tapTimer = null;
-        this._toggleHud();
-      }, 260);
+      this._toggleHud();
     });
     this.workspaceEl.addEventListener('pointerdown', (e) => {
       const track = this.carouselTrackEl;
@@ -3181,6 +3146,7 @@ export class RoomController {
       'peeking',
       'hud-off',
       'bar-off',
+      'views-off',
       'mood-cosmos',
       'mood-emerald',
       'mood-amber',
