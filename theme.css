@@ -581,3 +581,43 @@ body #chatp .rx-chip.on { border-bottom: 2px solid var(--chat-bubble-border); }
 .cs-preview { border-right: 2px solid; padding: 6px 10px; text-align: right; }
 .msg-status { display: block; font: 300 .68rem var(--sys); font-style: normal; opacity: .6; }
 .msg-gone { opacity: .55; }
+
+/* 9.4: vuelven los botones-icono de la 8.6 (sin cuadros, al frente al tocar) */
+/* 8.6: sin cuadros. Icono y nombre; al tocar o pasar encima salen al frente */
+.ssi { width: 30px; height: 30px; flex: none; fill: #fff; stroke: none; }
+:root:not(#a#b#c) :is(.lb-h, .lb-card, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-opt, .cs-row, .suite-sheet .row) { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#a#b#c) :is(.tr-b, .tr-g, .cs-seg button, .row2 button, .btn-superkey, .lb-card-actions button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; letter-spacing: 0.04em !important; text-transform: none !important; }
+:root:not(#a#b#c) .tr-b[hidden] { display: none; }
+:root:not(#a#b#c) :is(.suite-tabs button) { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+:root:not(#a#b#c) .suite-tabs .ssi { width: 24px; height: 24px; }
+:root:not(#a#b#c) .ss-ver { display: flex; align-items: center; justify-content: center; gap: 8px; }
+:root:not(#a#b#c) .ss-ver .ssi { width: 20px; height: 20px; opacity: 0.7; }
+:root:not(#a#b#c) .ss-opt { justify-content: flex-start; }
+:root:not(#a#b#c) .ss-opt > span { flex: 1; min-width: 0; }
+/* Elegido: en azul */
+:root:not(#a#b#c) :is(.cs-seg button.on, .studio-chip.on) { color: #9db0ff !important; }
+:root:not(#a#b#c) :is(.cs-seg button.on, .tr-b) .ssi { fill: #6f8cff; }
+:root:not(#a#b#c) .studio-chip svg { stroke: #fff; }
+:root:not(#a#b#c) .tr-b:disabled { opacity: 0.4; }
+/* Movimiento hacia el frente */
+:root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn) { transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) !important; -webkit-tap-highlight-color: transparent; }
+:root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn):not(:disabled):active { transform: translateY(-4px) scale(1.14) !important; }
+:root:not(#a#b#c) .ss-opt { transition: transform 0.18s ease !important; }
+:root:not(#a#b#c) .ss-opt:active { transform: scale(1.04) !important; }
+@media (hover: hover) { :root:not(#a#b#c) :is(.orb, .lb-t, .btn-superkey, .lb-card-actions button, .tr-b, .tr-g, .studio-rx-btn, .studio-chip, .cs-seg button, .row2 button, .ss-view, .suite-tabs button, .ss-ver, .tlg-btn):not(:disabled):hover { transform: translateY(-4px) scale(1.14) !important; } :root:not(#a#b#c) .ss-opt:hover { transform: scale(1.03) !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not(#a#b#c) * { transition: none !important; } }
+:root:not(#a#b#c) .lb-h { flex-direction: column; text-align: center; gap: 10px; }
+:root:not(#a#b#c) .sheet .row { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#a#b#c) .sheet .row .orb { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:root:not(#a#b#c) .sheet .row .orb svg { width: 28px !important; height: 28px !important; }
+:root:not(#a#b#c) .btn-superkey svg { width: 30px !important; height: 30px !important; }
+:root:not(#a#b#c) .lb-t span { white-space: nowrap; }
+/* El nombre no se encima con la barra cuando estás solo */
+
+/* 9.4: idioma al inicio */
+#ss-lang { position: absolute; z-index: 30; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(3, 5, 12, 0.7); border: 1px solid rgba(90, 118, 238, 0.45); }
+#ss-lang button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 400 0.8rem var(--sys); cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+#ss-lang button[aria-pressed='true'] { background: #1f3fd1; }
+#ss-lang button:active { transform: translateY(-3px) scale(1.1); }
+#ss-lang svg { width: 24px; height: 16px; border-radius: 3px; }
+html[lang="en"] body #landing-screen .action-group::before { content: 'You open the door.\A Your key to private access'; }

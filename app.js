@@ -10,6 +10,8 @@ import {
 } from './js/media-playlist.js';
 import { LobbyController } from './js/lobby.js';
 import { RoomController } from './js/room-ui.js';
+import './js/ui-icons.js';
+import './js/i18n.js';
 import { startUpdateWatch } from './js/update.js';
 
 startUpdateWatch();
