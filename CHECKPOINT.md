@@ -1,10 +1,12 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
 ## 9.8 — SIN publicar
+- Silenciar (anfitrión o Administración) es callado: el invitado no ve aviso. Pedir cámara sí avisa.
+- Arreglado: había dos manejadores de `host:mute`; servidor local ya soporta silenciar, pedir cámara y estado.
 - Sin destello al tocar. Barras de arriba y abajo fijas; el toque solo muestra/oculta los modos de vista.
 - Solo compilado; falta verlo en cel real.
 
-## 9.7 (26 dic) — publicada en `main` con permiso del dueño ("PUBLICAR")
+## 9.7 (26 dic) — SIN publicar (sale junto con la 9.8)
 - Panel Sala: tu estado (Vuelvo enseguida, En pausa, No disponible), cam/mic de cada quien; anfitrión silencia a uno o a todos y pide encender cámara (nunca la fuerza).
 - Probado en servidor local con 2 usuarios simulados; falta cel real. Para volver atrás: `9e83fbc` (9.6).
 - Sigue: mandar a sala de espera (uno/varios/todos), pausa con comercial, silenciar audio de la sala.

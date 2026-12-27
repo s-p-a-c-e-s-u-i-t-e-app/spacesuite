@@ -5,13 +5,17 @@ Vuelvo enseguida|Be right back
 En pausa|On a break
 No disponible|Unavailable
 Disponible|Available
+Cam sí|Camera on
+Cam no|Camera off
+Mic sí|Mic on
+Mic no|Mic off
+Mano|Hand up
 Tu estado|Your status
 Silenciar|Mute
 Silenciar a todos|Mute everyone
 Pedir cámara|Ask for camera
 Petición enviada|Request sent
 Micrófono apagado|Microphone off
-El anfitrión silenció tu micrófono|The host muted your microphone
 El anfitrión te pide encender la cámara|The host asks you to turn on your camera
 ✓✓ Visto por {}|✓✓ Seen by {}
 Visto|Seen

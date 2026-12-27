@@ -29,7 +29,7 @@ const SKIP = 'script, style, textarea, .msg > span, .msg-quote, .sk-msg.user, [d
 function one(t) {
   if (EN.has(t)) return EN.get(t);
   const parts = t.split(' · ');
-  if (parts.length === 2 && parts.every((x) => EN.has(x) || /^Suite /.test(x))) return parts.map((x) => EN.get(x) ?? x).join(' · ');
+  if (parts.length >= 2 && parts.every((x) => EN.has(x) || /^Suite /.test(x))) return parts.map((x) => EN.get(x) ?? x).join(' · ');
   for (const [re, to] of RULES) {
     const m = re.exec(t);
     if (!m) continue;

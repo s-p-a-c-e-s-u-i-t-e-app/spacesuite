@@ -861,13 +861,6 @@ export class RoomEngine {
       return;
     }
 
-    if (msg.type === 'host:mute') {
-      if (this.state.self?.micOn) {
-        this.toggleMic().then(() => this._emit({ mediaNotice: `${String(msg.byName || 'El anfitrión')} silenció los micrófonos.` }));
-      }
-      return;
-    }
-
     if (msg.type === 'room:rejected') {
       if (msg.reason === 'login') clearSuiteUser();
       this.manualLeave = true;
@@ -991,9 +984,9 @@ export class RoomEngine {
       return;
     }
 
+    // El silencio del anfitrión se aplica callado: sin aviso, sonido ni vibración al invitado
     if (msg.type === 'host:mute') {
       if (this.state.self?.micOn) this.toggleMic();
-      this._emit({ hostCall: { id: Date.now(), text: 'El anfitrión silenció tu micrófono' } });
       return;
     }
 
