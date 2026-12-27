@@ -844,6 +844,10 @@ export class RoomController {
         this._hudTimer = null;
       }
       document.body.classList.remove('hud-off', 'bar-off', 'views-off');
+      if (st.status === 'waiting') {
+        this.sheet = null;
+        this.chatOpen = false;
+      }
       this.studioOpen = false;
     }
     this._prevStatus = st.status;
@@ -2889,7 +2893,7 @@ export class RoomController {
       const hostBtn = e.target.closest('[data-host]');
       if (hostBtn) {
         this.engine.hostAction(hostBtn.dataset.host, { targetPeerId: hostBtn.dataset.peer });
-        return this.showToast({ askCam: 'Petición enviada', muteMic: 'Micrófono bloqueado', allowMic: 'Micrófono permitido' }[hostBtn.dataset.host]);
+        return this.showToast({ askCam: 'Petición enviada', muteMic: 'Micrófono bloqueado', allowMic: 'Micrófono permitido', toWaiting: 'A sala de espera', admitAll: 'Admitiendo' }[hostBtn.dataset.host]);
       }
       const kickBtn = e.target.closest('[data-kick]');
       if (kickBtn) {

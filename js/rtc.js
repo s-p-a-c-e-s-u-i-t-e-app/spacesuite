@@ -907,6 +907,21 @@ export class RoomEngine {
     }
 
     if (msg.type === 'room:waiting') {
+      // Si el anfitrión te manda a esperar desde dentro, se corta video y audio
+      if (this.state.status === 'connected') {
+        this._closeAllP2P();
+        this.state.localStream?.getAudioTracks().forEach((t) => (t.enabled = false));
+        this.state.broadcastStream?.getTracks().forEach((t) => t.stop());
+        this.state.screenStream?.getTracks().forEach((t) => t.stop());
+        this._emit({
+          peers: [],
+          typingPeers: [],
+          broadcastStream: null,
+          remoteBroadcastStream: null,
+          screenStream: null,
+          self: this.state.self ? { ...this.state.self, micOn: false, isEmitter: false, screenSharing: false } : null,
+        });
+      }
       this._emit({ status: 'waiting' });
       return;
     }

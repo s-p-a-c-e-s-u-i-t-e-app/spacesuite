@@ -32,6 +32,8 @@ interface StoredRoomSnapshot {
   // Se guardan por teléfono para que recargar no quite el bloqueo ni la petición
   heldClientIds?: string[];
   askedCamClientIds?: string[];
+  // Mandados a sala de espera: esperan aunque la entrada sea directa o recarguen
+  benchedClientIds?: string[];
   // Dueño original de la sala: si regresa, recupera el mando aunque otro lo haya tomado
   hostClientId?: string | null;
   // Cuenta de Google dueña de la sala: nadie más puede tomar el mando
@@ -218,6 +220,7 @@ export class RoomDurableObject {
     room.admittedClientIds = [];
     room.heldClientIds = [];
     room.askedCamClientIds = [];
+    room.benchedClientIds = [];
     room.accounts = {};
     room.meta.locked = false;
     room.meta.waitingRoom = true;
@@ -521,6 +524,7 @@ export class RoomDurableObject {
         room.admittedClientIds = [];
         room.heldClientIds = [];
         room.askedCamClientIds = [];
+        room.benchedClientIds = [];
         room.messages = [];
       }
       // Sala vacía = reunión nueva: no se hereda el chat ni los admitidos de la anterior
@@ -652,7 +656,8 @@ export class RoomDurableObject {
       }
 
 
-      if (room.meta.waitingRoom && !shouldBeHost && !room.admittedClientIds.includes(clientId)) {
+      const benched = Boolean(room.benchedClientIds?.includes(clientId));
+      if (!shouldBeHost && (benched || (room.meta.waitingRoom && !room.admittedClientIds.includes(clientId)))) {
         this.setMeta(ws, { peerId, status: 'waiting', seen: Date.now() });
         await this.scheduleSweep();
         if (!room.waiting.some((w) => w.peerId === peerId)) {
@@ -689,6 +694,7 @@ export class RoomDurableObject {
         for (const p of room.peers) if (p.peerId !== peerId && p.role === 'host') p.role = 'guest';
       }
       if (!room.admittedClientIds.includes(clientId)) room.admittedClientIds.push(clientId);
+      room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== clientId);
 
       const isEmitter = room.meta.emitterPeerId === peerId;
       const peerInfo: PeerInfo = {
@@ -1155,61 +1161,16 @@ export class RoomDurableObject {
           room.meta.broadcast = defaultBroadcast();
         }
       } else if (hostAct === 'admit' && targetPeerId) {
-        const wIdx = room.waiting.findIndex((w) => w.peerId === targetPeerId);
-        if (wIdx >= 0) {
-          const waitGuest = room.waiting[wIdx];
-          room.waiting.splice(wIdx, 1);
-          const socks = this.socketsOf(targetPeerId);
-          const cap = await this.capacity(room);
-          if (room.peers.length >= cap) {
-            if (socks) {
-              for (const s of socks) {
-                this.sendWs(s, {
-                  type: 'room:rejected',
-                  reason: 'full',
-                  message: this.fullMessage(cap),
-                });
-              }
-            }
-          } else {
-            if (!room.admittedClientIds.includes(waitGuest.clientId)) {
-              room.admittedClientIds.push(waitGuest.clientId);
-            }
-            const info: PeerInfo = {
-              peerId: waitGuest.peerId,
-              clientId: waitGuest.clientId,
-              name: waitGuest.name,
-              initial: waitGuest.initial,
-              role: 'guest',
-              micOn: false,
-              micLocked: true,
-              camOn: Boolean(waitGuest.camOn),
-              isEmitter: false,
-              handRaised: false,
-              screenSharing: false,
-              speaking: false,
-              joinedAt: Date.now(),
-              direct: waitGuest.direct,
-            };
-            info.micHeld = room.heldClientIds?.includes(info.clientId) || undefined;
-            info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
-            room.peers.push(info);
-            this.syncTransport(room);
-            if (socks) {
-              for (const s of socks) {
-                this.setMeta(s, { peerId: targetPeerId, status: 'active', seen: Date.now() });
-                this.sendWs(s, {
-                  type: 'room:joined',
-                  self: info,
-                  peers: room.peers,
-                  waiting: [],
-                  messages: room.messages.filter((m) => !m.toPeerId || m.toPeerId === targetPeerId),
-                  meta: room.meta,
-                });
-              }
-            }
-          }
+        await this.admitGuest(room, targetPeerId);
+      } else if (hostAct === 'admitAll') {
+        // Los que ya no caben se quedan esperando, no se rechazan
+        const cap = await this.capacity(room);
+        for (const w of [...room.waiting]) {
+          if (room.peers.length >= cap) break;
+          await this.admitGuest(room, w.peerId);
         }
+      } else if (hostAct === 'toWaiting') {
+        this.sendToWaiting(room, peerId, targetPeerId);
       } else if (hostAct === 'reject' && targetPeerId) {
         const wIdx = room.waiting.findIndex((w) => w.peerId === targetPeerId);
         if (wIdx >= 0) {
@@ -1258,6 +1219,97 @@ export class RoomDurableObject {
       await this.saveState();
       this.broadcastState();
     }
+  }
+
+  private async admitGuest(room: StoredRoomSnapshot, targetPeerId: string): Promise<void> {
+    const wIdx = room.waiting.findIndex((w) => w.peerId === targetPeerId);
+    if (wIdx < 0) return;
+    const waitGuest = room.waiting[wIdx];
+    room.waiting.splice(wIdx, 1);
+    const socks = this.socketsOf(targetPeerId);
+    const cap = await this.capacity(room);
+    if (room.peers.length >= cap) {
+      if (socks) {
+        for (const s of socks) {
+          this.sendWs(s, {
+            type: 'room:rejected',
+            reason: 'full',
+            message: this.fullMessage(cap),
+          });
+        }
+      }
+    } else {
+      if (!room.admittedClientIds.includes(waitGuest.clientId)) {
+        room.admittedClientIds.push(waitGuest.clientId);
+      }
+      const info: PeerInfo = {
+        peerId: waitGuest.peerId,
+        clientId: waitGuest.clientId,
+        name: waitGuest.name,
+        initial: waitGuest.initial,
+        role: 'guest',
+        micOn: false,
+        micLocked: true,
+        camOn: Boolean(waitGuest.camOn),
+        isEmitter: false,
+        handRaised: false,
+        screenSharing: false,
+        speaking: false,
+        joinedAt: Date.now(),
+        direct: waitGuest.direct,
+      };
+      info.micHeld = room.heldClientIds?.includes(info.clientId) || undefined;
+      info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
+      room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== info.clientId);
+      room.peers.push(info);
+      this.syncTransport(room);
+      if (socks) {
+        for (const s of socks) {
+          this.setMeta(s, { peerId: targetPeerId, status: 'active', seen: Date.now() });
+          this.sendWs(s, {
+            type: 'room:joined',
+            self: info,
+            peers: room.peers,
+            waiting: [],
+            messages: room.messages.filter((m) => !m.toPeerId || m.toPeerId === targetPeerId),
+            meta: room.meta,
+          });
+        }
+      }
+    }
+  }
+
+  // Uno (targetPeerId) o todos menos el anfitrión
+  private sendToWaiting(room: StoredRoomSnapshot, hostPeerId: string, targetPeerId: string | null): void {
+    const targets = room.peers.filter((p) => p.peerId !== hostPeerId && (!targetPeerId || p.peerId === targetPeerId));
+    if (!targets.length) return;
+    for (const p of targets) {
+      room.benchedClientIds = [...(room.benchedClientIds || []).filter((id) => id !== p.clientId), p.clientId];
+      room.peers = room.peers.filter((x) => x.peerId !== p.peerId);
+      if (room.meta.emitterPeerId === p.peerId) {
+        room.meta.emitterPeerId = null;
+        room.meta.broadcast = defaultBroadcast();
+      }
+      if (room.meta.spotlightPeerId === p.peerId) room.meta.spotlightPeerId = null;
+      // Si está ausente (sin conexión) no se lista: al volver cae en la sala de espera
+      const socks = this.socketsOf(p.peerId);
+      if (!socks.length) continue;
+      room.waiting.push({
+        peerId: p.peerId,
+        clientId: p.clientId,
+        name: p.name,
+        initial: p.initial,
+        micOn: false,
+        camOn: p.camOn,
+        requestedAt: Date.now(),
+        direct: p.direct,
+      });
+      for (const s of socks) {
+        this.setMeta(s, { peerId: p.peerId, status: 'waiting', seen: Date.now() });
+        this.sendWs(s, { type: 'room:waiting', roomCode: room.meta.code, name: p.name });
+      }
+    }
+    this.syncTransport(room);
   }
 
   private async removePeerAndBroadcast(peerId: string): Promise<void> {

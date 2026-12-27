@@ -21,6 +21,7 @@ interface LocalRoomState {
   meta: RoomMeta;
   peers: PeerInfo[];
   waiting: WaitingGuest[];
+  benched: Set<string>;
   messages: ChatMessage[];
   blockedClientIds: string[];
   admittedClientIds: string[];
@@ -64,6 +65,7 @@ export class LocalRoomWsHub {
         },
         peers: [],
         waiting: [],
+        benched: new Set<string>(),
         messages: [],
         blockedClientIds: [],
         admittedClientIds: [],
@@ -263,7 +265,7 @@ export class LocalRoomWsHub {
       }
       sockSet.add(ws);
 
-      if (room.meta.waitingRoom && !shouldBeHost && !room.admittedClientIds.includes(clientId)) {
+      if (!shouldBeHost && (room.benched.has(clientId) || (room.meta.waitingRoom && !room.admittedClientIds.includes(clientId)))) {
         this.socketMeta.set(ws, { roomCode: code, peerId, status: 'waiting' });
         if (!room.waiting.some((w) => w.peerId === peerId)) {
           room.waiting.push({
@@ -697,6 +699,7 @@ export class LocalRoomWsHub {
               speaking: false,
               joinedAt: Date.now(),
             };
+            room.benched.delete(info.clientId);
             room.peers.push(info);
             if (socks) {
               for (const s of socks) {
@@ -711,6 +714,28 @@ export class LocalRoomWsHub {
                 });
               }
             }
+          }
+        }
+      } else if (hostAct === 'admitAll') {
+        for (const w of [...room.waiting]) {
+          if (room.peers.length >= MAX_ROOM_PARTICIPANTS) break;
+          this.handleMessage(ws, code, { type: 'host:action', action: 'admit', targetPeerId: w.peerId, roomCode: code });
+        }
+      } else if (hostAct === 'toWaiting') {
+        for (const p of room.peers.filter((x) => x.peerId !== peerId && (!targetPeerId || x.peerId === targetPeerId))) {
+          room.benched.add(p.clientId);
+          room.peers = room.peers.filter((x) => x.peerId !== p.peerId);
+          if (room.meta.emitterPeerId === p.peerId) {
+            room.meta.emitterPeerId = null;
+            room.meta.broadcast = defaultBroadcast();
+          }
+          if (room.meta.spotlightPeerId === p.peerId) room.meta.spotlightPeerId = null;
+          const socks = room.socketsByPeer.get(p.peerId);
+          if (!socks?.size) continue;
+          room.waiting.push({ peerId: p.peerId, clientId: p.clientId, name: p.name, initial: p.initial, micOn: false, camOn: p.camOn, requestedAt: Date.now() });
+          for (const s of socks) {
+            this.socketMeta.set(s, { roomCode: code, peerId: p.peerId, status: 'waiting' });
+            this.sendWs(s, { type: 'room:waiting', roomCode: code, name: p.name });
           }
         }
       } else if (hostAct === 'reject' && targetPeerId) {

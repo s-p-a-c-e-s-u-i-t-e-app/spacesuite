@@ -1,5 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## Sala de espera desde dentro — rama `sala-espera`, SIN publicar
+- Anfitrión manda a espera a uno (o varios, uno por uno) o a todos; "Admitir a todos" los regresa. Recargar no lo salta.
+- La 9.8 ya está publicada (`8c41ed4`; para volver atrás: `9e83fbc`). Al publicar esto: subir versión y caché de sw.js.
+
 ## 9.8 — revisada, SIN publicar
 - Silenciar (anfitrión o Administración) es callado y BLOQUEA el micro hasta "Permitir micro"; recargar no lo quita.
 - Pedir cámara abre una ventana al invitado: encenderla o salir de la sala.

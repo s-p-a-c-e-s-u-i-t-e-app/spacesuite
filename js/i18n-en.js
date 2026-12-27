@@ -14,6 +14,11 @@ Tu estado|Your status
 Silenciar|Mute
 Silenciar a todos|Mute everyone
 Permitir micros|Allow mics
+Todos a espera|All to waiting room
+A espera|To waiting room
+A sala de espera|Sent to waiting room
+Admitir a todos|Admit everyone
+Admitiendo|Admitting
 Permitir micro|Allow mic
 Bloqueado|Locked
 Bloqueado por el anfitrión|Locked by the host

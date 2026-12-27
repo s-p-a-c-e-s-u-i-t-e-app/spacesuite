@@ -1455,7 +1455,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           }
           <small class="px-title">Tu estado</small>
           <div class="px-row">${['Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px" data-status="${t}">${t}</button>`).join('')}<button type="button" class="px" data-status="">Disponible</button></div>
-          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button><button type="button" class="px" data-host="allowMic">Permitir micros</button></div>' : ''}
+          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button><button type="button" class="px" data-host="allowMic">Permitir micros</button><button type="button" class="px" data-host="toWaiting">Todos a espera</button></div>' : ''}
           ${orderedPeers
             .map((p) => {
               const isMe = p.peerId === self?.peerId;
@@ -1466,7 +1466,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <span>
                     <b class="ss-person">${isMe ? 'Tú' : esc(p.name)}</b>
                     <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''} · Cam ${p.camOn ? 'sí' : 'no'} · Mic ${p.micOn ? 'sí' : 'no'}${p.status ? ` · ${esc(p.status)}` : ''}</small>
-                    ${isHost && !isMe ? `<span class="px-row"><button type="button" class="px" data-host="${p.micHeld ? 'allowMic' : 'muteMic'}" data-peer="${esc(p.peerId)}">${p.micHeld ? 'Permitir micro' : 'Silenciar'}</button>${!p.camOn ? `<button type="button" class="px" data-host="askCam" data-peer="${esc(p.peerId)}">${p.camAsked ? 'Pedir otra vez' : 'Pedir cámara'}</button>` : ''}</span>` : ''}
+                    ${isHost && !isMe ? `<span class="px-row"><button type="button" class="px" data-host="${p.micHeld ? 'allowMic' : 'muteMic'}" data-peer="${esc(p.peerId)}">${p.micHeld ? 'Permitir micro' : 'Silenciar'}</button>${!p.camOn ? `<button type="button" class="px" data-host="askCam" data-peer="${esc(p.peerId)}">${p.camAsked ? 'Pedir otra vez' : 'Pedir cámara'}</button>` : ''}<button type="button" class="px" data-host="toWaiting" data-peer="${esc(p.peerId)}">A espera</button></span>` : ''}
                   </span>
                   <div class="ss-acts">
                   ${
@@ -1713,6 +1713,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media') +
           row('Prueba de sonido', '', 'sound-test'),
         host: () =>
+          (waiting.length > 1 ? '<div class="px-row"><button type="button" class="px" data-host="admitAll">Admitir a todos</button></div>' : '') +
           (waiting.length
             ? waiting.map((w) => `<div class="row"><span><b>${esc(w.name)}</b><small>Quiere entrar</small></span><button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button><button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button></div>`).join('')
             : '<div class="row"><span><b>Nadie esperando</b><small>Aquí aparece quien pida entrar</small></span></div>') +
