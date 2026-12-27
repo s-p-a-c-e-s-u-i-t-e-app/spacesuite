@@ -1,10 +1,17 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 9.6 (26 dic) — SIN publicar, rama `deslizar-9.6`
+## RELEVO (26 dic, 22:46) — leer esto primero
+- En producción: 9.6 (`main`). Dueño trabaja desde el celular, en español; directo y sin rodeos. No publicar sin que diga "publica" o "aplicar".
+- Falta probar en celulares reales: Transmitir (barra), deslizar entre vistas, ES/EN, paneles, video/audio con 2+ personas.
+- Inglés: texto nuevo = línea nueva en `js/i18n-en.js`. Pueden quedar frases sueltas.
+- Pendientes anteriores: planes y cobro validados en servidor (no poner SUITES=1; faltan correo del responsable y respuesta de Clip), probar más de 12 personas.
+- No tocar NEXO. No quitar funciones. Nada de emojis, neón ni iconos genéricos.
+
+## 9.6 (26 dic) — publicada en `main` con permiso del dueño ("Aplicar")
 - Deslizar izquierda/derecha cambia Cuadrícula → Destacado → Panorama con transición. Con el dedo no funcionaba: el navegador cancelaba los eventos pointer; ahora usa touch.
 - Botón Transmitir directo en la barra de la sala (sigue también dentro de Invitar).
 - S grande en el inicio con cuenta; paneles en azul y blanco sobre fondo más oscuro.
-- Probado solo simulado, con 1 persona. Para publicar: unir a `main` con permiso. Para volver atrás: `45656ae` (9.5).
+- Probado solo simulado, con 1 persona. Para volver atrás: `45656ae` (9.5).
 
 ## 9.5 (26 dic) — publicada en `main` con permiso del dueño ("Aplicar")
 - Inglés en toda la app (`js/i18n-en.js`: "español|english"; texto nuevo = línea nueva) y en términos y privacidad (traducción de referencia).
