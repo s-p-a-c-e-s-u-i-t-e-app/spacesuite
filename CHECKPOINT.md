@@ -2,6 +2,8 @@
 
 ## 9.6 (26 dic) — SIN publicar, rama `deslizar-9.6`
 - Deslizar izquierda/derecha cambia Cuadrícula → Destacado → Panorama con transición. Con el dedo no funcionaba: el navegador cancelaba los eventos pointer; ahora usa touch.
+- Botón Transmitir directo en la barra de la sala (sigue también dentro de Invitar).
+- S grande en el inicio con cuenta; paneles en azul y blanco sobre fondo más oscuro.
 - Probado solo simulado, con 1 persona. Para publicar: unir a `main` con permiso. Para volver atrás: `45656ae` (9.5).
 
 ## 9.5 (26 dic) — publicada en `main` con permiso del dueño ("Aplicar")

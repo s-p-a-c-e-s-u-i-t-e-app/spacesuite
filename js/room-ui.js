@@ -1671,7 +1671,10 @@ export class RoomController {
         <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
           ${iconCam(!st.self.camOn)}<span class="lb">Cámara</span>
         </button>
-        <button type="button" class="orb ${this.fan === 'share' || isBroadcastLive ? 'active-mint' : ''}" id="tIn" aria-label="Compartir e invitar" aria-expanded="${this.fan === 'share'}">
+        ${canBroadcast() || isSelfEmitter ? `<button type="button" class="orb ss-broadcast-btn ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener' : 'Transmitir'}">
+          ${iconScreenShare()}<span class="lb">${isSelfEmitter ? 'Detener' : 'Transmitir'}</span>
+        </button>` : ''}
+        <button type="button" class="orb ${this.fan === 'share' ? 'active-mint' : ''}" id="tIn" aria-label="Compartir e invitar" aria-expanded="${this.fan === 'share'}">
           ${thin('<path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')}<span class="lb">Invitar</span>
         </button>
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">

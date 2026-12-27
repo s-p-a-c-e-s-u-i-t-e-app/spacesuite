@@ -627,3 +627,18 @@ html[lang="en"] body #landing-screen .action-group::before { content: 'You open 
 /* 9.6: el gesto horizontal es de la app (cambia la vista) cuando solo hay una página */
 body #room-root #ss-workspace:not(.has-screen), body #room-root #ss-workspace:not(.has-screen) * { touch-action: pan-x pan-y pinch-zoom; }
 body #room-root #ss-workspace:not(.has-screen):not(.has-pages), body #room-root #ss-workspace:not(.has-screen):not(.has-pages) * { touch-action: pan-y pinch-zoom; }
+
+/* 9.6: la S grande en el inicio con cuenta */
+:root body .ss-marca { flex-direction: column !important; align-items: center; justify-content: center; gap: 8px !important; }
+:root body .ss-marca svg { width: auto !important; height: 84px !important; }
+
+/* 9.6: paneles combinados en azul y blanco para que se lean */
+body .sheet h2, body .sheet h3, body .sheet .suite-tabs button, body .sheet .row b, body .sheet .cs-row b, body .sheet [class*="head"] b { color: #aebcff !important; text-shadow: 0 1px 3px #000; }
+body .sheet svg:not([class*="flag"]), body .sheet .suite-tabs button svg, body .sheet .ss-opt svg, body .sheet .row svg { color: #8ea2ff !important; }
+body .sheet svg [fill="#fff"], body .sheet svg[fill="#fff"] { fill: #8ea2ff !important; }
+body .sheet p, body .sheet small, body .sheet label, body .sheet .row span { color: #fff !important; opacity: 1 !important; text-shadow: 0 1px 3px #000; }
+body #room-root .sheet, body .sheet { background: rgba(2, 4, 12, 0.78) !important; }
+body .sheet .suite-tabs button.on, body .sheet .suite-tabs button.a, body .sheet .suite-tabs button[aria-selected="true"] { color: #fff !important; }
+body #room-root #ui #dock.ss-hud-dock .ss-broadcast-btn svg { transform: scale(0.8); }
+body .sheet .suite-tabs button { opacity: 1 !important; }
+body .sheet .suite-tabs button svg { opacity: 1 !important; }
