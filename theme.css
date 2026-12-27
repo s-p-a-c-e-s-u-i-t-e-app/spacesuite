@@ -659,3 +659,12 @@ body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }
 .ss-camask button { min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font: inherit; }
 .ss-camask button.on { background: #fff; border-color: #fff; color: #05050f; }
 #room-root .orb[data-dock="mic"]:disabled { opacity: .45; }
+
+/* Pausa con anuncio: tapa la sala */
+.ss-pause { position: fixed; inset: 0; z-index: 2147482000; display: grid; place-items: center; overflow: auto; padding: 24px; background: #02020a; pointer-events: auto; }
+.ss-pause > div { display: grid; gap: 12px; justify-items: center; width: min(320px, 100%); text-align: center; color: #fff; font: 300 .9rem var(--sys, sans-serif); }
+.ss-pause b { font-weight: 500; font-size: 1.2rem; }
+.ss-pause img { width: 100%; max-height: 45vh; object-fit: cover; border-radius: 18px; }
+.ss-pause small { opacity: .7; }
+.ss-pause button { width: 100%; min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font: inherit; }
+.ss-pause button.on { background: #fff; border-color: #fff; color: #05050f; }

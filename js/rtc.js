@@ -665,10 +665,24 @@ export class RoomEngine {
       el.setAttribute('playsinline', '');
       el.dataset.remoteAudio = key;
       el.srcObject = new MediaStream([track]);
+      el.muted = this._roomQuiet();
       document.body.appendChild(el);
       this._audioEls.set(key, el);
       el.play().catch(() => this._armAudioUnlock());
     }
+  }
+
+  _roomQuiet() {
+    return Boolean(this.state.meta?.pause || this.state.meta?.audioOff);
+  }
+
+  // Aplica la pausa y el audio apagado: nadie oye, y en pausa tampoco sale tu micro
+  _applyRoomQuiet(meta, self) {
+    const quiet = Boolean(meta?.pause || meta?.audioOff);
+    for (const el of this._audioEls.values()) el.muted = quiet;
+    this.state.localStream?.getAudioTracks().forEach((t) => {
+      t.enabled = Boolean(self?.micOn && !self?.micHeld && !meta?.pause);
+    });
   }
 
   _armAudioUnlock() {
@@ -913,7 +927,9 @@ export class RoomEngine {
         this.state.localStream?.getAudioTracks().forEach((t) => (t.enabled = false));
         this.state.broadcastStream?.getTracks().forEach((t) => t.stop());
         this.state.screenStream?.getTracks().forEach((t) => t.stop());
+        // Un solo cambio con el estado, para que no parezca que todos se salieron
         this._emit({
+          status: 'waiting',
           peers: [],
           typingPeers: [],
           broadcastStream: null,
@@ -952,9 +968,7 @@ export class RoomEngine {
         status: 'connected',
       });
       // Al reconectar el motor de video se cerró: hay que encenderlo otra vez
-      this.state.localStream?.getAudioTracks().forEach((t) => {
-        t.enabled = Boolean(msg.self.micOn);
-      });
+      this._applyRoomQuiet(msg.meta, msg.self);
       this._startOrRefreshSfuPublish();
       return;
     }
@@ -965,7 +979,7 @@ export class RoomEngine {
       const incomingIds = new Set(incomingPeers.map((p) => p.peerId));
       const nextTyping = this.state.typingPeers.filter((tp) => incomingIds.has(tp.peerId));
       if (msg.meta?.mode) this.roomMode = msg.meta.mode;
-      if (updatedSelf?.micHeld) this.state.localStream?.getAudioTracks().forEach((t) => (t.enabled = false));
+      this._applyRoomQuiet(msg.meta || this.state.meta, updatedSelf);
       this._applyRoomStatePatch({
         peers: incomingPeers,
         self: updatedSelf,

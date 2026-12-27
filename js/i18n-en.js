@@ -19,6 +19,13 @@ A espera|To waiting room
 A sala de espera|Sent to waiting room
 Admitir a todos|Admit everyone
 Admitiendo|Admitting
+Pausa|Pause
+Reanudar|Resume
+Todos ven el anuncio|Everyone sees the ad
+Muestra el anuncio a todos|Shows the ad to everyone
+Silenciar audio de la sala|Mute room audio
+Nadie oye nada|Nobody hears anything
+Se oye normal|Audio is on
 Permitir micro|Allow mic
 Bloqueado|Locked
 Bloqueado por el anfitrión|Locked by the host

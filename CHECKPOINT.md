@@ -2,6 +2,7 @@
 
 ## Sala de espera desde dentro — rama `sala-espera`, SIN publicar
 - Anfitrión manda a espera a uno (o varios, uno por uno) o a todos; "Admitir a todos" los regresa. Recargar no lo salta.
+- Pausa con anuncio propio ("Tu llave"; falta el comercial definitivo) y "Silenciar audio de la sala" (nadie oye). Sin ver en celular.
 - La 9.8 ya está publicada (`8c41ed4`; para volver atrás: `9e83fbc`). Al publicar esto: subir versión y caché de sw.js.
 
 ## 9.8 — revisada, SIN publicar

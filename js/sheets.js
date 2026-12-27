@@ -1721,6 +1721,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
           toggle('Sala de espera', meta?.waitingRoom ? 'Tú apruebas cada entrada' : 'Entrada directa', meta?.waitingRoom, 'data-mod="waitingRoom"') +
           toggle('Cerrar la puerta', meta?.locked ? 'Nadie más puede entrar' : 'Abierta', meta?.locked, 'data-mod="lock"') +
           head('Sala') +
+          toggle('Pausa', meta?.pause ? 'Todos ven el anuncio' : 'Muestra el anuncio a todos', meta?.pause, 'data-mod="pause"') +
+          toggle('Silenciar audio de la sala', meta?.audioOff ? 'Nadie oye nada' : 'Se oye normal', meta?.audioOff, 'data-mod="audioOff"') +
           row('Moderar participantes', 'Dar escenario o sacar a alguien', 'open-people') +
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,

@@ -636,6 +636,10 @@ export class LocalRoomWsHub {
         room.meta.locked = Boolean(body.value);
       } else if (hostAct === 'waitingRoom') {
         room.meta.waitingRoom = Boolean(body.value);
+      } else if (hostAct === 'pause') {
+        room.meta.pause = Boolean(body.value);
+      } else if (hostAct === 'audioOff') {
+        room.meta.audioOff = Boolean(body.value);
       } else if (hostAct === 'spotlight') {
         room.meta.spotlightPeerId = targetPeerId;
       } else if (hostAct === 'grantEmitter') {

@@ -221,6 +221,8 @@ export class RoomDurableObject {
     room.heldClientIds = [];
     room.askedCamClientIds = [];
     room.benchedClientIds = [];
+    room.meta.pause = false;
+    room.meta.audioOff = false;
     room.accounts = {};
     room.meta.locked = false;
     room.meta.waitingRoom = true;
@@ -525,6 +527,8 @@ export class RoomDurableObject {
         room.heldClientIds = [];
         room.askedCamClientIds = [];
         room.benchedClientIds = [];
+        room.meta.pause = false;
+        room.meta.audioOff = false;
         room.messages = [];
       }
       // Sala vacía = reunión nueva: no se hereda el chat ni los admitidos de la anterior
@@ -1130,6 +1134,10 @@ export class RoomDurableObject {
         room.meta.locked = Boolean(body.value);
       } else if (hostAct === 'waitingRoom') {
         room.meta.waitingRoom = Boolean(body.value);
+      } else if (hostAct === 'pause') {
+        room.meta.pause = Boolean(body.value);
+      } else if (hostAct === 'audioOff') {
+        room.meta.audioOff = Boolean(body.value);
       } else if (hostAct === 'spotlight') {
         room.meta.spotlightPeerId = targetPeerId;
       } else if (hostAct === 'grantEmitter') {

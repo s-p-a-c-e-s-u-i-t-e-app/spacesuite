@@ -448,6 +448,35 @@ export class RoomController {
     this.camAskEl = el;
   }
 
+  // Pausa: tapa la sala de todos con el anuncio; el anfitrión la reanuda
+  _syncPause(st) {
+    const on = st.status === 'connected' && Boolean(st.meta?.pause);
+    const role = st.self?.role;
+    if (this.pauseEl && (!on || this.pauseEl.dataset.role !== role)) {
+      this.pauseEl.remove();
+      this.pauseEl = null;
+    }
+    if (!on || this.pauseEl?.isConnected) return;
+    const host = role === 'host';
+    const el = document.createElement('div');
+    el.className = 'ss-pause';
+    el.dataset.role = role;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div><b>En pausa</b><img src="/assets/brand/llave-tres.jpg" alt="" />
+      <strong>Tu llave</strong><small>Que nadie se quede fuera: más gente, más tiempo, más noche</small>
+      <button type="button" class="${host ? 'on' : ''}">${host ? 'Reanudar' : 'Salir de la sala'}</button></div>`;
+    el.querySelector('button').addEventListener('click', () => {
+      if (host) return this.engine.hostAction('pause', { value: false });
+      this.endTitle = 'Sesión finalizada';
+      this.sheet = null;
+      this.mediaBroadcaster.stopPlayback();
+      this.engine.leaveRoom();
+    });
+    document.body.appendChild(el);
+    this.pauseEl = el;
+  }
+
   _cycleView(step) {
     const modes = ['grid', 'focus', 'cinema'];
     const next = modes[(modes.indexOf(this.viewMode) + step + modes.length) % modes.length];
@@ -780,6 +809,7 @@ export class RoomController {
     }
 
     this._syncCamRequest(st);
+    this._syncPause(st);
 
     this.skBubble?.update(st, { hidden: this.chatOpen });
 
@@ -1199,7 +1229,7 @@ export class RoomController {
       this.stageStandbyEl.hidden = true;
       this.stageVidEl.hidden = false;
       this._setVideoStream(this.stageVidEl, stream, {
-        muted: isSelfEmitter,
+        muted: isSelfEmitter || Boolean(st.meta?.pause || st.meta?.audioOff),
         mirror: false,
         filterId: '',
         onBlockedAudio: () => {
@@ -1740,14 +1770,14 @@ export class RoomController {
     } else if (this.sheet === 'view') {
       sheetSig += `|${this.fitContain}|${this.viewMode}|${this.prefs.orientation}|${st.facingMode}|${st.self?.isEmitter}`;
     } else if (this.sheet === 'mod') {
-      sheetSig += `|${st.waiting.map((w) => w.peerId).join(',')}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
+      sheetSig += `|${st.waiting.map((w) => w.peerId).join(',')}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
     } else if (this.sheet === 'app') {
       sheetSig += `|${this.appTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.user?.role}|${this.user?.email}`;
     } else if (this.sheet === 'acct') {
       sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${st.self?.micHeld}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
       sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}${p.micHeld}${p.camAsked}`).join()}`;
-      sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     } else if (this.sheet === 'leave-confirm') {
@@ -2130,7 +2160,8 @@ export class RoomController {
   _resumeStageAudio() {
     if (!this.stageVidEl || !this.stageVidEl.srcObject) return;
     const isSelfEmitter = this.engine.state.meta?.emitterPeerId === this.engine.state.self?.peerId;
-    if (!isSelfEmitter) {
+    const meta = this.engine.state.meta;
+    if (!isSelfEmitter && !meta?.pause && !meta?.audioOff) {
       this.stageVidEl.muted = false;
       this.stageVidEl.volume = 1;
       this.stageVidEl.play().then(() => {
@@ -2971,6 +3002,10 @@ export class RoomController {
           const next = !meta?.waitingRoom;
           this.engine.hostAction('waitingRoom', { value: next });
           this.showToast(next ? 'Sala de espera activa' : 'Entrada directa activa');
+        } else if (modAct === 'pause') {
+          this.engine.hostAction('pause', { value: !meta?.pause });
+        } else if (modAct === 'audioOff') {
+          this.engine.hostAction('audioOff', { value: !meta?.audioOff });
         } else if (modAct === 'endRoom') {
           this._setSheet('leave-confirm');
         }
@@ -3127,6 +3162,7 @@ export class RoomController {
   destroy() {
     this._destroyed = true;
     this.camAskEl?.remove();
+    this.pauseEl?.remove();
     window.clearTimeout(this._renderTimer);
     this.skBubble?.destroy();
     if (this.speechRecognizer) {

@@ -211,6 +211,9 @@ export interface RoomMeta {
   pass?: string;
   locked: boolean;
   waitingRoom: boolean;
+  // Pausa con anuncio y audio de la sala apagado
+  pause?: boolean;
+  audioOff?: boolean;
   hostId: string | null;
   startedAt: number;
   spotlightPeerId: string | null;
