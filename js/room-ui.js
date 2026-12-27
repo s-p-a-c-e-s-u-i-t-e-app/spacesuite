@@ -437,6 +437,12 @@ export class RoomController {
     this.viewMode = next;
     this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[next]}`);
     this._renderAll();
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.carouselTrackEl.animate(
+        [{ transform: `translateX(${step * 28}%) scale(0.9)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 360, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.08)' },
+      );
+    }
   }
 
   // Dos toques: muestra u oculta la barra de arriba (con los botones a la vista)
@@ -1448,6 +1454,7 @@ export class RoomController {
 
   _updateCarouselDots(total) {
     this.carouselDotsEl.hidden = total <= 1;
+    this.workspaceEl.classList.toggle('has-pages', total > 1);
     if (total <= 1) return;
     const html = Array.from({ length: total }, (_, idx) => {
       return `<button type="button" class="ss-cdot ${this.carouselPage === idx ? 'on' : ''}" data-cdot="${idx}" aria-label="Bloque ${idx + 1}"></button>`;
@@ -2175,7 +2182,8 @@ export class RoomController {
         const dy = e.clientY - from.y;
         if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) {
           // Con varias páginas de cámaras, deslizar pasa de página
-          if (from.pages || this.sheet || this.studioOpen || this.fan) return;
+          // Con el dedo lo atienden los eventos touch; aquí solo el ratón
+          if (e.pointerType !== 'mouse' || from.pages || this.sheet || this.studioOpen || this.fan) return;
           return this._cycleView(dx < 0 ? 1 : -1);
         }
         if (Math.hypot(dx, dy) > 12) return;
@@ -2194,6 +2202,31 @@ export class RoomController {
       const track = this.carouselTrackEl;
       this._touchFrom = { x: e.clientX, y: e.clientY, pages: Boolean(track && track.scrollWidth > track.clientWidth + 4) };
     });
+
+    // Deslizar con el dedo cambia la vista. Se usan eventos touch porque el
+    // navegador cancela los pointer cuando toma el gesto como desplazamiento.
+    let swipe = null;
+    this.workspaceEl.addEventListener('touchstart', (e) => {
+      swipe = null;
+      if (e.touches.length !== 1 || e.target.closest('.orb, button:not(.ss-ctile), input, textarea, a, #chatp, #skb, #dock')) return;
+      const t = this.carouselTrackEl;
+      swipe = {
+        x: e.touches[0].clientX, y: e.touches[0].clientY,
+        // con varias páginas, solo cambia de vista al seguir deslizando desde una orilla
+        first: t.scrollLeft <= 4, last: t.scrollLeft + t.clientWidth >= t.scrollWidth - 4,
+      };
+    }, { passive: true });
+    this.workspaceEl.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
+    this.workspaceEl.addEventListener('touchend', (e) => {
+      const from = swipe;
+      swipe = null;
+      if (!from || e.touches.length || this.chatOpen || this.sheet || this.studioOpen || this.fan) return;
+      if (this.workspaceEl.classList.contains('has-screen')) return;
+      const dx = e.changedTouches[0].clientX - from.x;
+      const dy = e.changedTouches[0].clientY - from.y;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+      if (dx < 0 ? from.last : from.first) this._cycleView(dx < 0 ? 1 : -1);
+    }, { passive: true });
 
     this._onUserActivity = () => {
       if (!document.body.classList.contains('hud-off')) {

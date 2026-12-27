@@ -1,5 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.6 (26 dic) — SIN publicar, rama `deslizar-9.6`
+- Deslizar izquierda/derecha cambia Cuadrícula → Destacado → Panorama con transición. Con el dedo no funcionaba: el navegador cancelaba los eventos pointer; ahora usa touch.
+- Probado solo simulado, con 1 persona. Para publicar: unir a `main` con permiso. Para volver atrás: `45656ae` (9.5).
+
 ## 9.5 (26 dic) — publicada en `main` con permiso del dueño ("Aplicar")
 - Inglés en toda la app (`js/i18n-en.js`: "español|english"; texto nuevo = línea nueva) y en términos y privacidad (traducción de referencia).
 - Botón ES/EN arriba a la derecha con banderas redondas (México y España; EE. UU. y Reino Unido).

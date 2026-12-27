@@ -401,6 +401,7 @@ Quitar veto|Lift ban
 Vetar|Ban
 Descartar|Dismiss
 Sin eventos.|No events.
+Vista: {}|View: {}
 Muy pronto. Todavía no se cobra nada.|Coming soon. Nothing is charged yet.
 {} de {}|{} of {}
 Borrar esta foto?|Delete this photo?

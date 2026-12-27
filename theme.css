@@ -623,3 +623,7 @@ body #chatp .rx-chip.on { border-bottom: 2px solid var(--chat-bubble-border); }
 #ss-lang button:active { transform: translateY(-3px) scale(1.1); }
 #ss-lang svg { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
 html[lang="en"] body #landing-screen .action-group::before { content: 'You open the door.\A Your key to private access'; }
+
+/* 9.6: el gesto horizontal es de la app (cambia la vista) cuando solo hay una página */
+body #room-root #ss-workspace:not(.has-screen), body #room-root #ss-workspace:not(.has-screen) * { touch-action: pan-x pan-y pinch-zoom; }
+body #room-root #ss-workspace:not(.has-screen):not(.has-pages), body #room-root #ss-workspace:not(.has-screen):not(.has-pages) * { touch-action: pan-y pinch-zoom; }
