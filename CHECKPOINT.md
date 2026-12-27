@@ -1,7 +1,8 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
 ## 9.8 — SIN publicar
-- Silenciar (anfitrión o Administración) es callado: el invitado no ve aviso. Pedir cámara sí avisa.
+- Silenciar (anfitrión o Administración) es callado y BLOQUEA el micro hasta "Permitir micro"; recargar no lo quita.
+- Pedir cámara abre una ventana al invitado: encenderla o salir de la sala.
 - Arreglado: había dos manejadores de `host:mute`; servidor local ya soporta silenciar, pedir cámara y estado.
 - Sin destello al tocar. Barras de arriba y abajo fijas; el toque solo muestra/oculta los modos de vista.
 - Solo compilado; falta verlo en cel real.

@@ -114,6 +114,9 @@ export interface PublishedTrackRef {
 
 export interface PeerInfo {
   status?: string;
+  // El anfitrión bloqueó su micrófono / le pidió encender la cámara
+  micHeld?: boolean;
+  camAsked?: boolean;
   // Su app sabe conectar video directo
   direct?: boolean;
   peerId: string;

@@ -1455,7 +1455,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           }
           <small class="px-title">Tu estado</small>
           <div class="px-row">${['Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px" data-status="${t}">${t}</button>`).join('')}<button type="button" class="px" data-status="">Disponible</button></div>
-          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button></div>' : ''}
+          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button><button type="button" class="px" data-host="allowMic">Permitir micros</button></div>' : ''}
           ${orderedPeers
             .map((p) => {
               const isMe = p.peerId === self?.peerId;
@@ -1466,7 +1466,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <span>
                     <b class="ss-person">${isMe ? 'Tú' : esc(p.name)}</b>
                     <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''} · Cam ${p.camOn ? 'sí' : 'no'} · Mic ${p.micOn ? 'sí' : 'no'}${p.status ? ` · ${esc(p.status)}` : ''}</small>
-                    ${isHost && !isMe ? `<span class="px-row">${p.micOn ? `<button type="button" class="px" data-host="muteMic" data-peer="${esc(p.peerId)}">Silenciar</button>` : ''}${!p.camOn ? `<button type="button" class="px" data-host="askCam" data-peer="${esc(p.peerId)}">Pedir cámara</button>` : ''}</span>` : ''}
+                    ${isHost && !isMe ? `<span class="px-row"><button type="button" class="px" data-host="${p.micHeld ? 'allowMic' : 'muteMic'}" data-peer="${esc(p.peerId)}">${p.micHeld ? 'Permitir micro' : 'Silenciar'}</button>${!p.camOn ? `<button type="button" class="px" data-host="askCam" data-peer="${esc(p.peerId)}">${p.camAsked ? 'Pedir otra vez' : 'Pedir cámara'}</button>` : ''}</span>` : ''}
                   </span>
                   <div class="ss-acts">
                   ${
@@ -1642,7 +1642,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           }
           ${avatar ? '<button type="button" class="row ss-opt" data-act="remove-avatar"><span><b>Quitar foto</b><small>Vuelves a la S</small></span></button>' : ''}
           <h3 class="ss-group">En esta sala</h3>
-          <button type="button" class="row ss-opt" data-act="toggle-mic" aria-pressed="${Boolean(self?.micOn)}"><span><b>Micrófono</b><small>${self?.micOn ? 'Te escuchan' : 'En silencio'}</small></span><i class="ss-sw"></i></button>
+          <button type="button" class="row ss-opt" data-act="toggle-mic" aria-pressed="${Boolean(self?.micOn)}"><span><b>Micrófono</b><small>${self?.micHeld ? 'Bloqueado por el anfitrión' : self?.micOn ? 'Te escuchan' : 'En silencio'}</small></span><i class="ss-sw"></i></button>
           <button type="button" class="row ss-opt" data-act="toggle-cam" aria-pressed="${Boolean(self?.camOn)}"><span><b>Cámara</b><small>${self?.camOn ? 'Te ven' : 'Apagada'}</small></span><i class="ss-sw"></i></button>
           <button type="button" class="row ss-opt" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}"><span><b>Pedir la palabra</b><small>${self?.handRaised ? 'Tu mano está arriba' : 'Levanta la mano'}</small></span><i class="ss-sw"></i></button>
           <div class="row">

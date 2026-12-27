@@ -950,6 +950,7 @@ export class RoomEngine {
       const incomingIds = new Set(incomingPeers.map((p) => p.peerId));
       const nextTyping = this.state.typingPeers.filter((tp) => incomingIds.has(tp.peerId));
       if (msg.meta?.mode) this.roomMode = msg.meta.mode;
+      if (updatedSelf?.micHeld) this.state.localStream?.getAudioTracks().forEach((t) => (t.enabled = false));
       this._applyRoomStatePatch({
         peers: incomingPeers,
         self: updatedSelf,
@@ -1278,6 +1279,7 @@ export class RoomEngine {
     const current = this.state.self;
     if (!current) return;
     const nextMic = !current.micOn;
+    if (nextMic && current.micHeld) return;
 
     let aTrack = this.state.localStream?.getAudioTracks().find((t) => t.readyState === 'live' && !t.muted) || null;
     if (nextMic) {

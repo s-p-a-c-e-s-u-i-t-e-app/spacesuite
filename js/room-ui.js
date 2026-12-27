@@ -421,6 +421,33 @@ export class RoomController {
   // Las barras de arriba y abajo quedan fijas: ya no hay ocultado automático
   _resetHudTimer() {}
 
+  // Petición de cámara: el invitado la enciende o sale de la sala
+  _syncCamRequest(st) {
+    const needed = st.status === 'connected' && st.self?.camAsked && !st.self?.camOn;
+    if (!needed) {
+      this.camAskEl?.remove();
+      this.camAskEl = null;
+      return;
+    }
+    if (this.camAskEl?.isConnected) return;
+    const el = document.createElement('div');
+    el.className = 'ss-camask';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div><b>El anfitrión te pide encender la cámara</b>
+      <small>Para seguir en la sala, enciéndela. Si no enciende, permite la cámara en tu navegador.</small>
+      <button type="button" class="on">Encender cámara</button><button type="button" class="out">Salir de la sala</button></div>`;
+    el.querySelector('.on').addEventListener('click', () => this.engine.toggleCam());
+    el.querySelector('.out').addEventListener('click', () => {
+      this.endTitle = 'Sesión finalizada';
+      this.sheet = null;
+      this.mediaBroadcaster.stopPlayback();
+      this.engine.leaveRoom();
+    });
+    document.body.appendChild(el);
+    this.camAskEl = el;
+  }
+
   _cycleView(step) {
     const modes = ['grid', 'focus', 'cinema'];
     const next = modes[(modes.indexOf(this.viewMode) + step + modes.length) % modes.length];
@@ -751,6 +778,8 @@ export class RoomController {
       this.showToast(st.hostCall.text);
       this._notifySystem('spaceSUITE', st.hostCall.text);
     }
+
+    this._syncCamRequest(st);
 
     this.skBubble?.update(st, { hidden: this.chatOpen });
 
@@ -1577,6 +1606,7 @@ export class RoomController {
       st.self.role,
       st.self.camOn,
       st.self.micOn,
+      st.self.micHeld,
       this.engine.isMicUnlocked(),
       st.peers.length,
       st.roomCapacity,
@@ -1647,8 +1677,8 @@ export class RoomController {
       ${fanItems ? `<div class="ss-fan">${fanItems}</div>` : ''}
 
       <div class="ctl ss-hud-dock" id="dock">
-        <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}">
-          ${iconMic(!st.self.micOn)}<span class="lb">Micro</span>
+        <button type="button" class="orb tg" data-dock="mic" aria-pressed="${Boolean(st.self.micOn)}" aria-label="${st.self.micHeld ? 'Micrófono bloqueado por el anfitrión' : st.self.micOn ? 'Silenciar micrófono' : 'Activar micrófono'}" ${st.self.micHeld ? 'disabled' : ''}>
+          ${iconMic(!st.self.micOn)}<span class="lb">${st.self.micHeld ? 'Bloqueado' : 'Micro'}</span>
         </button>
         <button type="button" class="orb tg" data-dock="cam" aria-pressed="${Boolean(st.self.camOn)}" aria-label="${st.self.camOn ? 'Detener cámara' : 'Iniciar cámara'}">
           ${iconCam(!st.self.camOn)}<span class="lb">Cámara</span>
@@ -1710,9 +1740,9 @@ export class RoomController {
     } else if (this.sheet === 'app') {
       sheetSig += `|${this.appTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.user?.role}|${this.user?.email}`;
     } else if (this.sheet === 'acct') {
-      sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
+      sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${st.self?.micHeld}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
-      sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}`).join()}`;
+      sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}${p.micHeld}${p.camAsked}`).join()}`;
       sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
@@ -2859,7 +2889,7 @@ export class RoomController {
       const hostBtn = e.target.closest('[data-host]');
       if (hostBtn) {
         this.engine.hostAction(hostBtn.dataset.host, { targetPeerId: hostBtn.dataset.peer });
-        return this.showToast(hostBtn.dataset.host === 'askCam' ? 'Petición enviada' : 'Micrófono apagado');
+        return this.showToast({ askCam: 'Petición enviada', muteMic: 'Micrófono bloqueado', allowMic: 'Micrófono permitido' }[hostBtn.dataset.host]);
       }
       const kickBtn = e.target.closest('[data-kick]');
       if (kickBtn) {
@@ -3092,6 +3122,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    this.camAskEl?.remove();
     window.clearTimeout(this._renderTimer);
     this.skBubble?.destroy();
     if (this.speechRecognizer) {

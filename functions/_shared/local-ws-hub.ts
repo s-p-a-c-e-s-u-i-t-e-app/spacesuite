@@ -358,7 +358,10 @@ export class LocalRoomWsHub {
         sender.camOn = room.meta.emitterPeerId === peerId ? false : rawPatch.camOn;
       }
       if (typeof rawPatch.status === 'string' && ['', 'Vuelvo enseguida', 'En pausa', 'No disponible'].includes(rawPatch.status)) sender.status = rawPatch.status;
-      if (rawPatch.camOn === true) sender.status = '';
+      if (rawPatch.camOn === true) {
+        sender.status = '';
+        sender.camAsked = undefined;
+      }
       if (typeof rawPatch.handRaised === 'boolean') sender.handRaised = rawPatch.handRaised;
       if (typeof rawPatch.callsSessionId === 'string' || rawPatch.callsSessionId === null) {
         sender.callsSessionId = rawPatch.callsSessionId;
@@ -373,7 +376,7 @@ export class LocalRoomWsHub {
       const isNormal = room.meta.mode === 'normal';
       sender.micLocked = isNormal ? false : true;
       if (typeof rawPatch.micOn === 'boolean') {
-        sender.micOn = isNormal ? rawPatch.micOn : false;
+        sender.micOn = isNormal && !sender.micHeld ? rawPatch.micOn : false;
       }
       this.broadcastState(room);
       return;
@@ -618,11 +621,15 @@ export class LocalRoomWsHub {
       const hostAct = typeof body.action === 'string' ? body.action : '';
       const targetPeerId = typeof body.targetPeerId === 'string' ? body.targetPeerId : null;
 
-      if (hostAct === 'muteMic' || hostAct === 'askCam') {
-        const targets = room.peers.filter((p) => p.peerId !== peerId && (targetPeerId ? p.peerId === targetPeerId : hostAct === 'muteMic'));
+      if (hostAct === 'muteMic' || hostAct === 'allowMic' || hostAct === 'askCam') {
+        const targets = room.peers.filter((p) => p.peerId !== peerId && (targetPeerId ? p.peerId === targetPeerId : hostAct !== 'askCam'));
         if (!targets.length) return;
-        if (hostAct === 'muteMic') for (const p of targets) p.micOn = false;
-        this.broadcastRoom(room, { type: hostAct === 'muteMic' ? 'host:mute' : 'host:askcam' }, new Set(targets.map((p) => p.peerId)));
+        for (const p of targets) {
+          if (hostAct === 'askCam') p.camAsked = !p.camOn || undefined;
+          else p.micHeld = hostAct === 'muteMic' || undefined;
+          if (hostAct === 'muteMic') p.micOn = false;
+        }
+        if (hostAct !== 'allowMic') this.broadcastRoom(room, { type: hostAct === 'muteMic' ? 'host:mute' : 'host:askcam' }, new Set(targets.map((p) => p.peerId)));
       } else if (hostAct === 'lock') {
         room.meta.locked = Boolean(body.value);
       } else if (hostAct === 'waitingRoom') {

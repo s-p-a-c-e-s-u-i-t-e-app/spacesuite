@@ -650,3 +650,12 @@ body .sheet .px { background: none; border: 1px solid rgba(255,255,255,.18); bor
 *, *::before, *::after { -webkit-tap-highlight-color: transparent !important; }
 body.views-off #room-root #ui .ss-views { opacity: 0; visibility: hidden; }
 body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }
+
+/* Petición de cámara: tapa todo hasta que responda */
+.ss-camask { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(2,2,10,.88); pointer-events: auto; }
+.ss-camask > div { display: grid; gap: 12px; width: min(320px, 100%); text-align: center; color: #fff; font: 300 .9rem var(--sys, sans-serif); }
+.ss-camask b { font-weight: 500; font-size: 1.05rem; }
+.ss-camask small { opacity: .7; }
+.ss-camask button { min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font: inherit; }
+.ss-camask button.on { background: #fff; border-color: #fff; color: #05050f; }
+#room-root .orb[data-dock="mic"]:disabled { opacity: .45; }

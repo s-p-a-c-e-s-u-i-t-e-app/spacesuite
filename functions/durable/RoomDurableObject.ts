@@ -29,6 +29,9 @@ interface StoredRoomSnapshot {
   messages: ChatMessage[];
   blockedClientIds: string[];
   admittedClientIds: string[];
+  // Se guardan por teléfono para que recargar no quite el bloqueo ni la petición
+  heldClientIds?: string[];
+  askedCamClientIds?: string[];
   // Dueño original de la sala: si regresa, recupera el mando aunque otro lo haya tomado
   hostClientId?: string | null;
   // Cuenta de Google dueña de la sala: nadie más puede tomar el mando
@@ -183,6 +186,7 @@ export class RoomDurableObject {
     if (action === 'lock') room.meta.locked = value;
     else if (action === 'waitingRoom') room.meta.waitingRoom = value;
     else if (action === 'muteAll') {
+      for (const p of room.peers) if (p.role !== 'host') this.holdMic(room, p, true);
       for (const p of room.peers) p.micOn = false;
       this.broadcastAll({ type: 'host:mute', byName: 'Administración' });
     } else if (action === 'endRoom') {
@@ -212,6 +216,8 @@ export class RoomDurableObject {
   private forgetMeeting(room: StoredRoomSnapshot): void {
     room.messages = [];
     room.admittedClientIds = [];
+    room.heldClientIds = [];
+    room.askedCamClientIds = [];
     room.accounts = {};
     room.meta.locked = false;
     room.meta.waitingRoom = true;
@@ -383,6 +389,19 @@ export class RoomDurableObject {
     }
   }
 
+  private holdMic(room: StoredRoomSnapshot, p: PeerInfo, held: boolean): void {
+    const rest = (room.heldClientIds || []).filter((id) => id !== p.clientId);
+    room.heldClientIds = held ? [...rest, p.clientId] : rest;
+    p.micHeld = held || undefined;
+    if (held) p.micOn = false;
+  }
+
+  private askCam(room: StoredRoomSnapshot, p: PeerInfo, asked: boolean): void {
+    const rest = (room.askedCamClientIds || []).filter((id) => id !== p.clientId);
+    room.askedCamClientIds = asked ? [...rest, p.clientId] : rest;
+    p.camAsked = asked || undefined;
+  }
+
   private broadcastState(): void {
     if (!this.state) return;
     const { peers, meta, waiting } = this.state;
@@ -500,6 +519,8 @@ export class RoomDurableObject {
         room.meta.broadcast = defaultBroadcast();
         room.blockedClientIds = [];
         room.admittedClientIds = [];
+        room.heldClientIds = [];
+        room.askedCamClientIds = [];
         room.messages = [];
       }
       // Sala vacía = reunión nueva: no se hereda el chat ni los admitidos de la anterior
@@ -689,6 +710,11 @@ export class RoomDurableObject {
         joinedAt: existing?.joinedAt ?? Date.now(),
         direct: body.direct === true,
       };
+      if (role !== 'host' && room.heldClientIds?.includes(clientId)) {
+        peerInfo.micHeld = true;
+        peerInfo.micOn = false;
+      }
+      if (role !== 'host' && !peerInfo.camOn && room.askedCamClientIds?.includes(clientId)) peerInfo.camAsked = true;
 
       if (room.peers.every((p) => p.peerId === peerId)) room.meta.directOff = false;
       if (room.peers.length === 0) {
@@ -803,8 +829,9 @@ export class RoomDurableObject {
       const isNormal = room.meta.mode === 'normal';
       sender.micLocked = isNormal ? false : true;
       if (typeof rawPatch.micOn === 'boolean') {
-        sender.micOn = isNormal ? rawPatch.micOn : false;
+        sender.micOn = isNormal && !sender.micHeld ? rawPatch.micOn : false;
       }
+      if (rawPatch.camOn === true) this.askCam(room, sender, false);
       await this.saveState();
       this.broadcastState();
       return;
@@ -1081,12 +1108,16 @@ export class RoomDurableObject {
       const hostAct = typeof body.action === 'string' ? body.action : '';
       const targetPeerId = typeof body.targetPeerId === 'string' ? body.targetPeerId : null;
 
-      // El anfitrión puede apagar micrófonos; encender cámara solo se pide, nunca se fuerza
-      if (hostAct === 'muteMic' || hostAct === 'askCam') {
-        const targets = room.peers.filter((p) => p.peerId !== peerId && (targetPeerId ? p.peerId === targetPeerId : hostAct === 'muteMic'));
+      // El micrófono queda bloqueado hasta que el anfitrión lo permita; la cámara se pide y el invitado decide
+      if (hostAct === 'muteMic' || hostAct === 'allowMic' || hostAct === 'askCam') {
+        const targets = room.peers.filter((p) => p.peerId !== peerId && (targetPeerId ? p.peerId === targetPeerId : hostAct !== 'askCam'));
         if (!targets.length) return;
-        if (hostAct === 'muteMic') for (const p of targets) p.micOn = false;
-        this.broadcastAll({ type: hostAct === 'muteMic' ? 'host:mute' : 'host:askcam' }, new Set(targets.map((p) => p.peerId)));
+        for (const p of targets) {
+          if (hostAct === 'askCam') this.askCam(room, p, !p.camOn && room.meta.emitterPeerId !== p.peerId);
+          else this.holdMic(room, p, hostAct === 'muteMic');
+        }
+        if (hostAct === 'muteMic') this.broadcastAll({ type: 'host:mute' }, new Set(targets.map((p) => p.peerId)));
+        if (hostAct === 'askCam') this.broadcastAll({ type: 'host:askcam' }, new Set(targets.map((p) => p.peerId)));
       } else if (hostAct === 'lock') {
         room.meta.locked = Boolean(body.value);
       } else if (hostAct === 'waitingRoom') {
@@ -1156,6 +1187,8 @@ export class RoomDurableObject {
               joinedAt: Date.now(),
               direct: waitGuest.direct,
             };
+            info.micHeld = room.heldClientIds?.includes(info.clientId) || undefined;
+            info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
             room.peers.push(info);
             this.syncTransport(room);
             if (socks) {
@@ -1240,6 +1273,8 @@ export class RoomDurableObject {
       const nextHost = room.peers.find((p) => !p.away) || room.peers[0];
       if (nextHost) {
         nextHost.role = 'host';
+        this.holdMic(room, nextHost, false);
+        this.askCam(room, nextHost, false);
         room.meta.hostId = nextHost.peerId;
       } else {
         room.meta.hostId = null;

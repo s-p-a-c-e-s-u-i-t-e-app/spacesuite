@@ -13,6 +13,17 @@ Mano|Hand up
 Tu estado|Your status
 Silenciar|Mute
 Silenciar a todos|Mute everyone
+Permitir micros|Allow mics
+Permitir micro|Allow mic
+Bloqueado|Locked
+Bloqueado por el anfitrión|Locked by the host
+Micrófono bloqueado|Microphone locked
+Micrófono permitido|Microphone allowed
+Micrófono bloqueado por el anfitrión|Microphone locked by the host
+Pedir otra vez|Ask again
+Encender cámara|Turn camera on
+Salir de la sala|Leave room
+Para seguir en la sala, enciéndela. Si no enciende, permite la cámara en tu navegador.|To stay in the room, turn it on. If it does not start, allow the camera in your browser.
 Pedir cámara|Ask for camera
 Petición enviada|Request sent
 Micrófono apagado|Microphone off
