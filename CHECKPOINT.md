@@ -1,6 +1,6 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 9.8 — SIN publicar
+## 9.8 — revisada, SIN publicar
 - Silenciar (anfitrión o Administración) es callado y BLOQUEA el micro hasta "Permitir micro"; recargar no lo quita.
 - Pedir cámara abre una ventana al invitado: encenderla o salir de la sala.
 - Arreglado: había dos manejadores de `host:mute`; servidor local ya soporta silenciar, pedir cámara y estado.

@@ -863,6 +863,8 @@ export class RoomDurableObject {
       sender.isEmitter = true;
       sender.screenSharing = true;
       sender.camOn = false;
+      // El emisor no puede usar cámara: se cancela la petición para que no quede atorado
+      this.askCam(room, sender, false);
       await this.saveState();
       this.sendWs(ws, { type: 'emitter:granted', meta: room.meta });
       this.broadcastState();
@@ -1136,6 +1138,8 @@ export class RoomDurableObject {
             target.isEmitter = true;
             target.screenSharing = true;
             target.camOn = false;
+            this.askCam(room, target, false);
+            this.holdMic(room, target, false); // si el anfitrión lo pone a emitir, puede hablar
             room.meta.emitterPeerId = targetPeerId;
             room.meta.broadcast = {
               ...defaultBroadcast(),

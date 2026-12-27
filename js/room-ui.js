@@ -423,7 +423,7 @@ export class RoomController {
 
   // Petición de cámara: el invitado la enciende o sale de la sala
   _syncCamRequest(st) {
-    const needed = st.status === 'connected' && st.self?.camAsked && !st.self?.camOn;
+    const needed = st.status === 'connected' && st.self?.camAsked && !st.self?.camOn && st.meta?.emitterPeerId !== this.engine.peerId;
     if (!needed) {
       this.camAskEl?.remove();
       this.camAskEl = null;
