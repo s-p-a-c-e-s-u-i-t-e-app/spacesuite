@@ -1,65 +1,75 @@
 // Idioma ES / EN. Español es el original; en inglés se traducen los textos conocidos al dibujarse.
+import { PAIRS } from './i18n-en.js';
+
 const KEY = 'spacesuite_lang';
 let lang = 'es';
 try { lang = localStorage.getItem(KEY) || 'es'; } catch (_) {}
 
-const FLAG_ES = '<svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#006847" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/><circle cx="15" cy="10" r="2.6" fill="#8a6d3b"/></svg>';
-const FLAG_EN = `<svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/>${[0, 2, 4, 6, 8, 10, 12].map((i) => `<path fill="#b22234" d="M0 ${(i * 20) / 13}h30v${20 / 13}H0z"/>`).join('')}<path fill="#3c3b6e" d="M0 0h13v${140 / 13}H0z"/>${[2, 5.4, 8.6].map((y) => [2, 5, 8, 11].map((x) => `<circle cx="${x}" cy="${y}" r=".75" fill="#fff"/>`).join('')).join('')}</svg>`;
+// Banderas redondas: cada idioma lleva sus dos países
+const round = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" style="clip-path:circle(50%)">${body}</svg>`;
+const MX = round('<path fill="#006847" d="M0 0h8v24H0z"/><path fill="#fff" d="M8 0h8v24H8z"/><path fill="#ce1126" d="M16 0h8v24h-8z"/><circle cx="12" cy="12" r="2.6" fill="#8a6d3b"/>');
+const SPAIN = round('<path fill="#aa151b" d="M0 0h24v24H0z"/><path fill="#f1bf00" d="M0 6h24v12H0z"/><path fill="#aa151b" d="M6 9h4v4a2 2 0 0 1-4 0z"/>');
+const stripes = [0, 1, 2, 3, 4, 5, 6].map((i) => `<path fill="#b22234" d="M0 ${(i * 48) / 13}h24v${24 / 13}H0z"/>`).join('');
+const stars = [2.6, 6, 9.4].map((y) => [3.5, 7, 10.5].map((x) => `<circle cx="${x}" cy="${y}" r=".9" fill="#fff"/>`).join('')).join('');
+const USA = round(`<path fill="#fff" d="M0 0h24v24H0z"/>${stripes}<path fill="#3c3b6e" d="M0 0h13v12.9H0z"/>${stars}`);
+const UK = round('<path fill="#012169" d="M0 0h24v24H0z"/><path stroke="#fff" stroke-width="5" d="M0 0l24 24M24 0L0 24"/><path stroke="#c8102e" stroke-width="2" d="M0 0l24 24M24 0L0 24"/><path stroke="#fff" stroke-width="8" d="M12 0v24M0 12h24"/><path stroke="#c8102e" stroke-width="4.6" d="M12 0v24M0 12h24"/>');
+const FLAG_ES = `<i>${MX}${SPAIN}</i>`;
+const FLAG_EN = `<i>${USA}${UK}</i>`;
 
-const EN = {
-  'SALAS DE VIDEO PRIVADAS · SOLO +18': 'PRIVATE VIDEO ROOMS · 18+ ONLY',
-  'ENTRAR →': 'ENTER →', 'INSTALAR': 'INSTALL', 'INVITAR': 'INVITE', 'CERRAR SESIÓN': 'SIGN OUT', 'CONTINUAR': 'CONTINUE',
-  'Solo +18 ·': '18+ only ·', 'Términos y condiciones': 'Terms and conditions', 'Privacidad': 'Privacy', 'Aviso de privacidad': 'Privacy notice',
-  'Tengo 18 años o más. Leí y acepto los': 'I am 18 or older. I have read and accept the', 'y el': 'and the',
-  'Video privado HD': 'Private HD video', 'Unirse con código': 'Join with a code', 'Instalar App': 'Install app', 'Instalar app': 'Install app', 'Acceso directo': 'Shortcut',
-  'Entrar a mi SUITE': 'Enter my SUITE', 'Entra a tu SUITE': 'Sign in to your SUITE', 'Un toque con tu cuenta de Google. Sin contraseñas nuevas.': 'One tap with your Google account. No new passwords.',
-  'Continuar con Google': 'Continue with Google', 'Conectando…': 'Connecting…', 'Volver': 'Back', 'Atrás': 'Back',
-  'Nueva SUITE': 'New SUITE', 'Unirse': 'Join', 'Tu llave': 'Your key', 'Mi Suite': 'My Suite', 'Comparte la app': 'Share the app',
-  'Poner o cambiar mi foto': 'Add or change my photo', 'Pon tu foto, tu gente quiere verte': 'Add your photo, your people want to see you', 'Te ves muy bien · ver mi perfil': 'Looking good · view my profile',
-  'Antes de entrar': 'Before you join', 'Tu nombre en la sala': 'Your name in the room', 'Entrar a la sala': 'Join the room', 'Clave de la SUITE (si tiene)': 'SUITE passcode (if any)',
-  'Micro': 'Mic', 'Cámara': 'Camera', 'Invitar': 'Invite', 'Chat': 'Chat', 'Ajustes': 'Settings', 'Salir': 'Leave', 'Pantalla': 'Screen', 'Transmitir': 'Broadcast', 'Detener': 'Stop',
-  'Cuadrícula': 'Grid', 'Destacado': 'Spotlight', 'Panorama': 'Panorama', 'Reacciones': 'Reactions',
-  'Un toque: botones · Dos: barra · Desliza: cambia la vista': 'One tap: buttons · Two: bar · Swipe: change view',
-  'Ajustes de la sala': 'Room settings', 'Tu pantalla, tu sala y quién entra.': 'Your screen, your room and who gets in.',
-  'Sala': 'Room', 'Anfitrión': 'Host', 'Modo de vista': 'View mode', 'Orientación': 'Orientation', 'Auto': 'Auto', 'Horizontal': 'Landscape', 'Vertical': 'Portrait',
-  'Video': 'Video', 'Llenar el cuadro': 'Fill the frame', 'Se ve sin bordes negros': 'No black borders', 'Modo espejo': 'Mirror mode', 'Voltear cámara': 'Flip camera', 'Subtítulos': 'Captions', 'Envía una a toda la sala': 'Send one to the whole room',
-  'Participantes': 'Participants', 'WhatsApp, Telegram, X y más': 'WhatsApp, Telegram, X and more', 'Copiar enlace': 'Copy link', 'Quien lo abra entra a esta sala': 'Anyone who opens it joins this room', 'Copiar código': 'Copy code',
-  'Pantalla, videos o fotos': 'Screen, videos or photos', 'Sonido y conexión': 'Sound and connection', 'Sonidos y avisos': 'Sounds and alerts', 'En silencio': 'Muted', 'Activos': 'On',
-  'Reconectar cámara y micrófono': 'Reconnect camera and mic', 'Si dejaron de verte u oírte': 'If they stopped seeing or hearing you', 'Prueba de sonido': 'Sound test', 'Si no se oyen en la llamada': 'If you cannot hear each other',
-  'Nadie esperando': 'No one waiting', 'Aquí aparece quien pida entrar': 'Join requests appear here', 'Puerta': 'Door', 'Sala de espera': 'Waiting room', 'Tú apruebas cada entrada': 'You approve each entry',
-  'Cerrar la puerta': 'Lock the door', 'Abierta': 'Open', 'Cerrada': 'Locked', 'Moderar participantes': 'Moderate participants', 'Dar escenario o sacar a alguien': 'Give the stage or remove someone',
-  'Compartir app': 'Share app', 'COMPARTIR APP': 'SHARE APP', 'Tú abres la puerta.': 'You open the door.', 'Tu llave al acceso privado': 'Your key to private access',
-  'Cerrar': 'Close', 'Admitir': 'Admit', 'Actualizar app': 'Update app',
-};
-// Textos con una parte que cambia
-const RULES = [
-  [/^Sala ([A-Z0-9-]+)$/, 'Room $1'], [/^Tu Suite · /, 'Your Suite · '], [/^(\d+) de (\d+)$/, '$1 of $2'],
-  [/ \(Tú\)/, ' (You)'], [/ · sin mic$/, ' · mic off'], [/^↻ Actualizar app/, '↻ Update app'], [/^Clave (.+) · toca para copiar$/, 'Passcode $1 · tap to copy'],
-];
+const EN = new Map(PAIRS.filter(([es]) => !es.includes('{}')));
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Los patrones más específicos primero
+const RULES = PAIRS.filter(([es]) => es.includes('{}'))
+  .sort((a, b) => b[0].replaceAll('{}', '').length - a[0].replaceAll('{}', '').length)
+  .map(([es, en]) => [new RegExp(`^${es.split('{}').map(esc).join('(.+?)')}$`), en]);
+RULES.push([/ \(Tú\)/, ' (You)'], [/ · sin mic$/, ' · mic off']);
 // Lo que escriben las personas no se traduce
-const SKIP = 'script, style, textarea, .msg, .chat-msg, #chat-messages, [data-no-i18n]';
+const SKIP = 'script, style, textarea, .msg > span, .msg-quote, .sk-msg.user, [data-no-i18n]';
+
+function one(t) {
+  if (EN.has(t)) return EN.get(t);
+  const parts = t.split(' · ');
+  if (parts.length === 2 && parts.every((x) => EN.has(x) || /^Suite /.test(x))) return parts.map((x) => EN.get(x) ?? x).join(' · ');
+  for (const [re, to] of RULES) {
+    const m = re.exec(t);
+    if (!m) continue;
+    if (!to.includes('{}')) return t.replace(re, to);
+    let i = 0;
+    return to.replace(/\{\}/g, () => { const g = m[++i] ?? ''; return EN.get(g) ?? g; });
+  }
+  return t;
+}
 
 function tr(s) {
-  const t = s.replace(/\s+/g, ' ').trim();
+  const t = String(s).replace(/\s+/g, ' ').trim();
   if (!t) return s;
-  let out = Object.hasOwn(EN, t) ? EN[t] : t;
-  if (out === t) for (const [re, to] of RULES) out = out.replace(re, to);
+  const out = one(t);
   return out === t ? s : s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
 }
 
-function apply(root) {
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) {
-    if (n.parentElement?.closest(SKIP)) continue;
-    const v = tr(n.nodeValue);
-    if (v !== n.nodeValue) { if (n.parentElement) n.parentElement.dataset.es = n.nodeValue.trim(); n.nodeValue = v; }
+const ATTRS = ['placeholder', 'aria-label', 'title'];
+
+function text(n) {
+  const p = n.parentElement;
+  if (!p || (p.closest(SKIP) && !p.closest('.msg-gone'))) return;
+  const v = tr(n.nodeValue);
+  if (v !== n.nodeValue) { p.dataset.es = n.nodeValue.trim(); n.nodeValue = v; }
+}
+
+function attrs(el) {
+  for (const a of ATTRS) {
+    const v = el.getAttribute(a);
+    if (v && tr(v) !== v) el.setAttribute(a, tr(v));
   }
-  root.querySelectorAll('[placeholder], [aria-label]').forEach((el) => {
-    for (const a of ['placeholder', 'aria-label']) {
-      const v = el.getAttribute(a);
-      if (v && tr(v) !== v) el.setAttribute(a, tr(v));
-    }
-  });
+}
+
+function apply(root) {
+  if (root.nodeType === Node.TEXT_NODE) return text(root);
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) text(n);
+  if (root.matches('[placeholder], [aria-label], [title]')) attrs(root);
+  root.querySelectorAll('[placeholder], [aria-label], [title]').forEach(attrs);
 }
 
 function addSwitch() {
@@ -85,6 +95,20 @@ function addSwitch() {
 addSwitch();
 if (lang === 'en') {
   document.documentElement.lang = 'en';
+  document.title = tr(document.title);
+  // Preguntas de confirmación y hoja de compartir del teléfono
+  const ask = window.confirm.bind(window);
+  window.confirm = (m) => ask(tr(m));
+  if (navigator.share) {
+    const share = navigator.share.bind(navigator);
+    try { navigator.share = (d) => share(d?.text ? { ...d, text: tr(d.text) } : d); } catch (_) {}
+  }
   apply(document.body);
-  new MutationObserver(() => apply(document.body)).observe(document.body, { childList: true, subtree: true, characterData: true });
+  new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === 'childList') m.addedNodes.forEach(apply);
+      else if (m.type === 'characterData') text(m.target);
+      else attrs(m.target);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }

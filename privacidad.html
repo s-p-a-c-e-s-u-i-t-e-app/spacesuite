@@ -37,5 +37,34 @@ a{color:#60A5FA}
 <p>Puedes pedir ver, corregir o eliminar tus datos, o retirar tu consentimiento, escribiendo al administrador de SPACE SUITE.</p>
 <p><a href="/">Volver a SPACE SUITE</a></p>
 </main>
+<template id="en">
+<h1>Privacy notice</h1>
+<p><em>Convenience translation of the Spanish original.</em></p>
+<p>Effective December 26, 2026.</p>
+<h2>What data is used</h2>
+<p>From your Google account: name and email. The app never sees your password. Also the name or alias you type, your room codes, chat messages and technical data needed to connect the call, such as your internet address.</p>
+<h2>What for</h2>
+<p>To identify your account, open your rooms, connect calls and keep the service safe. Your data is not sold.</p>
+<h2>Video, audio and files</h2>
+<p>The app does not record your calls. Videos and photos you add to broadcast are stored on your phone.</p>
+<h2>Reports and bans</h2>
+<p>If you report someone or are reported, the names used in the room, the reason, room code, time and an identifier of the phone and account are stored, to keep the service safe and apply bans.</p>
+<h2>Passes</h2>
+<p>If you buy a pass, your account stores when it expires. The app does not store your card or bank details; payment happens outside it.</p>
+<h2>Providers</h2>
+<p>Google (sign-in) and Cloudflare (hosting, database and connection). Depending on the feature you use or your network, a video relay server and Google's artificial intelligence assistant, which receives what you write to it, may also be involved.</p>
+<h2>Payments</h2>
+<p>Card or cash payments are made on Clip's page, which handles that data under its own notice; SPACE SUITE does not see or store your card. Your email and the receipt you send are used to activate the pass.</p>
+<h2>How long chat lasts</h2>
+<p>The server keeps at most the last 120 messages while the meeting lasts. They are deleted when the room closes or becomes empty. If someone loses signal, we wait about 2 minutes before treating the room as empty.</p>
+<h2>On your phone</h2>
+<p>Your session, preferences and acceptance of this notice are stored.</p>
+<h2>Your rights</h2>
+<p>You may ask to see, correct or delete your data, or withdraw your consent, by writing to the SPACE SUITE administrator.</p>
+<p><a href="/">Back to SPACE SUITE</a></p>
+</template>
+<script>
+try { if (localStorage.getItem('spacesuite_lang') === 'en') { document.documentElement.lang = 'en'; document.title = 'Privacy notice · SPACE SUITE'; document.querySelector('main').innerHTML = document.getElementById('en').innerHTML; } } catch (_) {}
+</script>
 </body>
 </html>

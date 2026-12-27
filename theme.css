@@ -614,10 +614,12 @@ body #chatp .rx-chip.on { border-bottom: 2px solid var(--chat-bubble-border); }
 :root:not(#a#b#c) .lb-t span { white-space: nowrap; }
 /* El nombre no se encima con la barra cuando estás solo */
 
-/* 9.4: idioma al inicio */
-#ss-lang { position: absolute; z-index: 30; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(3, 5, 12, 0.7); border: 1px solid rgba(90, 118, 238, 0.45); }
-#ss-lang button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 400 0.8rem var(--sys); cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+/* 9.5: idioma al inicio, arriba a la derecha */
+#landing-screen #ss-lang { position: absolute !important; z-index: 30; top: calc(10px + env(safe-area-inset-top, 0px)) !important; right: 10px !important; bottom: auto !important; left: auto !important; width: auto !important; margin: 0 !important; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(3, 5, 12, 0.82); border: 1px solid rgba(90, 118, 238, 0.6); }
+#ss-lang i { display: flex; }
+#ss-lang i svg + svg { margin-left: -7px; }
+#ss-lang button { display: flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 400 0.8rem var(--sys); cursor: pointer; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
 #ss-lang button[aria-pressed='true'] { background: #1f3fd1; }
 #ss-lang button:active { transform: translateY(-3px) scale(1.1); }
-#ss-lang svg { width: 24px; height: 16px; border-radius: 3px; }
+#ss-lang svg { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
 html[lang="en"] body #landing-screen .action-group::before { content: 'You open the door.\A Your key to private access'; }
