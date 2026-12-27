@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.7 (26 dic) — publicada en `main` con permiso del dueño ("PUBLICAR")
+- Panel Sala: tu estado (Vuelvo enseguida, En pausa, No disponible), cam/mic de cada quien; anfitrión silencia a uno o a todos y pide encender cámara (nunca la fuerza).
+- Probado en servidor local con 2 usuarios simulados; falta cel real. Para volver atrás: `9e83fbc` (9.6).
+- Sigue: mandar a sala de espera (uno/varios/todos), pausa con comercial, silenciar audio de la sala.
+
 ## RELEVO (26 dic, 22:46) — leer esto primero
 - En producción: 9.6 (`main`). Dueño trabaja desde el celular, en español; directo y sin rodeos. No publicar sin que diga "publica" o "aplicar".
 - Falta probar en celulares reales: Transmitir (barra), deslizar entre vistas, ES/EN, paneles, video/audio con 2+ personas.

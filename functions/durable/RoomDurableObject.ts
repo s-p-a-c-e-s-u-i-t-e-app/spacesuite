@@ -782,6 +782,8 @@ export class RoomDurableObject {
       if (typeof rawPatch.camOn === 'boolean') {
         sender.camOn = room.meta.emitterPeerId === peerId ? false : rawPatch.camOn;
       }
+      if (typeof rawPatch.status === 'string' && ['', 'Vuelvo enseguida', 'En pausa', 'No disponible'].includes(rawPatch.status)) sender.status = rawPatch.status;
+      if (rawPatch.camOn === true) sender.status = '';
       if (typeof rawPatch.handRaised === 'boolean') sender.handRaised = rawPatch.handRaised;
       if (typeof rawPatch.away === 'boolean') {
         sender.away = rawPatch.away;
@@ -1079,7 +1081,13 @@ export class RoomDurableObject {
       const hostAct = typeof body.action === 'string' ? body.action : '';
       const targetPeerId = typeof body.targetPeerId === 'string' ? body.targetPeerId : null;
 
-      if (hostAct === 'lock') {
+      // El anfitrión puede apagar micrófonos; encender cámara solo se pide, nunca se fuerza
+      if (hostAct === 'muteMic' || hostAct === 'askCam') {
+        const targets = room.peers.filter((p) => p.peerId !== peerId && (targetPeerId ? p.peerId === targetPeerId : hostAct === 'muteMic'));
+        if (!targets.length) return;
+        if (hostAct === 'muteMic') for (const p of targets) p.micOn = false;
+        this.broadcastAll({ type: hostAct === 'muteMic' ? 'host:mute' : 'host:askcam' }, new Set(targets.map((p) => p.peerId)));
+      } else if (hostAct === 'lock') {
         room.meta.locked = Boolean(body.value);
       } else if (hostAct === 'waitingRoom') {
         room.meta.waitingRoom = Boolean(body.value);

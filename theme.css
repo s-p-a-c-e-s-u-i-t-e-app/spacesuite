@@ -642,3 +642,6 @@ body .sheet .suite-tabs button.on, body .sheet .suite-tabs button.a, body .sheet
 body #room-root #ui #dock.ss-hud-dock .ss-broadcast-btn svg { transform: scale(0.8); }
 body .sheet .suite-tabs button { opacity: 1 !important; }
 body .sheet .suite-tabs button svg { opacity: 1 !important; }
+.px-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+body .sheet .px { background: none; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; color: #fff; min-height: 32px; padding: 2px 10px; font: 300 .76rem var(--sys); }
+.px-title { display: block; opacity: .6; margin-top: 8px; }

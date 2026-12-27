@@ -1453,6 +1453,9 @@ export function renderRoomSheetHtml(sheet, ctx) {
                 </div>`
               : ''
           }
+          <small class="px-title">Tu estado</small>
+          <div class="px-row">${['Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px" data-status="${t}">${t}</button>`).join('')}<button type="button" class="px" data-status="">Disponible</button></div>
+          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button></div>' : ''}
           ${orderedPeers
             .map((p) => {
               const isMe = p.peerId === self?.peerId;
@@ -1462,7 +1465,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <i class="av" style="background:${getPeerTint(p.peerId)}">${S_MARK}</i>
                   <span>
                     <b class="ss-person">${isMe ? 'Tú' : esc(p.name)}</b>
-                    <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''}</small>
+                    <small>${isEmitting ? 'Emitiendo' : p.role === 'host' ? 'Anfitrión' : 'Invitado'}${p.handRaised ? ' · Mano' : ''} · Cam ${p.camOn ? 'sí' : 'no'} · Mic ${p.micOn ? 'sí' : 'no'}${p.status ? ` · ${esc(p.status)}` : ''}</small>
+                    ${isHost && !isMe ? `<span class="px-row">${p.micOn ? `<button type="button" class="px" data-host="muteMic" data-peer="${esc(p.peerId)}">Silenciar</button>` : ''}${!p.camOn ? `<button type="button" class="px" data-host="askCam" data-peer="${esc(p.peerId)}">Pedir cámara</button>` : ''}</span>` : ''}
                   </span>
                   <div class="ss-acts">
                   ${

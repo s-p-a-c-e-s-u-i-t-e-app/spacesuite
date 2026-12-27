@@ -991,6 +991,17 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'host:mute') {
+      if (this.state.self?.micOn) this.toggleMic();
+      this._emit({ hostCall: { id: Date.now(), text: 'El anfitrión silenció tu micrófono' } });
+      return;
+    }
+
+    if (msg.type === 'host:askcam') {
+      this._emit({ hostCall: { id: Date.now(), text: 'El anfitrión te pide encender la cámara' } });
+      return;
+    }
+
     if (msg.type === 'chat:typing') {
       this._registerTypingPeer(
         String(msg.peerId || ''),
@@ -1549,6 +1560,11 @@ export class RoomEngine {
       peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, handRaised: nextHand } : p)),
     });
     this._sendSignal({ type: 'peer:state', patch: { handRaised: nextHand } });
+  }
+
+  async setStatus(status) {
+    if (status && this.state.self?.camOn) await this.toggleCam();
+    this._sendSignal({ type: 'peer:state', patch: { status } });
   }
 
   seenChat(id) {

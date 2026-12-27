@@ -771,6 +771,14 @@ export class RoomController {
     }
     this._prevWaitingCount = st.waiting.length;
 
+    if (st.hostCall && st.hostCall.id !== this.lastHostCall) {
+      this.lastHostCall = st.hostCall.id;
+      if (!this.silentMode) playSound('knock');
+      if (this.prefs.vib && 'vibrate' in navigator) navigator.vibrate([90, 50, 90]);
+      this.showToast(st.hostCall.text);
+      this._notifySystem('spaceSUITE', st.hostCall.text);
+    }
+
     this.skBubble?.update(st, { hidden: this.chatOpen });
 
     const latestMsg = st.messages?.[st.messages.length - 1];
@@ -1431,7 +1439,8 @@ export class RoomController {
       const micStatus = peer.micOn ? '' : ' · sin mic';
       const handStatus = peer.handRaised ? ' · mano arriba' : '';
       const label = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
-      if (entry.name.textContent !== label) entry.name.textContent = label;
+      const full = entry.peer.status ? `${label} · ${entry.peer.status}` : label;
+      if (entry.name.textContent !== full) entry.name.textContent = full;
 
       if (!shouldAttach) {
         this._detachVideoEl(entry.vid);
@@ -1730,6 +1739,7 @@ export class RoomController {
     } else if (this.sheet === 'acct') {
       sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
+      sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}`).join()}`;
       sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
@@ -2879,6 +2889,13 @@ export class RoomController {
         return this._setSheet(null);
       }
 
+      const statusBtn = e.target.closest('[data-status]');
+      if (statusBtn) return this.engine.setStatus(statusBtn.dataset.status);
+      const hostBtn = e.target.closest('[data-host]');
+      if (hostBtn) {
+        this.engine.hostAction(hostBtn.dataset.host, { targetPeerId: hostBtn.dataset.peer });
+        return this.showToast(hostBtn.dataset.host === 'askCam' ? 'Petición enviada' : 'Micrófono apagado');
+      }
       const kickBtn = e.target.closest('[data-kick]');
       if (kickBtn) {
         const kid = kickBtn.getAttribute('data-kick');

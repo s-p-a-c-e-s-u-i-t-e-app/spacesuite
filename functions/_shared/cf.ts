@@ -113,6 +113,7 @@ export interface PublishedTrackRef {
 }
 
 export interface PeerInfo {
+  status?: string;
   // Su app sabe conectar video directo
   direct?: boolean;
   peerId: string;

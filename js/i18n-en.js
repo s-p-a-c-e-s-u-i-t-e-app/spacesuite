@@ -1,5 +1,17 @@
 // Textos en inglés: "español|english", uno por línea. {} es una parte que cambia.
 const T = `
+Vuelvo enseguida|Be right back
+En pausa|On a break
+No disponible|Unavailable
+Disponible|Available
+Tu estado|Your status
+Silenciar|Mute
+Silenciar a todos|Mute everyone
+Pedir cámara|Ask for camera
+Petición enviada|Request sent
+Micrófono apagado|Microphone off
+El anfitrión silenció tu micrófono|The host muted your microphone
+El anfitrión te pide encender la cámara|The host asks you to turn on your camera
 ✓✓ Visto por {}|✓✓ Seen by {}
 Visto|Seen
 Cancelar respuesta|Cancel reply
