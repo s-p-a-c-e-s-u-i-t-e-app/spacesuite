@@ -1,9 +1,9 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## 9.5 (26 dic) — SIN publicar, rama `ingles-9.5`
+## 9.5 (26 dic) — publicada en `main` con permiso del dueño ("Aplicar")
 - Inglés en toda la app (`js/i18n-en.js`: "español|english"; texto nuevo = línea nueva) y en términos y privacidad (traducción de referencia).
 - Botón ES/EN arriba a la derecha con banderas redondas (México y España; EE. UU. y Reino Unido).
-- Probado solo simulado. Para publicar: unir a `main` con permiso. Para volver atrás: `9fdebb6` (9.4).
+- Probado solo simulado. Para volver atrás: `9fdebb6` (9.4).
 
 ## 9.4 (26 dic) — publicada en `main` con permiso del dueño (incluye 9.3)
 - El dueño pidió de vuelta los botones-icono de la 8.6 (al frente al tocar): `js/ui-icons.js` regresa. Esto anula el "No volver" de la 8.8.
