@@ -1,18 +1,19 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
-## Sala de espera desde dentro — rama `sala-espera`, SIN publicar
-- Anfitrión manda a espera a uno (o varios, uno por uno) o a todos; "Admitir a todos" los regresa. Recargar no lo salta.
-- Pausa con anuncio propio ("Tu llave"; falta el comercial definitivo) y "Silenciar audio de la sala" (nadie oye). Sin ver en celular.
-- La 9.8 ya está publicada (`8c41ed4`; para volver atrás: `9e83fbc`). Al publicar esto: subir versión y caché de sw.js.
+## 9.9 (27 dic) — publicada en `main` con permiso del dueño
+- Anfitrión manda a espera a uno o a todos y "Admitir a todos"; recargar no lo salta.
+- Pausa con anuncio propio ("Tu llave"; falta el comercial definitivo) y "Silenciar audio de la sala".
+- Falta verlo en celulares reales. Para volver atrás: `8c41ed4` (9.8, ya publicada).
+- MEN y los dos paneles NO van aquí; si se publican, llevan el siguiente número.
 
-## 9.8 — revisada, SIN publicar
+## 9.8 (27 dic) — publicada
 - Silenciar (anfitrión o Administración) es callado y BLOQUEA el micro hasta "Permitir micro"; recargar no lo quita.
 - Pedir cámara abre una ventana al invitado: encenderla o salir de la sala.
 - Arreglado: había dos manejadores de `host:mute`; servidor local ya soporta silenciar, pedir cámara y estado.
 - Sin destello al tocar. Barras de arriba y abajo fijas; el toque solo muestra/oculta los modos de vista.
 - Solo compilado; falta verlo en cel real.
 
-## 9.7 (26 dic) — SIN publicar (sale junto con la 9.8)
+## 9.7 (26 dic) — publicada junto con la 9.8
 - Panel Sala: tu estado (Vuelvo enseguida, En pausa, No disponible), cam/mic de cada quien; anfitrión silencia a uno o a todos y pide encender cámara (nunca la fuerza).
 - Probado en servidor local con 2 usuarios simulados; falta cel real. Para volver atrás: `9e83fbc` (9.6).
 - Sigue: mandar a sala de espera (uno/varios/todos), pausa con comercial, silenciar audio de la sala.
