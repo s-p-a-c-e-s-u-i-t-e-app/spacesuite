@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 9.4 (26 dic) — SIN publicar, rama `botones-9.4` (sale de `v9.3`)
+- El dueño pidió de vuelta los botones-icono de la 8.6 (al frente al tocar): `js/ui-icons.js` regresa. Esto anula el "No volver" de la 8.8.
+- Botón ES/EN con banderas en el inicio (`js/i18n.js`). En inglés van traducidas las pantallas principales; faltan planes, chat, avisos y textos legales.
+- Probado solo simulado, sin cuenta de Google. Para publicar: unir a `main` con permiso (incluye la 9.3).
+
 ## 9.2 (26 dic) — publicada en `main` con permiso del dueño
 - Chat: responder deslizando, reacciones, dictado, ubicación, Visto, escribiendo, reenvío sin señal, eliminar para todos. Corregido: cita de privados ajenos.
 - Admin → Marca → Fotos para redes (máx. 6): la marcada sale al compartir el enlace. Solo adultos.
