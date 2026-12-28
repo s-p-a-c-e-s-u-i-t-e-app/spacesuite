@@ -117,8 +117,6 @@ export interface PeerInfo {
   // El anfitrión bloqueó su micrófono / le pidió encender la cámara
   micHeld?: boolean;
   camAsked?: boolean;
-  // Su app sabe conectar video directo
-  direct?: boolean;
   peerId: string;
   clientId: string;
   name: string;
@@ -140,7 +138,6 @@ export interface PeerInfo {
 }
 
 export interface WaitingGuest {
-  direct?: boolean;
   peerId: string;
   clientId: string;
   name: string;
@@ -204,9 +201,6 @@ export interface RoomBroadcastState {
 
 export interface RoomMeta {
   cap?: number;
-  transport?: 'direct' | 'sfu';
-  directOff?: boolean;
-  directTest?: boolean;
   code: string;
   pass?: string;
   locked: boolean;

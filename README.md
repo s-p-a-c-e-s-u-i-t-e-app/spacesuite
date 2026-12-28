@@ -15,10 +15,14 @@ Videollamadas web en salas privadas. Corre como Worker de Cloudflare llamado `sp
 ## Despliegue
 Se despliega con `wrangler.worker.toml`. Secretos en Cloudflare:
 `CLOUDFLARE_CALLS_APP_ID` y `CLOUDFLARE_CALLS_APP_SECRET`.
+Variables: `ADMIN_EMAIL`, `GEMINI_API_KEY` (Preguntar de SUPER KEY), `SUITES` (1 = cobro encendido),
+`CLIP_ONE`, `CLIP_X`, `CLIP_DELUXE`, `PAGO_SPEI`, `PAGO_TIENDA`.
 Revisar `/api/health`: debe decir `"calls": true`.
 
 ## Límites
-- 50 personas por sala (`MAX_ROOM_PARTICIPANTS` en `functions/_shared/cf.ts`).
+- 50 personas por sala (`MAX_ROOM_PARTICIPANTS`) con `SUITES` apagado.
+- Con `SUITES=1`: sin pase 4 (20 min), One 4, X 10, Deluxe 20.
+- Las salas del administrador no tienen tope práctico.
 - Cada celular baja hasta 12 videos a la vez (`MAX_LIVE_VIDEOS` en `js/rtc.js`).
 
 ## Local

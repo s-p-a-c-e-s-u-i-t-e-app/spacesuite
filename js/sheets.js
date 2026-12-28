@@ -1922,7 +1922,7 @@ export class SuperKeyController {
       const data = await res.json().catch(() => null);
       typingDiv.remove();
 
-      let reply = data?.reply || 'Todo listo en tu Suite. Cuentas conmigo para cualquier función dentro de la sala.';
+      let reply = data?.reply || data?.error || 'No pude responder ahora. Intenta otra vez en un momento.';
       reply = reply.replace(/\s*\¿[^\?\n]+\?\s*$/i, '').trim() || reply;
 
       const replyDiv = document.createElement('div');

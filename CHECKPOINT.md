@@ -1,4 +1,35 @@
-# CHECKPOINT spaceSUITE — 24 dic 2026
+# CHECKPOINT spaceSUITE
+
+## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
+- En producción: 10.0 (`main`). Volver atrás: `16200c8` (9.9).
+- Rama `cobro-seguridad-10.1`, SIN publicar. No publicar sin que el dueño diga "publica" o "aplicar".
+- Dueño: trabaja desde el celular, español sencillo, breve. No tocar NEXO, no quitar funciones, sin emojis ni neón.
+- Sigue: Panel de administración (puntos 5-7), después SUPER KEY guardar/grabar, después Correos.
+
+## 10.1 (28 dic) - rama, sin publicar
+- Video directo (`?directo=1`) eliminado: todo pasa por Cloudflare.
+- SUPER KEY: un toque con el dedo algo movido se tomaba como arrastre y no abría. Corregido. "Preguntar" dice si no está activado (falta `GEMINI_API_KEY`).
+- Cobro: probado en local con `SUITES=1`: sin pase entran 4, con Suite X hasta 10. Si el pase vence a media reunión, ahora avisa 3 minutos antes de cerrar.
+- `wrangler.worker.toml` con `keep_vars = true` (las variables del panel no se borran al publicar).
+- Quitados `@google/genai` y `bun.lock`. `firebase-applet-config.json` SÍ se usa (entrada con Google).
+- Claves: no se encontraron secretos en archivos ni historial (la apiKey de Firebase es pública por diseño). Los links de Clip por defecto siguen en `functions/api/plans.ts`.
+- Despliegue: solo `workers/app.ts` + `wrangler.worker.toml`; no existen `wrangler.toml` ni `_worker.js`.
+- Falta: celulares reales. No se revisó a fondo todo `rtc.js`.
+
+## PEDIDOS DEL DUEÑO (28 dic)
+1. [hecho] Planes y límites en el servidor.
+2. [hecho] Apagar `?directo=1`.
+3. [hecho] Revisar claves.
+4. [parcial] SUPER KEY: abre. Pendiente guardar imágenes y videos, grabar (con aviso visible a todos), mostrar/transmitir sin cambiar de pantalla.
+5. Botón Admin en el inicio solo para `ADMIN_EMAIL`; tarjetas: en línea, salas y personas, nuevos de la semana, horas de video del mes contra 1,000 GB con semáforo, pases activos y por vencer, ventas del mes, fallos. Quitar Uptime.
+6. Cuentas: foto, nombre, correo, registro, última visita, plan.
+7. Modo Soporte: etiqueta "Soporte" visible, o incógnito solo con datos técnicos (sin audio ni video). Anotarlo en Términos.
+8. [hecho] Quitar `@google/genai` y `bun.lock`.
+9. [hecho] Archivos de despliegue.
+10. [parcial] Revisar `rtc.js`, `RoomDurableObject.ts`, `push.ts`, `sw.js`.
+11. [hecho] CHECKPOINT y README.
+12. Correos (fase 2): pestaña en Admin, servicio gratis, vista previa, envío de prueba, historial, baja, máximo 1 promocional cada 3 días. 1 bienvenida; 2 a los 3 días sin entrar (máx. 2); 3 vio planes y no compró (24 h); 4 compra (uno por plan); 5 encuesta a la semana; 6 un día antes de vencer; 7 a los 3 días de vencer.
+
 
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")
 - Orden visual: fondo negro, ventanas traslúcidas, azul solo en detalles, info en oro rosado; Espera, Pausa y Silencio como botones visibles; menús sin repeticiones. Estilos duplicados limpiados.
@@ -25,7 +56,7 @@
 - Probado en servidor local con 2 usuarios simulados; falta cel real. Para volver atrás: `9e83fbc` (9.6).
 - Sigue: mandar a sala de espera (uno/varios/todos), pausa con comercial, silenciar audio de la sala.
 
-## RELEVO (26 dic, 22:46) — leer esto primero
+## HISTÓRICO - RELEVO (26 dic, 22:46)
 - En producción: 9.6 (`main`). Dueño trabaja desde el celular, en español; directo y sin rodeos. No publicar sin que diga "publica" o "aplicar".
 - Falta probar en celulares reales: Transmitir (barra), deslizar entre vistas, ES/EN, paneles, video/audio con 2+ personas.
 - Inglés: texto nuevo = línea nueva en `js/i18n-en.js`. Pueden quedar frases sueltas.
@@ -84,7 +115,7 @@
 - Botones sin cuadros, icono blanco + nombre (`js/ui-icons.js`, según el texto del botón), crecen al tocar. Círculo de perfil grande (lobby) y mediano (sala). Chat y Reacciones ya no se enciman; controles de video y aviso de transmisión tampoco; barra de línea fina.
 - Probado solo en navegador simulado. Falta celular. Para volver atrás: `e210083`.
 
-## RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
+## HISTÓRICO - RELEVO ACTUAL (26 dic; leer solo esto para empezar, vale sobre lo de abajo)
 RAMA panel-8.5: ya incluida en la 8.7.
 (sigue vigente) NO usar panel-entrada.jpg ni panel-planes.jpg (rama panel-fotos): las personas pueden parecer menores de 18.
 
@@ -188,7 +219,7 @@ REGLAS
 - Antes de cobrar con Clip: su regla prohíbe contenido para adultos; confirmar con Clip que acepta la app.
 - Límites de personas y tiempo, y el plan de cada quien, se validan en el servidor.
 
-## Relevo anterior (25 dic)
+## HISTÓRICO - Relevo anterior (25 dic)
 - En `main`: 8.5 (26 dic). Para volver atrás: `5f8f322` (8.4). La próxima versión es 8.6 (caché hoy v29). Falta probar en cels reales. El dueño: no quitar nada sin que lo pida; no emojis; nada de NEXO en esta app; la foto de inicio se queda.
 - Después (25 dic, con permiso): el aviso de privacidad dice cuánto dura el chat y el chat se borra al cerrar la sala. Para quitar solo esto: `5d26763`.
 - PRUEBA REAL (25 dic): el dueño probó con 3, 7 y 10 cels, todo bien; con 12 bien pero no muy fluido (mejorar antes de vender Deluxe). Falta más de 12 (ahí el video topa en 12 y se debe oír hasta 20) y `?directo=1`.
@@ -211,7 +242,7 @@ REGLAS
 - Cada cel manda: 10-12 personas 350 kbps y 20 cps (antes 600 y 24); 13-20, 250 y 15. Hasta 9 no cambia. Sin probar en cels.
 - Si se publica, la rama `suites` debe pasar a 8.3 (sw v27). Para volver atrás: `main` antes de unir.
 
-## RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
+## HISTÓRICO - RELEVO (leer primero; con esto se sigue en cualquier chat o cuenta)
 **Para empezar:** "Sigue spaceSUITE. Lee CHECKPOINT.md de main y haz: ___"
 **Para cerrar:** "Dame el relevo" = actualizar esta sección (estado, pendientes, qué falta probar), guardarla y contestar en 5 líneas.
 **Automático:** al terminar cada cambio, actualizar esta sección y guardarla sin que lo pidan, para que cambiar de chat no dependa de un cierre.
@@ -263,7 +294,9 @@ REGLAS
 
 - Ronda 7: el relevo (TURN) solo se entrega a quien está dentro de una sala.
 
-- Ronda 8: cámara en 720p; con hasta 6 personas ya no se baja la calidad.\n\n- Ronda 9: revisión de botones encimados en celular (Salir flotante y etiqueta de Micrófono).
+- Ronda 8: cámara en 720p; con hasta 6 personas ya no se baja la calidad.
+
+- Ronda 9: revisión de botones encimados en celular (Salir flotante y etiqueta de Micrófono).
 
 - Se borraron los archivos de la versión anterior (Pages).
 

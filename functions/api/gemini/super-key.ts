@@ -84,7 +84,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const danger = /suicid|matarme|quitarme la vida|hacerme da[nñ]o|quiero morir|peligro|me pegan|me golpea/i.test(userMessage);
     const reply = danger
       ? 'Gracias por decirlo. No tienes que pasar por esto a solas. Si hay peligro ahora, llama al 911. En México también está la Línea de la Vida: 800 911 2000. Busca ya a alguien de confianza y dile que te acompañe.'
-      : 'Aquí estoy contigo. Ahorita me está costando responderte como quisiera, y prefiero decírtelo que inventarte algo. Dame un momentito y vuelve a escribirme, sin prisa.';
+      : !apiKey
+        ? 'Preguntar todavía no está activado en SPACE SUITE. Las demás funciones de SUPER KEY sí están disponibles.'
+        : 'Aquí estoy contigo. Ahorita me está costando responderte como quisiera, y prefiero decírtelo que inventarte algo. Dame un momentito y vuelve a escribirme, sin prisa.';
 
     return jsonResponse({ ok: true, reply });
   } catch (err: unknown) {

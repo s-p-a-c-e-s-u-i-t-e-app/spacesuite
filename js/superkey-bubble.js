@@ -99,27 +99,34 @@ export class SuperKeyBubble {
       if (!start) return;
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
-      if (!moved && Math.hypot(dx, dy) < 8) return;
+      if (!moved && Math.hypot(dx, dy) < 24) return;
       moved = true;
       const maxY = window.innerHeight - 150;
       this.orb.style.left = `${Math.min(window.innerWidth - 52, Math.max(4, start.left + dx))}px`;
       this.orb.style.top = `${Math.min(maxY, Math.max(62, start.top + dy))}px`;
       this.orb.style.right = 'auto';
     });
+    const toggle = () => {
+      if (this.view) this.close();
+      else this.open('home');
+    };
     this.orb.addEventListener('pointerup', () => {
-      if (start && moved) {
+      if (!start) return;
+      if (moved) {
         // Se pega a la orilla más cercana para no tapar rostros
         const r = this.orb.getBoundingClientRect();
         const leftSide = r.left + r.width / 2 < window.innerWidth / 2;
         this.orb.style.left = leftSide ? '6px' : 'auto';
         this.orb.style.right = leftSide ? 'auto' : '6px';
-      }
+      } else toggle();
       start = null;
     });
-    this.orb.addEventListener('click', () => {
-      if (moved) return;
-      if (this.view) this.close();
-      else this.open('home');
+    this.orb.addEventListener('pointercancel', () => {
+      start = null;
+    });
+    // El toque ya se atendió arriba; aquí solo entra el teclado
+    this.orb.addEventListener('click', (e) => {
+      if (e.detail === 0) toggle();
     });
   }
 

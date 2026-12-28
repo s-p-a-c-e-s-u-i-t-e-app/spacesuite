@@ -2,6 +2,8 @@ name = "spacesuite"
 main = "workers/app.ts"
 compatibility_date = "2025-05-01"
 compatibility_flags = ["nodejs_compat"]
+# Conserva las variables puestas a mano en Cloudflare al volver a publicar
+keep_vars = true
 
 [assets]
 directory = "."
