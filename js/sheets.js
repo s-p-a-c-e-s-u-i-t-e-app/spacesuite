@@ -1453,9 +1453,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
                 </div>`
               : ''
           }
-          <small class="px-title">Tu estado</small>
-          <div class="px-row">${['Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px" data-status="${t}">${t}</button>`).join('')}<button type="button" class="px" data-status="">Disponible</button></div>
-          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar a todos</button><button type="button" class="px" data-host="allowMic">Permitir micros</button><button type="button" class="px" data-host="toWaiting">Todos a espera</button></div>' : ''}
+          ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar micros</button><button type="button" class="px" data-host="allowMic">Permitir micros</button></div>' : ''}
           ${orderedPeers
             .map((p) => {
               const isMe = p.peerId === self?.peerId;
@@ -1641,10 +1639,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
               : ''
           }
           ${avatar ? '<button type="button" class="row ss-opt" data-act="remove-avatar"><span><b>Quitar foto</b><small>Vuelves a la S</small></span></button>' : ''}
-          <h3 class="ss-group">En esta sala</h3>
-          <button type="button" class="row ss-opt" data-act="toggle-mic" aria-pressed="${Boolean(self?.micOn)}"><span><b>Micrófono</b><small>${self?.micHeld ? 'Bloqueado por el anfitrión' : self?.micOn ? 'Te escuchan' : 'En silencio'}</small></span><i class="ss-sw"></i></button>
-          <button type="button" class="row ss-opt" data-act="toggle-cam" aria-pressed="${Boolean(self?.camOn)}"><span><b>Cámara</b><small>${self?.camOn ? 'Te ven' : 'Apagada'}</small></span><i class="ss-sw"></i></button>
+          <h3 class="ss-group">Tu estado</h3>
+          <div class="px-row">${['Disponible', 'Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px ${(self?.status || 'Disponible') === t ? 'on' : ''}" data-status="${t === 'Disponible' ? '' : t}">${t}</button>`).join('')}</div>
           <button type="button" class="row ss-opt" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}"><span><b>Pedir la palabra</b><small>${self?.handRaised ? 'Tu mano está arriba' : 'Levanta la mano'}</small></span><i class="ss-sw"></i></button>
+          ${user ? '<button type="button" class="row ss-opt" data-act="logout"><span><b>Cerrar sesión</b><small>Solo tu cuenta, sigues en la sala</small></span></button>' : ''}
           <div class="row">
             <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Sin foto'}</small></span>
             <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-act="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
@@ -1692,24 +1690,18 @@ export function renderRoomSheetHtml(sheet, ctx) {
       const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'av';
       const panels = {
         av: () =>
-          seg('Modo de vista', 'data-view-mode', [['grid', 'Cuadrícula'], ['focus', 'Destacado'], ['cinema', 'Panorama']], viewMode) +
           seg('Orientación', 'data-view-orient', [['auto', 'Auto'], ['landscape', 'Horizontal'], ['portrait', 'Vertical']], orientation || 'auto') +
           head('Video') +
           toggle('Llenar el cuadro', fitContain ? 'Se ve completo' : 'Sin franjas', !fitContain, 'data-view="full"') +
           toggle('Modo espejo', 'Solo cambia cómo te ves tú', ctx.mirror, 'data-act="toggle-mirror"') +
           row('Voltear cámara', facingMode === 'environment' ? 'Usando la trasera' : 'Usando la frontal', 'flip-cam') +
           head('Ambiente') +
-          toggle('Subtítulos', 'Lo que se dice, en texto', subtitlesActive, 'data-act="toggle-subtitles"') +
-          row('Reacciones', 'Envía una a toda la sala', 'open-reactions'),
+          toggle('Subtítulos', 'Lo que se dice, en texto', subtitlesActive, 'data-act="toggle-subtitles"'),
         room: () =>
           head(`Tu Suite · ${code || ''}`) +
           row('Participantes', self?.role === 'host' && roomCapacity < 100 ? `${peers.length} de ${roomCapacity}` : `${peers.length}`, 'open-people') +
-          row('Invitar', 'WhatsApp, Telegram, X y más', 'open-invite') +
-          row('Copiar enlace', 'Quien lo abra entra a esta sala', 'copy-link') +
           row('Copiar código', code || '', 'copy-code') +
-          row('Transmitir', 'Pantalla, videos o fotos', 'open-broadcast') +
-          head('Sonido y conexión') +
-          toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
+          head('Conexión') +
           row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media') +
           row('Prueba de sonido', '', 'sound-test'),
         host: () =>
@@ -1721,16 +1713,13 @@ export function renderRoomSheetHtml(sheet, ctx) {
           toggle('Sala de espera', meta?.waitingRoom ? 'Tú apruebas cada entrada' : 'Entrada directa', meta?.waitingRoom, 'data-mod="waitingRoom"') +
           toggle('Cerrar la puerta', meta?.locked ? 'Nadie más puede entrar' : 'Abierta', meta?.locked, 'data-mod="lock"') +
           head('Sala') +
-          toggle('Pausa', meta?.pause ? 'Todos ven el anuncio' : 'Muestra el anuncio a todos', meta?.pause, 'data-mod="pause"') +
-          toggle('Silenciar audio de la sala', meta?.audioOff ? 'Nadie oye nada' : 'Se oye normal', meta?.audioOff, 'data-mod="audioOff"') +
-          row('Moderar participantes', 'Dar escenario o sacar a alguien', 'open-people') +
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
       };
       return sheetHtml('Ajustes de la sala', 'Tu pantalla, tu sala y quién entra.', tabs, 'data-stab', tab, panels[tab]());
     }
 
-    const tabs = [['app', 'App'], ['chat', 'Chat'], ['cuenta', 'Cuenta']];
+    const tabs = [['app', 'App'], ['chat', 'Chat']];
     const tab = tabs.some(([k]) => k === ctx.appTab) ? ctx.appTab : 'app';
     const panels = {
       app: () =>
@@ -1743,12 +1732,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
         link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
         link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no'),
       chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
-      cuenta: () =>
-        `<div class="row"><span><b>${user ? esc(user.name || self?.name || 'Tu cuenta') : 'Entraste como invitado'}</b><small>${user ? esc(user.email || 'Sesión iniciada') : 'Sin cuenta, solo esta sala'}</small></span></div>` +
-        row('Mi perfil', 'Nombre, foto y cómo te ven', 'open-acct') +
-        (user ? row('Cerrar sesión', 'Solo tu cuenta, sigues en la sala', 'logout') : ''),
     };
-    return sheetHtml('Cuenta y app', 'Lo que se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
+    return sheetHtml('App y chat', 'Se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
   }
 
   if (sheet === 'tienda') {

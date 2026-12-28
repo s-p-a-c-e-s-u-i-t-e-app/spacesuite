@@ -15,6 +15,14 @@ Silenciar|Mute
 Silenciar a todos|Mute everyone
 Permitir micros|Allow mics
 Todos a espera|All to waiting room
+Espera|Waiting
+¿Todos?|Everyone?
+Admitir ({})|Admit ({})
+Silencio|Silence
+Silenciar micros|Mute mics
+App y chat|App and chat
+Se queda contigo en cualquier sala.|Stays with you in any room.
+Conexión|Connection
 A espera|To waiting room
 A sala de espera|Sent to waiting room
 Admitir a todos|Admit everyone

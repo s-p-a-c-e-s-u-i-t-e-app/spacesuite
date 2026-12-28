@@ -662,3 +662,40 @@ body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }
 .ss-pause small { opacity: .7; }
 .ss-pause button { width: 100%; min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font: inherit; }
 .ss-pause button.on { background: #fff; border-color: #fff; color: #05050f; }
+
+/* Orden visual: fondo negro, ventanas traslúcidas, texto blanco, oro rosado en la
+   información y azul solo en líneas, sombras y puntos */
+:root { --oro: #e8c1b0; --azul-linea: rgba(58, 92, 235, .75); }
+html body { background: #000 !important; }
+:root body .sheet, :root body #room-root .sheet, :root body .sheet.admin-sheet { background: rgba(0, 0, 0, .46) !important; backdrop-filter: blur(5px) !important; -webkit-backdrop-filter: blur(5px) !important; border: 1px solid var(--azul-linea) !important; box-shadow: 0 0 22px rgba(31, 63, 209, .3) !important; }
+:root body .veil, :root body #modal .veil { background: rgba(0, 0, 0, .12) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+:root body .sheet :is(h2, h3, b, .suite-tabs button, .admin-tabs button, .row button, .cs-seg button, .px) { color: #fff !important; text-shadow: 0 1px 4px #000; }
+:root body .sheet :is(p, small, label, .px-title, .ss-group), :root body .sheet .row span small, :root body .sheet #sp { color: var(--oro) !important; opacity: 1 !important; }
+:root body .sheet svg:not([class*="flag"]), :root body .sheet .row svg, :root body .sheet .suite-tabs button svg, :root body .sheet .ss-opt svg { color: #fff !important; }
+:root body .sheet svg [fill="#fff"], :root body .sheet svg[fill="#fff"] { fill: #fff !important; }
+:root body .sheet :is(.px.on, .cs-seg button.on, .admin-tabs button.on, .admin-tabs button[aria-selected="true"]) { background: #fff !important; border-color: #fff !important; color: #000 !important; text-shadow: none; }
+:root body .sheet :is(.px.on, .cs-seg button.on, .admin-tabs button[aria-selected="true"]) * { color: #000 !important; }
+:root body .sheet .px { min-height: 40px; }
+
+/* Con una ventana abierta, nada se asoma encima ni se lee a través */
+body:has(#room-root .sheet) :is(.ss-ctile-name, .ss-hint, .ss-urg) { visibility: hidden !important; }
+
+/* Urgencias del anfitrión: siempre a la mano, blancas con icono negro al activarse */
+.ss-urg { position: absolute; z-index: 6; left: 0; right: 0; top: calc(68px + env(safe-area-inset-top, 0px)); display: flex; justify-content: center; gap: 8px; padding: 0 10px; pointer-events: none; }
+body #room-root #ui .ss-urg-b { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 92px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--azul-linea); background: rgba(0, 0, 0, .46); color: #fff; font: 500 .8rem var(--sys, sans-serif); box-shadow: 0 0 14px rgba(31, 63, 209, .35); }
+.ss-urg-b svg { width: 18px; height: 18px; flex: none; }
+body #room-root #ui .ss-urg-b.on { background: #fff; border-color: #fff; color: #000; }
+.ss-urg-b.on svg :is(path, rect) { fill: #000; }
+body #room-root #ui .ss-urg-b:disabled { opacity: .45; }
+@media (max-height: 500px) { .ss-urg { top: calc(8px + env(safe-area-inset-top, 0px)); left: 34%; right: 22%; } }
+body #room-root .ss-hint { top: calc(126px + env(safe-area-inset-top, 0px)) !important; color: var(--oro) !important; }
+.ss-pause, .ss-camask { background: rgba(0, 0, 0, .72) !important; }
+.ss-pause small, .ss-camask small { color: var(--oro); opacity: 1; }
+
+/* Entrada: botón blanco con texto negro y la letra chica en oro rosado */
+body #landing-screen :is(.action-group .btn-primary, [data-act="enter"]) { background: #fff !important; color: #000 !important; box-shadow: 0 0 22px rgba(31, 63, 209, .55) !important; }
+body #landing-screen :is(small, footer, footer a, .legal, .legal a, a[href$=".html"]) { color: var(--oro) !important; opacity: 1 !important; }
+body #landing-screen .btn-suite.btn-enter { background: #fff !important; color: #000 !important; border-color: #fff !important; box-shadow: 0 0 22px rgba(31, 63, 209, .6) !important; }
+body #landing-screen .btn-suite.btn-enter * { color: #000 !important; }
+body #room-root #ui .ss-hud-counter, body #room-root #ui .ss-hud-counter span:not(.ss-hud-dot) { color: #fff !important; }
+body #room-root:has(.ss-urg) .pill { margin-top: 56px !important; }
