@@ -1073,6 +1073,7 @@
             text: 'Te invito a SPACE SUITE: tu suite privada de video, cara a cara.',
             url: window.location.origin + '/',
           };
+          navigator.clipboard?.writeText(data.text + ' ' + data.url).catch(() => {});
           try {
             if (navigator.share) {
               await navigator.share(data);

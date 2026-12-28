@@ -779,6 +779,11 @@ export class RoomEngine {
     this._emit({ wsConnected: false });
   }
 
+  // Registra (o quita) este teléfono para los avisos de la sala
+  pushSubscribe(sub) {
+    return this._sendSignal({ type: 'push:sub', sub });
+  }
+
   _sendSignal(msg) {
     const code = this.roomCode;
     if (!code) return Promise.resolve(null);

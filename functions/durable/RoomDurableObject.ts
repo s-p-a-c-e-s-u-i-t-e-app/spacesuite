@@ -11,6 +11,7 @@ import {
 } from '../_shared/cf.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
+import { alertsAllowed, cleanSub, sendPush, type PushNote, type PushSub } from '../_shared/push.ts';
 import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
@@ -98,6 +99,8 @@ export class RoomDurableObject {
   private ctx: DurableObjectState;
   private state: StoredRoomSnapshot | null = null;
   private videoUse = new Map<string, { since: number; count: number }>();
+  // Para no repetir el aviso cuando alguien recarga o pierde señal
+  private joinNoted = new Map<string, number>();
 
   private env: any;
   private liveSig: string | null = null;
@@ -143,6 +146,78 @@ export class RoomDurableObject {
     } catch {
       // Administración es secundaria: la sala sigue funcionando
     }
+  }
+
+  private async subs(): Promise<Record<string, PushSub>> {
+    return (await this.ctx.storage.get<Record<string, PushSub>>('subs')) || {};
+  }
+
+  // Campana: guarda el teléfono de quien pidió avisos de esta sala
+  private async saveSub(clientId: string, sub: PushSub | null): Promise<void> {
+    const all = await this.subs();
+    // Un teléfono cuenta una sola vez aunque cambie de identificador
+    for (const [id, s] of Object.entries(all)) if (id === clientId || s.endpoint === sub?.endpoint) delete all[id];
+    if (sub) all[clientId] = sub;
+    const ids = Object.keys(all);
+    // Tope por sala: sale el más antiguo, pero nunca el dueño
+    const hostId = this.state?.hostClientId;
+    for (const id of ids.filter((i) => i !== hostId).slice(0, Math.max(0, ids.length - 40))) delete all[id];
+    await this.ctx.storage.put('subs', all);
+  }
+
+  // Los avisos van aparte: la sala nunca espera por ellos
+  private alert(targets: string[], note: (en: boolean) => PushNote): void {
+    void this.sendAlerts(targets, note).catch(() => {});
+  }
+
+  private async sendAlerts(targets: string[], note: (en: boolean) => PushNote): Promise<void> {
+    const room = await this.loadState();
+    const all = await this.subs();
+    const list = targets.filter((id) => all[id]);
+    if (!list.length || !(await alertsAllowed(this.env, room.ownerUserId))) return;
+    const gone: string[] = [];
+    await Promise.all(
+      list.map(async (id) => {
+        const sub = all[id];
+        const ok = await sendPush(this.env, sub, note(sub.lang === 'en')).catch(() => true);
+        if (!ok) gone.push(id);
+      }),
+    );
+    for (const id of gone) await this.saveSub(id, null);
+  }
+
+  // "Alguien entró" o "quiere entrar": solo al dueño de la sala
+  private alertHost(room: StoredRoomSnapshot, clientId: string, name: string, waiting: boolean): void {
+    const host = room.hostClientId;
+    if (!host || host === clientId || Date.now() - (this.joinNoted.get(clientId + waiting) || 0) < 3 * 60_000) return;
+    this.joinNoted.set(clientId + waiting, Date.now());
+    const code = room.meta.code;
+    this.alert([host], (en) => ({
+      type: 'join',
+      title: waiting ? (en ? 'Someone wants to join' : 'Quieren entrar a tu SUITE') : en ? 'Someone joined' : 'Alguien entró a tu SUITE',
+      body: waiting ? (en ? `${name} is in the waiting room` : `${name} está en la sala de espera`) : en ? `${name} is now inside` : `${name} ya está dentro`,
+      url: `/?room=${encodeURIComponent(code)}`,
+      tag: `ss-join-${code}`,
+    }));
+  }
+
+  // "La sala se abrió": a quienes ya estuvieron y activaron la campana
+  private async alertOpen(room: StoredRoomSnapshot, hostClientId: string, hostName: string): Promise<void> {
+    const last = (await this.ctx.storage.get<number>('openedAt')) || 0;
+    if (Date.now() - last < 10 * 60_000) return;
+    await this.ctx.storage.put('openedAt', Date.now());
+    const out = [hostClientId, ...room.blockedClientIds, ...(room.benchedClientIds || [])];
+    const code = room.meta.code;
+    this.alert(
+      Object.keys(await this.subs()).filter((id) => !out.includes(id)),
+      (en) => ({
+        type: 'open',
+        title: en ? 'The room is open' : 'La sala se abrió',
+        body: en ? `${hostName} opened their SUITE. Tap to join.` : `${hostName} abrió su SUITE. Toca para entrar.`,
+        url: `/?room=${encodeURIComponent(code)}`,
+        tag: `ss-open-${code}`,
+      }),
+    );
   }
 
   // Cuántas personas caben según la Suite del dueño
@@ -205,6 +280,7 @@ export class RoomDurableObject {
     const out = [...room.peers, ...room.waiting].filter(
       (p) => p.clientId === clientId || (userId && room.accounts?.[p.clientId] === userId),
     );
+    await this.saveSub(clientId, null);
     for (const p of out) {
       for (const s of this.socketsOf(p.peerId)) {
         this.sendWs(s, { type: 'room:rejected', reason: 'blocked', message: BANNED_MESSAGE });
@@ -665,6 +741,7 @@ export class RoomDurableObject {
         this.setMeta(ws, { peerId, status: 'waiting', seen: Date.now() });
         await this.scheduleSweep();
         if (!room.waiting.some((w) => w.peerId === peerId)) {
+          if (!room.waiting.some((w) => w.clientId === clientId)) this.alertHost(room, clientId, cleanName, true);
           room.waiting.push({
             peerId,
             clientId,
@@ -727,7 +804,8 @@ export class RoomDurableObject {
       if (role !== 'host' && !peerInfo.camOn && room.askedCamClientIds?.includes(clientId)) peerInfo.camAsked = true;
 
       if (room.peers.every((p) => p.peerId === peerId)) room.meta.directOff = false;
-      if (room.peers.length === 0) {
+      const opening = room.peers.length === 0;
+      if (opening) {
         room.meetingAt = Date.now();
         room.warned = false;
       }
@@ -754,6 +832,8 @@ export class RoomDurableObject {
         meta: room.meta,
       });
       this.broadcastState();
+      if (opening && role === 'host') await this.alertOpen(room, clientId, cleanName);
+      else if (!existing && !previous) this.alertHost(room, clientId, cleanName, false);
       return;
     }
 
@@ -768,6 +848,12 @@ export class RoomDurableObject {
 
     const sender = room.peers.find((p) => p.peerId === peerId);
     if (!sender) return;
+
+    if (signalType === 'push:sub') {
+      const push = cleanSub(body.sub);
+      if (push || body.sub === null) await this.saveSub(sender.clientId, push);
+      return;
+    }
 
     if (signalType === 'peer:report') {
       const target = room.peers.find((p) => p.peerId === body.targetPeerId);

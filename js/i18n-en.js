@@ -174,7 +174,7 @@ Tu círculo íntimo, sin reloj*|Your inner circle, no clock*
 Entran más|More people
 Arma la reunión y que no se acabe**|Start the party and keep it going**
 Acceso total|Full access
-Tu sala más grande y SUPER KEY extra***|Your biggest room and extra SUPER KEY***
+Tu sala más grande, avisos y SUPER KEY extra***|Your biggest room, alerts and extra SUPER KEY***
 Tarjeta de crédito / débito|Credit / debit card
 Link de pago Clip|Clip payment link
 Transferencia SPEI|SPEI bank transfer
@@ -185,7 +185,7 @@ Muy pronto. Todavía no se cobra nada|Coming soon. Nothing is charged yet
 Planes y membresías|Plans and memberships
 Tu llave abre más.|Your key opens more.
 Más gente, más tiempo, más noche.|More people, more time, more night.
-Pruébala gratis****|Try it free****
+Pruébala gratis**** Tus primeros 7 días incluyen los avisos de Suite Deluxe.|Try it free**** Your first 7 days include Suite Deluxe alerts.
 Paga quien abre la sala. Tus invitados entran gratis.|The room opener pays. Your guests join free.
 * Hasta 4 personas, 24 horas. ** Hasta 10 personas, 7 días. *** Hasta 20 personas, 30 días. **** Hasta 4 personas, 20 minutos. Precios en MXN, un solo pago; el pase se activa al confirmarlo.|* Up to 4 people, 24 hours. ** Up to 10 people, 7 days. *** Up to 20 people, 30 days. **** Up to 4 people, 20 minutes. Prices in MXN, one-time payment; the pass activates once payment is confirmed.
 Quiero {}|I want {}
@@ -728,5 +728,14 @@ Usuario no encontrado.|User not found.
 Ya existe una cuenta registrada con ese correo.|An account with that email already exists.
 La sala alcanzó el límite máximo de {} participantes.|The room reached its limit of {} participants.
 Máximo {} fotos. Borra una.|Maximum {} photos. Delete one.
+Activar avisos|Turn on alerts
+Avisos activados|Alerts on
+Avisos apagados|Alerts off
+Permite las notificaciones en tu teléfono|Allow notifications on your phone
+No se pudieron activar los avisos|Alerts could not be turned on
+Este navegador no permite avisos|This browser does not support alerts
+En iPhone: primero instala la app en tu pantalla de inicio|On iPhone: first install the app on your home screen
+Enlace de la sala copiado|Room link copied
+{} entró|{} joined
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));

@@ -62,12 +62,36 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Avisos con la app cerrada: sonido y vibración del teléfono
+self.addEventListener('push', (event) => {
+  let note = {};
+  try {
+    note = event.data.json();
+  } catch (_) {}
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      // Con la app a la vista ya suena dentro: el aviso de entrada llega callado
+      const quiet = note.type === 'join' && list.some((c) => c.visibilityState === 'visible');
+      return self.registration.showNotification(note.title || 'spaceSUITE', {
+        body: note.body || '',
+        icon: '/assets/icon-180.png',
+        badge: '/assets/icon-180.png',
+        tag: note.tag || 'spacesuite',
+        renotify: !quiet,
+        silent: quiet,
+        ...(quiet ? {} : { vibrate: [200, 90, 200, 90, 300] }),
+        data: { url: note.url || '/' },
+      });
+    }),
+  );
+});
+
 // Tocar un aviso regresa a la app
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
-      .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('/'))),
+      .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow(event.notification.data?.url || '/'))),
   );
 });

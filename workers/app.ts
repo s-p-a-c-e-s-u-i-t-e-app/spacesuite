@@ -20,6 +20,7 @@ import { onRequestPost as adminRoomActionHandler } from '../functions/api/admin/
 import { onRequest as roomWsHandler } from '../functions/api/room/[code]/ws.ts';
 
 import { onRequestGet as adminShareHandler, onRequestPost as adminShareActionHandler } from '../functions/api/admin/share-photos.ts';
+import { vapidKeys } from '../functions/_shared/push.ts';
 import { activeShareId, sharePhotoResponse } from '../functions/_shared/share-photos.ts';
 
 export { RoomDurableObject } from '../functions/durable/RoomDurableObject.ts';
@@ -206,6 +207,10 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       // El acceso con correo y contraseña se retiró: solo Google.
       if (/^\/api\/auth\/(register|verify-email|resend-code|login)$/.test(path)) {
         return jsonResponse({ ok: false, error: 'Ahora se entra con Google.' }, 410);
+      }
+      if (path === '/api/push/key' && method === 'GET') {
+        const keys = await vapidKeys(env);
+        return jsonResponse({ ok: Boolean(keys), key: keys?.publicKey || '' });
       }
       if (path === '/api/plans' && method === 'GET') {
         return plansHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));

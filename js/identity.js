@@ -181,6 +181,15 @@ export function saveSpaceDraftProfile(profile) {
   }
 }
 
+// Copia sin pedir nada. El teléfono solo lo permite justo al tocar un botón.
+export function autoCopy(text) {
+  try {
+    return navigator.clipboard.writeText(text).then(() => true, () => false);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 export function buildRoomInviteUrl(code, pass, mode = null) {
   const cleanCode = normalizeRoomCode(code) || String(code || '').trim().toUpperCase();
   const url = new URL(window.location.origin + '/');

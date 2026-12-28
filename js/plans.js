@@ -2,7 +2,7 @@
 const PASSES = [
   { id: 'one', name: 'Suite One', price: 79, dura: '24 horas', hook: 'Quédate más', time: 'Tu círculo íntimo, sin reloj*' },
   { id: 'x', name: 'Suite X', price: 129, dura: '7 días', hook: 'Entran más', time: 'Arma la reunión y que no se acabe**' },
-  { id: 'deluxe', name: 'Suite Deluxe', price: 179, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande y SUPER KEY extra***' },
+  { id: 'deluxe', name: 'Suite Deluxe', price: 179, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande, avisos y SUPER KEY extra***' },
 ];
 const WAYS = [
   { id: 'clip', name: 'Tarjeta de crédito / débito', line: 'Link de pago Clip' },
@@ -39,7 +39,7 @@ export function plansHtml(plans, view, screen, back) {
       body: `<img class="pl-photo" src="/assets/brand/planes.jpg" alt="" />
         <h2>Planes y membresías</h2>
         <p><b>Tu llave abre más.</b> Más gente, más tiempo, más noche.</p>
-        <p>Pruébala gratis****</p>
+        <p>Pruébala gratis**** Tus primeros 7 días incluyen los avisos de Suite Deluxe.</p>
         ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, `${p.name} · ${p.hook}`, `$${p.price}`, p.time)).join('')}
         <p>Paga quien abre la sala. Tus invitados entran gratis.</p>
         <p class="pl-nota">* Hasta 4 personas, 24 horas. ** Hasta 10 personas, 7 días. *** Hasta 20 personas, 30 días. **** Hasta 4 personas, 20 minutos. Precios en MXN, un solo pago; el pase se activa al confirmarlo.</p>

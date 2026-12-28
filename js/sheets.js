@@ -150,6 +150,8 @@ export function bindShareSheetEvents(container, opts) {
       const key = targetBtn.getAttribute('data-sh');
       const msg = buildMsg();
       const E = encodeURIComponent;
+      // Todo botón de compartir deja también el mensaje en el portapapeles
+      navigator.clipboard?.writeText(msg).then(() => opts.onToast('Copiado'), () => {});
       if (key === 'native') {
         if (navigator.share) {
           try {

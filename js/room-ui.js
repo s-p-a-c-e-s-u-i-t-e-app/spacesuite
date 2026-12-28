@@ -1,9 +1,11 @@
 import { APP_VERSION, updateApp } from './update.js';
+import { alertsOn, currentAlertSub, toggleAlerts } from './push.js';
 import {
   esc,
   formatDuration,
   getPeerTint,
   iconBack,
+  iconBell,
   iconBroadcastPro,
   iconCam,
   iconCameraFlip,
@@ -40,6 +42,7 @@ import {
 } from './icons.js';
 import {
   addLatidos,
+  autoCopy,
   buildRoomInviteUrl,
   getPurchasedPerks,
   getStoredAvatar,
@@ -793,7 +796,7 @@ export class RoomController {
         try { navigator.vibrate([90, 50, 90]); } catch (_) {}
       }
       const newest = st.waiting[st.waiting.length - 1];
-      this._notifySystem(
+      if (!alertsOn()) this._notifySystem(
         'Solicitud en sala de espera',
         `${newest?.name || 'Alguien'} quiere entrar a tu SUITE`,
       );
@@ -830,7 +833,10 @@ export class RoomController {
       }
     }
 
+    this._alertNewPeers(st);
+
     if (st.status === 'connected' && this._prevStatus !== 'connected') {
+      this._registerAlerts();
       document.body.classList.remove('bar-off');
       this._showHint();
       this._acquireWakeLock();
@@ -892,6 +898,50 @@ export class RoomController {
       this._renderTimer = null;
       this._renderAll();
     }, 60);
+  }
+
+  async _registerAlerts() {
+    const sub = await currentAlertSub();
+    if (sub && !this._destroyed) this.engine.pushSubscribe(sub);
+  }
+
+  async _toggleBell() {
+    const wasOn = alertsOn();
+    const message = await toggleAlerts();
+    if (this._destroyed) return;
+    this.showToast(message);
+    if (alertsOn()) await this._registerAlerts();
+    else if (wasOn) this.engine.pushSubscribe(null);
+    this._renderAll();
+  }
+
+  // Sonido y vibración para el anfitrión cuando alguien entra
+  _alertNewPeers(st) {
+    if (st.status !== 'connected') {
+      this._seenPeers = null;
+      return;
+    }
+    const ids = st.peers.map((p) => p.peerId);
+    const fresh = this._seenPeers ? st.peers.filter((p) => !this._seenPeers.has(p.peerId) && p.peerId !== st.self?.peerId) : [];
+    this._seenPeers = new Set([...(this._seenPeers || []), ...ids]);
+    if (!fresh.length || st.self?.role !== 'host') return;
+    if (!this.silentMode) playSound('knock');
+    if (this.prefs.vib && 'vibrate' in navigator) {
+      try { navigator.vibrate([90, 50, 90]); } catch (_) {}
+    }
+    this.showToast(`${fresh[0].name} entró`);
+    if (!alertsOn()) this._notifySystem('spaceSUITE', `${fresh[0].name} entró a tu SUITE`);
+  }
+
+  // Deja el enlace de la sala en el portapapeles
+  async _copyRoomLink(notice) {
+    const st = this.engine.state;
+    const code = st.meta?.code || this.initialRoomCode;
+    if (!code) return;
+    const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
+    const ok = await autoCopy(buildRoomInviteUrl(code, pass));
+    if (ok && !this._destroyed) this.showToast(notice);
+    return ok;
   }
 
   _notifySystem(title, body) {
@@ -1637,6 +1687,7 @@ export class RoomController {
     const unreadCount = this.chatOpen ? 0 : Math.max(0, (st.messages || []).length - (this._lastReadMsgCount || 0));
 
     const sig = [
+      alertsOn(),
       st.self.role,
       st.self.camOn,
       st.self.micOn,
@@ -1716,6 +1767,7 @@ export class RoomController {
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>
         <div class="ss-hud-actions">
+          <button type="button" class="orb sm${alertsOn() ? ' active-mint' : ''}" id="tBell" aria-label="Avisos" title="Avisos" aria-pressed="${alertsOn()}">${iconBell(!alertsOn())}</button>
           <button type="button" class="orb sm" id="tApp" aria-label="App y chat" title="App y chat">${fill('<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5z"/>')}</button>
           <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}</button>
         </div>
@@ -2188,6 +2240,7 @@ export class RoomController {
       this.showToast(`Sala llena (${st.roomCapacity} / ${st.roomCapacity})`);
       return;
     }
+    this._copyRoomLink('Enlace copiado');
     this._setSheet('invite');
   }
 
@@ -2477,12 +2530,21 @@ export class RoomController {
       if (e.pointerType !== 'mouse') window.setTimeout(clearMag, 180);
     });
 
+    // El primer toque dentro de la sala deja el enlace copiado
+    this._firstTap = () => {
+      if (this.engine.state.status !== 'connected') return;
+      document.removeEventListener('click', this._firstTap, true);
+      this._copyRoomLink('Enlace de la sala copiado');
+    };
+    document.addEventListener('click', this._firstTap, true);
+
     // Top bar + dock
     this.uiEl.addEventListener('click', (e) => {
       if (e.target.closest('#room-logo-refresh')) return this._handleSafeRefresh();
       if (e.target.closest('#tPe')) return this._setSheet('people');
       const urg = e.target.closest('[data-urg]')?.dataset.urg;
       if (urg) return this._urgent(urg);
+      if (e.target.closest('#tBell')) return this._toggleBell();
       if (e.target.closest('#tApp')) {
         this.fan = null;
         return this._setSheet('app');
@@ -3095,6 +3157,7 @@ export class RoomController {
     this.endEl.querySelector('#end-closing')?.addEventListener('click', () => this._showEndPromo());
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
       const url = typeof window !== 'undefined' ? window.location.origin + '/' : 'https://spacesuite.pages.dev/';
+      autoCopy(url).then((ok) => ok && this.showToast('Enlace copiado'));
       if (navigator.share) {
         try {
           await navigator.share({ title: 'SPACE SUITE', text: 'Salas de video privadas HD en spaceSUITE', url });
@@ -3197,6 +3260,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    document.removeEventListener('click', this._firstTap, true);
     this.camAskEl?.remove();
     this.pauseEl?.remove();
     window.clearTimeout(this._renderTimer);
