@@ -1,27 +1,9 @@
 import { clearSuiteUser, loadSuiteUser } from './identity.js';
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
-// Video directo entre teléfonos para salas pequeñas (window.MeshEngine)
-import '../mesh-engine.js';
 // Personas que caben en una sala (el servidor usa el mismo número)
 export const ROOM_CAPACITY = 50;
 
-// Interruptor de prueba del video directo: abrir la app con ?directo=1 (o ?directo=0 para apagarlo).
-// Solo cuenta el del teléfono anfitrión.
-const DIRECT_TEST_KEY = 'spacesuite_directo';
-try {
-  const flag = new URLSearchParams(window.location.search).get('directo');
-  if (flag) window.localStorage.setItem(DIRECT_TEST_KEY, flag === '1' ? '1' : '0');
-} catch {
-  // sin almacenamiento no hay modo de prueba
-}
-function directTestOn() {
-  try {
-    return window.localStorage.getItem(DIRECT_TEST_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 // Videos que un celular baja a la vez; los demás se ven como foto hasta que se acercan
 const MAX_LIVE_VIDEOS = 12;
 // Personas que se escuchan a la vez (sala de 20 = 19 además de ti)
@@ -420,15 +402,9 @@ export class RoomEngine {
     }
   }
 
-  // La sala decide: directo entre teléfonos (pocos) o por el servidor de video (muchos)
-  _wantedTransport() {
-    return this.state.meta?.transport === 'direct' && window.MeshEngine ? 'direct' : 'sfu';
-  }
-
   _ensureSfuEngine() {
     if (this.sfu || this._destroyed) return this.sfu;
-    const kind = this._wantedTransport();
-    const EngineApi = typeof window !== 'undefined' ? (kind === 'direct' ? window.MeshEngine : window.SfuEngine) : null;
+    const EngineApi = typeof window !== 'undefined' ? window.SfuEngine : null;
     if (!EngineApi || typeof EngineApi.create !== 'function') {
       this._emit({ mediaNotice: 'No se encontró el motor de video en la página.' });
       return null;
@@ -459,9 +435,7 @@ export class RoomEngine {
       maxLive: MAX_LIVE_VIDEOS,
       maxAudio: MAX_LIVE_AUDIOS,
       transport,
-      signal: (targetPeerId, data) => this._sendSignal({ type: 'webrtc:signal', targetPeerId, data }),
       isAway: (uid) => Boolean(this.state.peers.find((p) => p.peerId === uid)?.away),
-      onDirectFailed: () => this._sendSignal({ type: 'transport:fallback' }),
       getIce: async () => {
         await this._loadIceServers();
         return { iceServers: this.iceServers };
@@ -495,11 +469,6 @@ export class RoomEngine {
       },
     });
 
-    if (this.state.meta?.directTest) {
-      this._emit({
-        mediaNotice: kind === 'direct' ? 'Prueba: video directo entre teléfonos' : 'Prueba: video por el servidor',
-      });
-    }
     this._syncSfuWithRoomPeers();
     return this.sfu;
   }
@@ -627,8 +596,7 @@ export class RoomEngine {
 
     for (const peer of this.state.peers) {
       if (!peer?.peerId || peer.peerId === this.peerId) continue;
-      const sameEngine = (peer.callsSessionId === 'direct') === (this.sfu.kind === 'direct');
-      if (peer.callsSessionId && peer.camTrackName && sameEngine) {
+      if (peer.callsSessionId && peer.camTrackName) {
         withVideo.add(peer.peerId);
         this.sfu.setPeer({
           uid: peer.peerId,
@@ -828,9 +796,6 @@ export class RoomEngine {
 
     this._emit(nextStatePatch);
 
-    // La sala cambió de forma de conectar (entró la quinta persona, o el directo falló)
-    if (this.sfu && (this.sfu.kind || 'sfu') !== this._wantedTransport()) this._closeAllP2P();
-
     if (nextEmitter === this.peerId && prevEmitter !== this.peerId) {
       this._disableLocalCamForEmitter();
     }
@@ -920,11 +885,6 @@ export class RoomEngine {
       return;
     }
 
-    if (msg.type === 'webrtc:signal') {
-      if (msg.data?.k === 'direct') this.sfu?.onSignal?.(msg.fromPeerId, msg.data);
-      return;
-    }
-
     if (msg.type === 'room:waiting') {
       // Si el anfitrión te manda a esperar desde dentro, se corta video y audio
       if (this.state.status === 'connected') {
@@ -957,8 +917,7 @@ export class RoomEngine {
       // Si el video sigue conectado y el servidor conservó mi sesión, no se reinicia nada
       const keepVideo = Boolean(
         this.sfu && this.sfu.status === 'live' && msg.self?.callsSessionId && msg.self.callsSessionId === this.sfu.sid &&
-          msg.self.camTrackName === this.sfu.ticket &&
-          (this.sfu.kind || 'sfu') === (msg.meta?.transport || 'sfu'),
+          msg.self.camTrackName === this.sfu.ticket
       );
       if (!keepVideo) this._closeAllP2P();
       const incomingPeers = Array.isArray(msg.peers) ? msg.peers : [msg.self];
@@ -1130,8 +1089,6 @@ export class RoomEngine {
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
             authToken: loadSuiteUser()?.token,
-            direct: Boolean(window.MeshEngine),
-            directTest: directTestOn(),
             // Si mi video sigue vivo, se avisa para conservarlo al reentrar
             callsSessionId: this.sfu && this.sfu.status === 'live' ? this.sfu.sid || undefined : undefined,
             camTrackName: this.sfu && this.sfu.status === 'live' ? this.sfu.ticket || undefined : undefined,
@@ -1301,6 +1258,34 @@ export class RoomEngine {
       return { callsSessionId: this.sfu.sid, camTrackName: this.sfu.ticket };
     }
     return {};
+  }
+
+  // Dictado: se suelta el micrófono de la llamada (nadie oye lo dictado) y luego se recupera
+  holdMicForDictation() {
+    this._dictating = true;
+    const local = this.state.localStream;
+    if (!local?.getAudioTracks().length) return;
+    local.getAudioTracks().forEach((t) => t.stop());
+    const video = local.getVideoTracks();
+    this._emit({ localStream: video.length ? new MediaStream(video) : null });
+    this._syncLocalTracks();
+  }
+
+  async releaseMicAfterDictation() {
+    this._dictating = false;
+    if (!this.state.self?.micOn || this.state.self?.micHeld || !this.isMicUnlocked()) return;
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      const track = media.getAudioTracks()[0];
+      if (!track) return;
+      track.enabled = Boolean(this.state.self?.micOn && !this.state.meta?.pause);
+      this._setLocalAudio(track);
+      this._syncLocalTracks();
+    } catch {
+      this._emit({ mediaNotice: 'Toca el botón de micrófono o cámara para volver a encender.' });
+    }
   }
 
   async toggleMic() {
@@ -1750,7 +1735,7 @@ export class RoomEngine {
         const track = media.stream?.getVideoTracks()[0];
         if (track) this._replaceLocalVideo(track);
       }
-      if (this.isMicUnlocked() && this.state.self?.micOn && dead(this.state.localStream?.getAudioTracks()[0])) {
+      if (!this._dictating && this.isMicUnlocked() && this.state.self?.micOn && dead(this.state.localStream?.getAudioTracks()[0])) {
         const media = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });

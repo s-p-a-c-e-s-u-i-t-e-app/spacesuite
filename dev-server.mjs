@@ -18,7 +18,6 @@ const ALLOWED_ROOT_FILES = new Set([
   '/theme.css',
   '/app.js',
   '/sfu-engine.js',
-  '/mesh-engine.js',
   '/manifest.webmanifest',
   '/sw.js',
   '/favicon.ico',

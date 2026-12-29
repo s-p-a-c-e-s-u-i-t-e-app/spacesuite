@@ -1,6 +1,8 @@
 // SUPER KEY flotante: acompaña en toda la videollamada sin cambiar de pantalla.
 // Solo usa recursos sin costo: dictado del navegador, almacenamiento del teléfono y el chat de la sala.
 
+import { dictate, translate } from './voz-texto.js';
+
 const PHRASES_KEY = 'spacesuite_phrases_v1';
 const BADGES = ['Alma de la sala', 'Rey de la noche', 'Favorito', 'Leyenda'];
 const BADGE_RE = /^✦ INSIGNIA «(.{1,30})» para (.{1,40})$/;
@@ -99,27 +101,34 @@ export class SuperKeyBubble {
       if (!start) return;
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
-      if (!moved && Math.hypot(dx, dy) < 8) return;
+      if (!moved && Math.hypot(dx, dy) < 24) return;
       moved = true;
       const maxY = window.innerHeight - 150;
       this.orb.style.left = `${Math.min(window.innerWidth - 52, Math.max(4, start.left + dx))}px`;
       this.orb.style.top = `${Math.min(maxY, Math.max(62, start.top + dy))}px`;
       this.orb.style.right = 'auto';
     });
+    const toggle = () => {
+      if (this.view) this.close();
+      else this.open('home');
+    };
     this.orb.addEventListener('pointerup', () => {
-      if (start && moved) {
+      if (!start) return;
+      if (moved) {
         // Se pega a la orilla más cercana para no tapar rostros
         const r = this.orb.getBoundingClientRect();
         const leftSide = r.left + r.width / 2 < window.innerWidth / 2;
         this.orb.style.left = leftSide ? '6px' : 'auto';
         this.orb.style.right = leftSide ? 'auto' : '6px';
-      }
+      } else toggle();
       start = null;
     });
-    this.orb.addEventListener('click', () => {
-      if (moved) return;
-      if (this.view) this.close();
-      else this.open('home');
+    this.orb.addEventListener('pointercancel', () => {
+      start = null;
+    });
+    // El toque ya se atendió arriba; aquí solo entra el teclado
+    this.orb.addEventListener('click', (e) => {
+      if (e.detail === 0) toggle();
     });
   }
 
@@ -170,7 +179,6 @@ export class SuperKeyBubble {
       this.panel.innerHTML = `${this._head('Dictar')}
         <form data-f="send"><textarea name="text" rows="3" maxlength="500" placeholder="Habla y aquí aparece tu mensaje"></textarea>
         <div class="skb-row"><button type="button" data-a="listen">Hablar</button><button type="submit" class="skb-go">Enviar</button></div></form>`;
-      this._startDictation();
     } else if (this.view === 'phrases') {
       const list = loadPhrases();
       this.panel.innerHTML = `${this._head('Frases guardadas')}
@@ -213,7 +221,7 @@ export class SuperKeyBubble {
     if (!btn) return;
     const list = loadPhrases();
     const i = Number(btn.dataset.i);
-    if (btn.dataset.a === 'listen') this._startDictation();
+    if (btn.dataset.a === 'listen') (this._stop ? this._stopDictation() : this._startDictation());
     else if (btn.dataset.a === 'say' && list[i]) this._send(list[i]);
     else if (btn.dataset.a === 'del') {
       list.splice(i, 1);
@@ -252,52 +260,28 @@ export class SuperKeyBubble {
     row.hidden = true;
     out.textContent = 'Traduciendo…';
     try {
-      const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=Autodetect|${encodeURIComponent(to)}`);
-      const data = await res.json();
-      const result = data?.responseData?.translatedText;
-      if (/DISTINCT LANGUAGES/i.test(String(data?.responseDetails || result || ''))) {
-        out.textContent = 'El texto ya está en ese idioma. Elige otro y vuelve a tocar Traducir.';
-        return;
-      }
-      if (!res.ok || Number(data?.responseStatus) !== 200 || !result) throw new Error('sin traducción');
-      out.textContent = result;
+      out.textContent = await translate(text, to);
       row.hidden = false;
-    } catch (_) {
-      out.textContent = 'No se pudo traducir ahora. Intenta más tarde.';
+    } catch (err) {
+      out.textContent = err.message;
     }
   }
 
   _startDictation() {
-    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const area = this.panel.querySelector('textarea');
-    if (!area) return;
-    if (!Rec) {
-      area.placeholder = 'Este teléfono no permite dictar aquí. Usa el micrófono de tu teclado.';
-      return;
-    }
-    this._stopDictation();
-    const rec = new Rec();
-    const before = area.value ? `${area.value.trim()} ` : '';
-    rec.lang = 'es-MX';
-    rec.interimResults = true;
-    rec.onresult = (ev) => {
-      area.value = before + Array.from(ev.results, (r) => r[0].transcript).join('');
-    };
-    rec.onerror = () => {
-      area.placeholder = 'No pude escucharte. Toca Hablar o usa el micrófono de tu teclado.';
-    };
-    try {
-      rec.start();
-      this._rec = rec;
-    } catch (_) {}
+    if (!area || this._stop) return;
+    const button = this.panel.querySelector('[data-a="listen"]');
+    this._stop = dictate(area, {
+      onState: (on) => {
+        if (button) button.textContent = on ? 'Escuchando…' : 'Hablar';
+        if (!on) this._stop = null;
+      },
+      onHelp: (text) => this.api.toast(text),
+    });
   }
 
   _stopDictation() {
-    if (!this._rec) return;
-    try {
-      this._rec.onresult = null;
-      this._rec.abort();
-    } catch (_) {}
-    this._rec = null;
+    this._stop?.();
+    this._stop = null;
   }
 }

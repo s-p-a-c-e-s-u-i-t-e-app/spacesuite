@@ -53,6 +53,27 @@ Visto|Seen
 Cancelar respuesta|Cancel reply
 Eliminar para todos|Delete for everyone
 Toca otra vez para eliminar|Tap again to delete
+Responder|Reply
+Copiar|Copy
+Mensaje copiado.|Message copied.
+No se pudo copiar.|Could not copy.
+Ubicación compartida|Shared location
+Enviar mi ubicación|Send my location
+Buscando tu ubicación…|Finding your location…
+Permite la ubicación en tu teléfono.|Allow location on your phone.
+No se encontró tu ubicación. Revisa que esté encendida.|Location not found. Check that it is on.
+Este teléfono no permite compartir ubicación.|This phone cannot share location.
+Escribe tu mensaje y elige el idioma. Para traducir uno recibido, tócalo.|Write your message and pick a language. Tap a received one to translate it.
+El texto ya está en ese idioma.|The text is already in that language.
+Saca a todos a esperar|Sends everyone to wait
+Toca otra vez|Tap again
+Pausar sala|Pause room
+Tapa la sala a todos|Covers the room for everyone
+Silenciar sala|Mute room
+Activar sonido|Sound on
+Nadie oye, tú tampoco|No one hears, not even you
+Controles de anfitrión|Host controls
+En pausa · En silencio|Paused · Muted
 Dictar|Dictate
 Escuchando…|Listening…
 Ubicación|Location

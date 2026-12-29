@@ -6,12 +6,11 @@
   "scripts": {
     "dev": "node --experimental-strip-types dev-server.mjs",
     "start": "node --experimental-strip-types dev-server.mjs",
-    "build": "for f in app.js sfu-engine.js mesh-engine.js sw.js dev-server.mjs js/*.js; do node --check $f || exit 1; done",
+    "build": "for f in app.js sfu-engine.js sw.js dev-server.mjs js/*.js; do node --check $f || exit 1; done",
     "preview": "node --experimental-strip-types dev-server.mjs",
-    "lint": "for f in app.js sfu-engine.js mesh-engine.js sw.js dev-server.mjs js/*.js; do node --check $f || exit 1; done; node --experimental-strip-types -e \"await import('./workers/app.ts')\""
+    "lint": "for f in app.js sfu-engine.js sw.js dev-server.mjs js/*.js; do node --check $f || exit 1; done; node --experimental-strip-types -e \"await import('./workers/app.ts')\""
   },
   "dependencies": {
-    "@google/genai": "^3.3.0",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",

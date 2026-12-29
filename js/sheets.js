@@ -866,7 +866,7 @@ export function chatSettingsHtml(settings) {
   `;
 }
 
-import { initChatPlus, messageExtrasHtml } from './chat-plus.js';
+import { initChatPlus, messageExtrasHtml, placeHtml } from './chat-plus.js';
 
 export class ChatHudController {
   constructor(mountEl, { embedded = false, onSend, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
@@ -1191,7 +1191,7 @@ export class ChatHudController {
       this.inputEl.placeholder = desiredPlaceholder;
     }
 
-    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0, m.deleted, m.replyTo?.text]));
+    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0, m.deleted, m.replyTo?.text, this.translations[m.id]]));
     const sameTarget = this.lastRenderedTarget === activeTabKey;
     const sameList =
       sameTarget &&
@@ -1212,7 +1212,7 @@ export class ChatHudController {
             const isSelf = m.fromPeerId === this.selfPeerId;
             return `<div class="msg ${isSelf ? 'is-me' : ''}" data-mid="${esc(m.id)}"><small>${
               isSelf ? 'Tú' : esc(m.fromName)
-            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${m.deleted ? '<i class="msg-gone">Mensaje eliminado</i>' : renderLinkedTextHtml(m.text)}</span>${messageExtrasHtml(m, this.selfPeerId)}</div>`;
+            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${m.deleted ? '<i class="msg-gone">Mensaje eliminado</i>' : (placeHtml(m.text) || renderLinkedTextHtml(m.text))}</span>${messageExtrasHtml(m, this.selfPeerId, this.translations[m.id])}</div>`;
           })
           .join('');
       }
@@ -1236,6 +1236,7 @@ export class ChatHudController {
     }
 
     this.visibleMessages = visibleMessages;
+    this.redraw = () => this.update({ open: this.open, selfPeerId: this.selfPeerId, peers: this.peers, messages: this.messages, typingPeers: this.typingPeers, chatTarget: this.chatTarget, settings: this.settings });
     requestAnimationFrame(() => this.markSeen?.());
 
     const relevantTyping = this.typingPeers.filter((tp) => {
@@ -1943,7 +1944,7 @@ export class SuperKeyController {
       const data = await res.json().catch(() => null);
       typingDiv.remove();
 
-      let reply = data?.reply || 'Todo listo en tu Suite. Cuentas conmigo para cualquier función dentro de la sala.';
+      let reply = data?.reply || data?.error || 'No pude responder ahora. Intenta otra vez en un momento.';
       reply = reply.replace(/\s*\¿[^\?\n]+\?\s*$/i, '').trim() || reply;
 
       const replyDiv = document.createElement('div');

@@ -18,9 +18,6 @@ import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
 const VIDEO_CALLS_PER_MINUTE = 240;
 
-// Hasta este número de personas el video va directo de teléfono a teléfono
-const DIRECT_MAX_PEERS = 4;
-
 const BANNED_MESSAGE = 'Tu acceso a spaceSUITE fue suspendido.';
 
 interface StoredRoomSnapshot {
@@ -243,7 +240,9 @@ export class RoomDurableObject {
     const age = Date.now() - room.meetingAt;
     if (age < FREE_WARN_MS || (age < FREE_MS && room.warned)) return;
     if ((await passPeers(this.env, room.ownerUserId)) !== 0) return;
-    if (age >= FREE_MS) {
+    // Si el pase venció a media reunión, primero se avisa y se dan 3 minutos
+    if (age >= FREE_MS && !room.warned) room.meetingAt = Date.now() - FREE_WARN_MS;
+    if (age >= FREE_MS && room.warned) {
       this.endRoom(room, 'Terminaron los 20 minutos de Suite One. Puedes abrir otra.');
     } else {
       room.warned = true;
@@ -428,17 +427,6 @@ export class RoomDurableObject {
       ended: false,
     };
     return this.state;
-  }
-
-  // Una vez que la sala pasa al servidor de video se queda ahí hasta vaciarse (no anda cambiando)
-  private syncTransport(room: StoredRoomSnapshot): void {
-    // Por ahora solo en salas cuyo anfitrión activó la prueba
-    if (!room.meta.directTest) {
-      room.meta.transport = 'sfu';
-      return;
-    }
-    if (room.peers.length > DIRECT_MAX_PEERS || room.peers.some((p) => !p.direct)) room.meta.directOff = true;
-    room.meta.transport = room.meta.directOff ? 'sfu' : 'direct';
   }
 
   private async saveState(): Promise<void> {
@@ -750,7 +738,6 @@ export class RoomDurableObject {
             micOn: false,
             camOn: Boolean(body.camOn),
             requestedAt: Date.now(),
-            direct: body.direct === true,
           });
         }
         await this.saveState();
@@ -795,7 +782,6 @@ export class RoomDurableObject {
         callsSessionId: typeof body.callsSessionId === 'string' ? body.callsSessionId : null,
         camTrackName: typeof body.camTrackName === 'string' ? body.camTrackName : null,
         joinedAt: existing?.joinedAt ?? Date.now(),
-        direct: body.direct === true,
       };
       if (role !== 'host' && room.heldClientIds?.includes(clientId)) {
         peerInfo.micHeld = true;
@@ -803,7 +789,6 @@ export class RoomDurableObject {
       }
       if (role !== 'host' && !peerInfo.camOn && room.askedCamClientIds?.includes(clientId)) peerInfo.camAsked = true;
 
-      if (room.peers.every((p) => p.peerId === peerId)) room.meta.directOff = false;
       const opening = room.peers.length === 0;
       if (opening) {
         room.meetingAt = Date.now();
@@ -813,8 +798,6 @@ export class RoomDurableObject {
       const idx = room.peers.findIndex((p) => p.peerId === peerId);
       if (idx >= 0) room.peers[idx] = peerInfo;
       else room.peers.push(peerInfo);
-      if (role === 'host') room.meta.directTest = body.directTest === true;
-      this.syncTransport(room);
 
       this.setMeta(ws, { peerId, status: 'active', seen: Date.now() });
       await this.scheduleSweep();
@@ -877,25 +860,6 @@ export class RoomDurableObject {
               : 'No se pudo enviar el reporte. Intenta otra vez.';
       }
       this.sendWs(ws, { type: 'report:done', message });
-      return;
-    }
-
-    if (signalType === 'webrtc:signal') {
-      const target = typeof body.targetPeerId === 'string' ? body.targetPeerId : '';
-      if (target && target !== peerId && body.data && typeof body.data === 'object') {
-        this.broadcastAll({ type: 'webrtc:signal', fromPeerId: peerId, data: body.data }, new Set([target]));
-      }
-      return;
-    }
-
-    // Dos teléfonos no lograron conectarse directo: toda la sala pasa al servidor de video
-    if (signalType === 'transport:fallback') {
-      if (room.meta.transport === 'direct') {
-        room.meta.directOff = true;
-        this.syncTransport(room);
-        await this.saveState();
-        this.broadcastState();
-      }
       return;
     }
 
@@ -1350,13 +1314,11 @@ export class RoomDurableObject {
         screenSharing: false,
         speaking: false,
         joinedAt: Date.now(),
-        direct: waitGuest.direct,
       };
       info.micHeld = room.heldClientIds?.includes(info.clientId) || undefined;
       info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
       room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== info.clientId);
       room.peers.push(info);
-      this.syncTransport(room);
       if (socks) {
         for (const s of socks) {
           this.setMeta(s, { peerId: targetPeerId, status: 'active', seen: Date.now() });
@@ -1396,14 +1358,12 @@ export class RoomDurableObject {
         micOn: false,
         camOn: p.camOn,
         requestedAt: Date.now(),
-        direct: p.direct,
       });
       for (const s of socks) {
         this.setMeta(s, { peerId: p.peerId, status: 'waiting', seen: Date.now() });
         this.sendWs(s, { type: 'room:waiting', roomCode: room.meta.code, name: p.name });
       }
     }
-    this.syncTransport(room);
   }
 
   private async removePeerAndBroadcast(peerId: string): Promise<void> {

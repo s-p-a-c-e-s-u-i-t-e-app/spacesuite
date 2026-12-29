@@ -370,6 +370,11 @@ export class RoomController {
     this.backPillEl = this.mountEl.querySelector('#back-pill');
     this.endEl = this.mountEl.querySelector('#end');
 
+    window.__ssMic = {
+      hold: () => this.engine.holdMicForDictation(),
+      release: () => this.engine.releaseMicAfterDictation(),
+    };
+
     this.skBubble = new SuperKeyBubble(this.mountEl.querySelector('#room-root') || this.mountEl, {
       send: (text) => this.engine.sendChat(text, null),
       show: () => this._setSheet('broadcast'),
@@ -1710,6 +1715,7 @@ export class RoomController {
       st.meta?.audioOff,
       st.waiting.length,
       this.waitArmed,
+      this.urgOpen,
       unreadCount,
       Boolean(getStoredAvatar('')),
     ].join('|');
@@ -1747,11 +1753,17 @@ export class RoomController {
     let urgent = '';
     if (st.self.role === 'host' && !this.chatOpen && !this.studioOpen && !this.sheet && !this.peekPeer && !fanItems) {
       const admit = st.waiting.length > 0;
-      const ub = (key, label, on, icon, off) => `<button type="button" class="ss-urg-b ${on ? 'on' : ''}" data-urg="${key}" aria-pressed="${Boolean(on)}" ${off ? 'disabled' : ''}>${icon}<span>${label}</span></button>`;
+      const ub = (key, label, note, on, icon, off) => `<button type="button" class="ss-urg-b ${on ? 'on' : ''}" data-urg="${key}" aria-pressed="${Boolean(on)}" ${off ? 'disabled' : ''}>${icon}<span><b>${label}</b><small>${note}</small></span></button>`;
+      const active = [st.meta?.pause ? 'En pausa' : '', st.meta?.audioOff ? 'En silencio' : ''].filter(Boolean).join(' · ');
+      const shield = thin('<path d="M12 3 5 6v5c0 5 3.5 8 7 10 3.500-2 7-5 7-10V6z"/>');
+      // Un solo botón chico; las tres órdenes salen al tocarlo
       urgent = `<div class="ss-urg">
-        ${ub('wait', admit ? `Admitir (${st.waiting.length})` : this.waitArmed ? '¿Todos?' : 'Espera', admit || this.waitArmed, fill('<path d="M6 2h12v3l-4.5 7L18 19v3H6v-3l4.5-7L6 5z"/>'), !admit && st.peers.length < 2)}
-        ${ub('pause', st.meta?.pause ? 'Reanudar' : 'Pausa', st.meta?.pause, fill('<rect x="6" y="4" width="4.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/>'))}
-        ${ub('audio', 'Silencio', st.meta?.audioOff, fill('<path d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15 9l6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/>'))}
+        <button type="button" class="ss-urg-key ${this.urgOpen || active ? 'on' : ''}" data-urg="menu" aria-label="Controles de anfitrión" aria-expanded="${Boolean(this.urgOpen)}">${shield}${active ? `<span>${active}</span>` : ''}</button>
+        ${admit ? `<button type="button" class="ss-urg-key on" data-urg="admit"><span>Admitir (${st.waiting.length})</span></button>` : ''}
+        ${this.urgOpen ? `
+        ${ub('wait', this.waitArmed ? 'Toca otra vez' : 'Sala de espera', 'Saca a todos a esperar', this.waitArmed, fill('<path d="M6 2h12v3l-4.5 7L18 19v3H6v-3l4.5-7L6 5z"/>'), st.peers.length < 2)}
+        ${ub('pause', st.meta?.pause ? 'Reanudar' : 'Pausar sala', 'Tapa la sala a todos', st.meta?.pause, fill('<rect x="6" y="4" width="4.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/>'))}
+        ${ub('audio', st.meta?.audioOff ? 'Activar sonido' : 'Silenciar sala', 'Nadie oye, tú tampoco', st.meta?.audioOff, fill('<path d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15 9l6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/>'))}` : ''}
       </div>`;
     }
 
@@ -1807,18 +1819,24 @@ export class RoomController {
   // Espera pide dos toques porque saca a todos de golpe
   _urgent(key) {
     const st = this.engine.state;
-    if (key === 'pause') return this.engine.hostAction('pause', { value: !st.meta?.pause });
-    if (key === 'audio') return this.engine.hostAction('audioOff', { value: !st.meta?.audioOff });
-    if (st.waiting.length) return this.engine.hostAction('admitAll');
-    window.clearTimeout(this._waitTimer);
-    this.waitArmed = !this.waitArmed;
-    if (this.waitArmed) {
-      this._waitTimer = window.setTimeout(() => {
-        this.waitArmed = false;
-        this._renderAll();
-      }, 3000);
+    if (key === 'admit') return this.engine.hostAction('admitAll');
+    if (key === 'menu') this.urgOpen = !this.urgOpen;
+    else if (key === 'pause' || key === 'audio') {
+      this.urgOpen = false;
+      const action = key === 'pause' ? 'pause' : 'audioOff';
+      this.engine.hostAction(action, { value: !st.meta?.[action] });
     } else {
-      this.engine.hostAction('toWaiting');
+      window.clearTimeout(this._waitTimer);
+      this.waitArmed = !this.waitArmed;
+      if (this.waitArmed) {
+        this._waitTimer = window.setTimeout(() => {
+          this.waitArmed = false;
+          this._renderAll();
+        }, 3000);
+      } else {
+        this.urgOpen = false;
+        this.engine.hostAction('toWaiting');
+      }
     }
     return this._renderAll();
   }
@@ -2545,6 +2563,10 @@ export class RoomController {
       if (e.target.closest('#tPe')) return this._setSheet('people');
       const urg = e.target.closest('[data-urg]')?.dataset.urg;
       if (urg) return this._urgent(urg);
+      if (this.urgOpen) {
+        this.urgOpen = false;
+        this._renderAll();
+      }
       if (e.target.closest('#tBell')) return this._toggleBell();
       if (e.target.closest('#tApp')) {
         this.fan = null;
