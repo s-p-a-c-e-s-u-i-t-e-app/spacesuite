@@ -79,7 +79,6 @@ Escuchando…|Listening…
 Ubicación|Location
 Toca otra vez para enviar|Tap again to send
 Buscando…|Searching…
-No disponible|Not available
 Mi ubicación: {}|My location: {}
 Sin permiso de ubicación|No location permission
 ¿Seguro que deseas cerrar sesión?|Are you sure you want to sign out?
@@ -140,6 +139,7 @@ Compartir app|Share app
 COMPARTIR APP|SHARE APP
 Términos y condiciones|Terms and conditions
 Privacidad|Privacy
+Escríbenos|Write to us
 Cerrar|Close
 Foto de perfil|Profile photo
 Nombre|Name
@@ -269,7 +269,6 @@ Clave de la SUITE (si tiene)|SUITE passcode (if any)
 Cámara: {}|Camera: {}
 Verificando…|Checking…
 Apagar cámara|Turn camera off
-Encender cámara|Turn camera on
 Validando cámara…|Checking camera…
 Reintentar cámara|Retry camera
 Entrar a la sala|Join the room
@@ -450,13 +449,11 @@ Descargar|Download
 Cargando…|Loading…
 Sin salas activas.|No active rooms.
 Sala de espera|Waiting room
-Silenciar|Mute
 Cerrar sala|Close room
 Cerrada|Locked
 Desbloquear|Unlock
 Bloquear|Lock
 Espera ON|Waiting ON
-Espera|Waiting
 Contraseña (8+)|Password (8+)
 Crear|Create
 Nueva cuenta|New account
@@ -500,7 +497,6 @@ Puedes salir y dejar la sala abierta, o cerrarla para todos.|You can leave it op
 Tu cuenta sigue con la sesión iniciada.|You stay signed in.
 Puedes volver a entrar con el enlace.|You can rejoin with the link.
 Salir y dejar la sala abierta|Leave and keep the room open
-Salir de la sala|Leave the room
 Cerrar sala para todos|Close room for everyone
 Emisión|Broadcast
 Compartir Pantalla|Share screen
@@ -608,6 +604,12 @@ Detiene la transmisión actual|Stops the current broadcast
 Cerrar la Suite para todos|Close the Suite for everyone
 Te pide confirmar|Asks you to confirm
 Ajustes de la sala|Room settings
+Esta sala|This room
+Solo cambia esta sala.|Only changes this room.
+La app|The app
+Se queda igual en cualquier sala.|Stays the same in every room.
+Salas, cuentas y reportes|Rooms, accounts and reports
+Más opciones|More options
 Tu pantalla, tu sala y quién entra.|Your screen, your room and who gets in.
 App|App
 Cuenta|Account
@@ -758,6 +760,19 @@ Este navegador no permite avisos|This browser does not support alerts
 En iPhone: primero instala la app en tu pantalla de inicio|On iPhone: first install the app on your home screen
 Enlace de la sala copiado|Room link copied
 {} entró|{} joined
+24 horas · hasta 4: tu círculo íntimo|24 hours · up to 4: your inner circle
+7 días · hasta 10: entran más|7 days · up to 10: more people
+30 días · hasta 20 y SUPER KEY extra|30 days · up to 20 and an extra SUPER KEY
+Perfiles solo para mayores de 18|Profiles for adults 18+ only
+Tu llave abre la noche|Your key opens the night
+Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.|You open the room and your guests get in free. One payment, no automatic charges.
+Tu círculo íntimo: hasta 4, 24 horas|Your inner circle: up to 4, 24 hours
+Que entren más: hasta 10, 7 días|Room for more: up to 10, 7 days
+La noche completa: hasta 20, 30 días y SUPER KEY extra|The full night: up to 20, 30 days and an extra SUPER KEY
+Elegir mi llave|Choose my key
+Este espacio es para ti: tu foto, tu nombre y tu contacto. Solo mayores de 18. Perfiles de ejemplo.|This space is for you: your photo, your name and your contact. Adults 18+ only. Sample profiles.
+Entrar a MEN|Enter MEN
+Precio de lanzamiento hasta el 28 de enero. Después: One $109, X $159 y Deluxe $229.|Launch price through January 28. Then: One $109, X $159 and Deluxe $229.
 Videomensaje|Video message
 Cápsula|Capsule
 Cerrar foto|Close photo

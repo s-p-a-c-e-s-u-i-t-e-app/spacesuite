@@ -21,6 +21,7 @@ const ALLOWED_ROOT_FILES = new Set([
   '/manifest.webmanifest',
   '/sw.js',
   '/favicon.ico',
+  '/men/index.html',
 ]);
 const ALLOWED_PREFIXES = ['/js/', '/assets/'];
 
@@ -293,6 +294,7 @@ function resolvePublicOrigin(req) {
 async function handleStatic(req, res, pathname) {
   let cleanPath = decodeURIComponent(pathname);
   if (cleanPath === '/') cleanPath = '/index.html';
+  if (cleanPath === '/men/') cleanPath = '/men/index.html';
 
   const isAllowed =
     ALLOWED_ROOT_FILES.has(cleanPath) || ALLOWED_PREFIXES.some((p) => cleanPath.startsWith(p));

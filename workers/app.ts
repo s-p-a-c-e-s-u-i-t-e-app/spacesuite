@@ -23,6 +23,8 @@ import { onRequestGet as adminShareHandler, onRequestPost as adminShareActionHan
 import { vapidKeys } from '../functions/_shared/push.ts';
 import { activeShareId, sharePhotoResponse } from '../functions/_shared/share-photos.ts';
 
+import { pickSlot, slotImageResponse } from '../functions/_shared/share-slots.ts';
+
 export { RoomDurableObject } from '../functions/durable/RoomDurableObject.ts';
 
 interface AssetsFetcher {
@@ -266,6 +268,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       const share = /^\/api\/share\/([0-9a-f-]{36})\.jpg$/.exec(path);
       if (share && (method === 'GET' || method === 'HEAD')) return sharePhotoResponse(env, share[1]);
 
+      const slot = /^\/api\/share\/slot\/([a-z]+)\.jpg$/.exec(path);
+      if (slot && (method === 'GET' || method === 'HEAD')) return slotImageResponse(env, slot[1]);
+
       const adminRoomMatch = /^\/api\/admin\/rooms\/([^/]+)\/action\/?$/.exec(path);
       if (adminRoomMatch && method === 'POST') {
         return adminRoomActionHandler(
@@ -312,13 +317,22 @@ export default {
 
     const html = await assetRes.text();
     let page = html;
-    // Si Administración subió una foto, sale esa al compartir; si la base falla, queda la original
-    const shareId = await activeShareId(env).catch(() => null);
-    if (shareId) {
+    // Portada del botón usado; si no hay, la general del dueño; si la base falla, queda la original
+    const chosen = await pickSlot(env, url.searchParams.get('s')).catch(() => ({ image: null, title: '' }));
+    let image = chosen.image;
+    if (!image) {
+      const shareId = await activeShareId(env).catch(() => null);
+      if (shareId) image = `/api/share/${shareId}.jpg`;
+    }
+    if (image) {
       page = page.replace(
         /https:\/\/spacesuite\.pages\.dev\/assets\/brand\/lema-(enlace-1200x630|x-1200x675)\.jpg/g,
-        `${url.origin}/api/share/${shareId}.jpg`,
+        () => url.origin + image,
       );
+    }
+    if (chosen.title) {
+      const safe = chosen.title.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+      page = page.replace(/((?:og|twitter):title" content=")[^"]*/g, (_m, head) => head + safe);
     }
     const updated = page.replaceAll('https://spacesuite.pages.dev', url.origin);
     const headers = new Headers(assetRes.headers);

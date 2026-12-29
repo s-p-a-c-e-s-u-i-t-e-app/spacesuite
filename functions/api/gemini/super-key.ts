@@ -43,6 +43,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
     const apiKey = readKey(context);
 
+    let fail = 'respuesta vacía';
     if (apiKey) {
       const contents = (Array.isArray(body.history) ? body.history.slice(-8) : [])
         .filter((item) => item.text)
@@ -50,10 +51,14 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       while (contents[0]?.role === 'model') contents.shift(); // la conversación empieza con la persona
       contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
+      const deadline = Date.now() + 20000;
       for (const model of MODELS) {
+        const left = deadline - Date.now();
+        if (left < 1000) break;
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: 'POST',
+            signal: AbortSignal.timeout(Math.min(9000, left)),
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: SUPER_KEY_SYSTEM_INSTRUCTION }] },
@@ -63,6 +68,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           });
           if (!res.ok) {
             console.warn('SUPER KEY: Gemini respondió', model, res.status);
+            fail = `Google ${res.status}`;
             continue;
           }
           const data = (await res.json()) as {
@@ -76,6 +82,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           }
         } catch (err) {
           console.warn('SUPER KEY: error con', model, err);
+          fail = 'Google no contestó a tiempo';
         }
       }
     }
@@ -88,7 +95,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         ? 'Preguntar todavía no está activado en SPACE SUITE. Las demás funciones de SUPER KEY sí están disponibles.'
         : 'Aquí estoy contigo. Ahorita me está costando responderte como quisiera, y prefiero decírtelo que inventarte algo. Dame un momentito y vuelve a escribirme, sin prisa.';
 
-    return jsonResponse({ ok: true, reply });
+    // El motivo corto ayuda a saber qué revisar (clave, cuota o demora)
+    return jsonResponse({ ok: true, reply: apiKey && !danger ? `${reply} (Aviso técnico: ${fail})` : reply });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error en asistente';
     return jsonResponse({ ok: false, error: message }, 500);

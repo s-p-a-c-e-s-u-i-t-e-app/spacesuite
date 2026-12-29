@@ -43,6 +43,7 @@ import {
 import {
   addLatidos,
   autoCopy,
+  tagShareLink,
   buildRoomInviteUrl,
   getPurchasedPerks,
   getStoredAvatar,
@@ -948,7 +949,7 @@ export class RoomController {
     const code = st.meta?.code || this.initialRoomCode;
     if (!code) return;
     const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
-    const ok = await autoCopy(buildRoomInviteUrl(code, pass));
+    const ok = await autoCopy(tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'copy'));
     if (ok && !this._destroyed) this.showToast(notice);
     return ok;
   }
@@ -1784,7 +1785,7 @@ export class RoomController {
         </button>
         <div class="ss-hud-actions">
           <button type="button" class="orb sm${alertsOn() ? ' active-mint' : ''}" id="tBell" aria-label="Avisos" title="Avisos" aria-pressed="${alertsOn()}">${iconBell(!alertsOn())}</button>
-          <button type="button" class="orb sm" id="tApp" aria-label="App y chat" title="App y chat">${fill('<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5z"/>')}</button>
+          <button type="button" class="orb sm" id="tApp" aria-label="Ajustes" title="Ajustes">${thin('<circle cx="12" cy="12" r="3"/><path d="M10.3 2.8h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5L3.600 19l1.5-2.2-.7-1.6-2.6-.5v-3.4l2.6-.5.7-1.6L3.600 7 6 4.600l2.2 1.5 1.6-.7z"/>')}</button>
           <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}</button>
         </div>
       </div>
@@ -1809,8 +1810,8 @@ export class RoomController {
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
-        <button type="button" class="orb" id="tMenu" aria-label="Ajustes de la sala y la pantalla">
-          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Ajustes</span>
+        <button type="button" class="orb" id="tMenu" aria-label="Ajustes de la sala">
+          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Sala</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
@@ -2190,7 +2191,21 @@ export class RoomController {
     return true;
   }
 
+  // Un panel a la vez: abrir uno cierra los demás
+  _onlyOne() {
+    this.chatOpen = false;
+    this.studioOpen = false;
+    this.fan = null;
+    this.peekPeer = null;
+    this.urgOpen = false;
+    if (this.skBubble?.view) this.skBubble.close();
+  }
+
   _setSheet(next) {
+    if (next) {
+      this._onlyOne();
+      this._renderChat();
+    }
     this.sheet = next;
     this._renderAll();
   }
@@ -2579,8 +2594,8 @@ export class RoomController {
         this.fan = null;
         return this._setSheet('acct');
       }
-      const fanToggle = e.target.closest('#tIn') ? 'share' : null;
-      if (fanToggle === 'share' && !canBroadcast()) return this._openInviteSafe();
+      if (e.target.closest('#tIn')) return this._openInviteSafe();
+      const fanToggle = null;
       if (fanToggle) {
         this.fan = this.fan === fanToggle ? null : fanToggle;
         this.sheet = null;
@@ -2601,6 +2616,8 @@ export class RoomController {
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
+          this.sheet = null;
+          this.peekPeer = null;
           this.studioOpen = false;
           this._lastReadMsgCount = (this.engine.state.messages || []).length;
         }
@@ -2857,7 +2874,7 @@ export class RoomController {
       if (act === 'copy-code' || act === 'copy-link') {
         const st = this.engine.state;
         const code = st.meta?.code || this.initialRoomCode;
-        const text = act === 'copy-code' ? code : buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined);
+        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined), 'sala', 'copy');
         try {
           await navigator.clipboard.writeText(text);
           this.showToast(act === 'copy-code' ? 'Código copiado' : 'Enlace copiado');
@@ -2921,6 +2938,8 @@ export class RoomController {
         this.showToast(this.silentMode ? 'Modo silencio' : 'Sonidos y avisos activados');
         return this._renderAll();
       }
+      const zone = e.target.closest('[data-zone]')?.getAttribute('data-zone');
+      if (zone) return this._setSheet(zone);
       if (act === 'open-acct') return this._setSheet('acct');
       if (act === 'edit-avatar') return this._setSheet('avatar');
       if (act === 'open-mod') return this._setSheet('mod');
@@ -3182,7 +3201,7 @@ export class RoomController {
 
     this.endEl.querySelector('#end-closing')?.addEventListener('click', () => this._showEndPromo());
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
-      const url = typeof window !== 'undefined' ? window.location.origin + '/' : 'https://spacesuite.pages.dev/';
+      const url = tagShareLink(window.location.origin + '/', 'app', 'native');
       autoCopy(url).then((ok) => ok && this.showToast('Enlace copiado'));
       if (navigator.share) {
         try {

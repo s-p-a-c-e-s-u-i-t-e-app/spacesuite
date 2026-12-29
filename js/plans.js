@@ -1,9 +1,19 @@
 // Planes y pago manual: el dueño revisa el pago y activa el pase desde Administración.
 const PASSES = [
-  { id: 'one', name: 'Suite One', price: 79, dura: '24 horas', hook: 'Quédate más', time: 'Tu círculo íntimo, sin reloj*' },
-  { id: 'x', name: 'Suite X', price: 129, dura: '7 días', hook: 'Entran más', time: 'Arma la reunión y que no se acabe**' },
-  { id: 'deluxe', name: 'Suite Deluxe', price: 179, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande, avisos y SUPER KEY extra***' },
+  { id: 'one', name: 'Suite One', price: 79, regular: 109, dura: '24 horas', hook: 'Quédate más', time: 'Tu círculo íntimo, sin reloj*' },
+  { id: 'x', name: 'Suite X', price: 129, regular: 159, dura: '7 días', hook: 'Entran más', time: 'Arma la reunión y que no se acabe**' },
+  { id: 'deluxe', name: 'Suite Deluxe', price: 179, regular: 229, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande, avisos y SUPER KEY extra***' },
 ];
+// Precio de lanzamiento hasta el 28 de enero de 2027 inclusive (hora del centro de México)
+export const LAUNCH_END = Date.UTC(2027, 0, 29, 6);
+const launch = () => Date.now() < LAUNCH_END;
+const amount = (p) => (launch() ? p.price : p.regular);
+export const priceTag = (id) => {
+  const p = PASSES.find((x) => x.id === id);
+  return launch() ? `<s>$${p.regular}</s> $${p.price}` : `$${p.regular}`;
+};
+const LAUNCH_NOTE = 'Precio de lanzamiento hasta el 28 de enero. Después: One $109, X $159 y Deluxe $229.';
+
 const WAYS = [
   { id: 'clip', name: 'Tarjeta de crédito / débito', line: 'Link de pago Clip' },
   { id: 'spei', name: 'Transferencia SPEI', line: 'Desde tu banca móvil' },
@@ -40,7 +50,8 @@ export function plansHtml(plans, view, screen, back) {
         <h2>Planes y membresías</h2>
         <p><b>Tu llave abre más.</b> Más gente, más tiempo, más noche.</p>
         <p>Pruébala gratis**** Tus primeros 7 días incluyen los avisos de Suite Deluxe.</p>
-        ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, `${p.name} · ${p.hook}`, `$${p.price}`, p.time)).join('')}
+        ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, `${p.name} · ${p.hook}`, priceTag(p.id), p.time)).join('')}
+        ${launch() ? `<p><b>${LAUNCH_NOTE}</b></p>` : ''}
         <p>Paga quien abre la sala. Tus invitados entran gratis.</p>
         <p class="pl-nota">* Hasta 4 personas, 24 horas. ** Hasta 10 personas, 7 días. *** Hasta 20 personas, 30 días. **** Hasta 4 personas, 20 minutos. Precios en MXN, un solo pago; el pase se activa al confirmarlo.</p>
         ${plans ? '' : `<p class="ss-soon">${SOON}.</p>`}`,
@@ -55,7 +66,7 @@ export function plansHtml(plans, view, screen, back) {
     data = !value ? 'Este método todavía no está disponible.' : clip ? 'Se abre la página segura de Clip.' : esc(value);
   }
   return {
-    body: `<h2>Método de pago</h2><p>${pass.name} · $${pass.price} MXN (${pass.dura})</p>
+    body: `<h2>Método de pago</h2><p>${pass.name} · $${amount(pass)} MXN (${pass.dura})</p>
       <img class="pl-photo" src="/assets/panel-pago.jpg" alt="" />
       ${WAYS.map((w) => option(`pass-way-${w.id}`, w.id === view.way, w.name, '', w.line)).join('')}
       <p class="pl-data">${data}</p>
@@ -81,7 +92,7 @@ export function planAction(act, plans, view, email, toast) {
 }
 
 async function notifyPayment(pass, email, toast) {
-  const text = `Ya pagué el pase ${pass.name} ($${pass.price} MXN) de spaceSUITE. Mi cuenta: ${email}. Adjunto mi comprobante.`;
+  const text = `Ya pagué el pase ${pass.name} ($${amount(pass)} MXN) de spaceSUITE. Mi cuenta: ${email}. Adjunto mi comprobante.`;
   try {
     if (navigator.share) await navigator.share({ text });
     else {

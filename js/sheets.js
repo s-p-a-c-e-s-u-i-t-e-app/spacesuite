@@ -1,4 +1,6 @@
 import { qrSvg } from './qr.js';
+import { openShareCovers } from './share-covers.js';
+import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 import { APP_VERSION } from './update.js';
 import {
   iconInvite,
@@ -58,6 +60,7 @@ import { loadSuiteUser,
   getPurchasedPerks,
   getStoredAvatar,
   setStoredAvatar,
+  tagShareLink,
   unlockPerk,
 } from './identity.js';
 
@@ -115,10 +118,20 @@ export function renderShareSheetHtml(opts) {
 
 export function bindShareSheetEvents(container, opts) {
   const isApp = opts.mode === 'shareapp';
-  const buildMsg = () =>
+  const reason = isApp ? 'app' : 'sala';
+  const linkFor = (via) => tagShareLink(opts.link, reason, via);
+  const buildMsg = (link) =>
     isApp
-      ? `Instala spaceSUITE: videollamadas privadas\n${opts.link}`
-      : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${opts.link}`;
+      ? `Instala spaceSUITE: videollamadas privadas\n${link}`
+      : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${link}`;
+  // El QR lleva su marca y, si el dueño subió imagen, se muestra sobre el código
+  const qrBox = container.querySelector('[data-qr]');
+  if (qrBox) {
+    qrBox.innerHTML = qrSvg(linkFor('qr'));
+    const art = Object.assign(new Image(), { className: 'qr-art', alt: '' });
+    art.onload = () => qrBox.prepend(art);
+    art.src = '/api/share/slot/qr.jpg';
+  }
 
   // Texto sin enlace ni clave, para las redes que reciben el enlace aparte
   const shortMsg = isApp ? 'spaceSUITE: videollamadas privadas' : 'Te invito a mi SUITE en spaceSUITE';
@@ -148,14 +161,15 @@ export function bindShareSheetEvents(container, opts) {
     const targetBtn = e.target.closest('[data-sh]');
     if (targetBtn) {
       const key = targetBtn.getAttribute('data-sh');
-      const msg = buildMsg();
+      const link = linkFor(key);
+      const msg = buildMsg(link);
       const E = encodeURIComponent;
       // Todo botón de compartir deja también el mensaje en el portapapeles
       navigator.clipboard?.writeText(msg).then(() => opts.onToast('Copiado'), () => {});
       if (key === 'native') {
         if (navigator.share) {
           try {
-            await navigator.share({ title: 'spaceSUITE', text: msg, url: opts.link });
+            await navigator.share({ title: 'spaceSUITE', text: msg, url: link });
             opts.onShareCompleted?.('native');
             return;
           } catch (err) {
@@ -168,13 +182,13 @@ export function bindShareSheetEvents(container, opts) {
         openExternal('https://wa.me/?text=' + E(msg));
         opts.onShareCompleted?.('wa');
       } else if (key === 'tg') {
-        openExternal(`https://t.me/share/url?url=${E(opts.link)}&text=${E(shortMsg)}`);
+        openExternal(`https://t.me/share/url?url=${E(link)}&text=${E(shortMsg)}`);
         opts.onShareCompleted?.('tg');
       } else if (key === 'x') {
-        openExternal(`https://x.com/intent/post?text=${E(shortMsg)}&url=${E(opts.link)}`);
+        openExternal(`https://x.com/intent/post?text=${E(shortMsg)}&url=${E(link)}`);
         opts.onShareCompleted?.('x');
       } else if (key === 'reddit') {
-        openExternal(`https://www.reddit.com/submit?url=${E(opts.link)}&title=${E(shortMsg)}`);
+        openExternal(`https://www.reddit.com/submit?url=${E(link)}&title=${E(shortMsg)}`);
         opts.onShareCompleted?.('reddit');
       } else if (key === 'mail') {
         window.location.href = `mailto:?subject=${E(shortMsg)}&body=${E(msg)}`;
@@ -191,7 +205,7 @@ export function bindShareSheetEvents(container, opts) {
     const act = actBtn.getAttribute('data-act');
     if (act === 'close') opts.onClose();
     else if (act === 'copy-link') {
-      const ok = await copyText(opts.link);
+      const ok = await copyText(linkFor('copy'));
       if (ok) opts.onShareCompleted?.('copy-link');
     } else if (act === 'copy-cred') {
       const ok = await copyText(`Código: ${opts.code}\nClave: ${opts.pass || '—'}`);
@@ -608,7 +622,13 @@ export class AdminPanelController {
           </div>`,
         )
         .join('');
-      bodyEl.innerHTML = sharePhotosHtml(this.photos, this.busyKey === 'photo') + bodyEl.innerHTML;
+      // Solo llega la lista al dueño; los demás administradores no ven esta parte
+      if (this.photos) {
+        bodyEl.innerHTML =
+          '<button type="button" class="sc-open" data-adm="covers"><b>Portadas al compartir</b><small>Imagen y título para cada botón</small></button>' +
+          sharePhotosHtml(this.photos, this.busyKey === 'photo') +
+          bodyEl.innerHTML;
+      }
     } else if (this.loading) {
       bodyEl.innerHTML = `<p>Cargando…</p>`;
     } else if (this.error) {
@@ -746,6 +766,7 @@ export class AdminPanelController {
       if (admBtn) {
         const a = admBtn.getAttribute('data-adm');
         if (a === 'close') this.onClose();
+        else if (a === 'covers') openShareCovers(this.user.token, this.onToast);
         else if (a === 'photo-add') this.pickPhoto();
         else if (a === 'photo-use') this.photoRequest({ action: 'use', id: admBtn.dataset.id });
         else if (a === 'photo-del') {
@@ -905,7 +926,7 @@ export class ChatHudController {
           <div id="ctabs"></div>
           <div class="chat-head-acts">
             <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Estilo del chat" title="Estilo del chat">${iconSettings()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat" hidden>${iconSettings()}</button>
             <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" hidden>${iconClose()}</button>
           </div>
         </div>
@@ -1164,7 +1185,7 @@ export class ChatHudController {
       : '';
 
     const desiredPlaceholder = this.chatTarget
-      ? `Privado a ${targetName}`
+      ? `Mensaje privado a ${targetName}`
       : 'Mensaje';
     if (this.inputEl.placeholder !== desiredPlaceholder) {
       this.inputEl.placeholder = desiredPlaceholder;
@@ -1246,6 +1267,13 @@ export class ChatHudController {
       vv.removeEventListener('scroll', this._syncViewport);
     }
   }
+}
+
+// Tres zonas en el mismo panel, para no confundir sala, app y cuenta
+function zonesHtml(current) {
+  return `<nav class="ss-zones">${[['suite', 'Sala'], ['app', 'App'], ['acct', 'Cuenta']]
+    .map(([k, l]) => `<button type="button" data-zone="${k}" aria-current="${k === current}">${l}</button>`)
+    .join('')}</nav>`;
 }
 
 export function renderRoomSheetHtml(sheet, ctx) {
@@ -1618,6 +1646,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        ${zonesHtml('acct')}
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
           ${
             avatar
@@ -1630,6 +1659,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           </div>
         </div>
         <div id="sf">
+          ${user?.role === 'admin' ? '<button type="button" class="row ss-opt ss-owner" data-act="open-admin"><span><b>Panel del dueño</b><small>Salas, cuentas y reportes</small></span></button>' : ''}
           <div class="row">
             <span><b>Nombre</b><small>${esc(displayName)}</small></span>
             <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : iconUsers()}</button>
@@ -1678,6 +1708,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     const sheetHtml = (title, sub, tabs, tabAttr, tab, body) => `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        ${zonesHtml(sheet)}
         <h2 id="sh">${title}</h2>
         <p id="sp">${sub}</p>
         <div class="suite-tabs" role="tablist">
@@ -1720,7 +1751,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
       };
-      return sheetHtml('Ajustes de la sala', 'Tu pantalla, tu sala y quién entra.', tabs, 'data-stab', tab, panels[tab]());
+      return sheetHtml('Esta sala', 'Solo cambia esta sala.', tabs, 'data-stab', tab, panels[tab]());
     }
 
     const tabs = [['app', 'App'], ['chat', 'Chat']];
@@ -1731,13 +1762,13 @@ export function renderRoomSheetHtml(sheet, ctx) {
         toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
         head('Aplicación') +
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update') +
-        (isAdmin ? row('Administración', 'Panel del dueño', 'open-admin') : '') +
         head('Legal') +
         link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
-        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no'),
+        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no') +
+        link('mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE', 'Escríbenos', 'hola.spacesuite@protonmail.com'),
       chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
     };
-    return sheetHtml('App y chat', 'Se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
+    return sheetHtml('La app', 'Se queda igual en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
   }
 
   if (sheet === 'tienda') {
@@ -1914,6 +1945,7 @@ export class SuperKeyController {
     try {
       const res = await fetch('/api/gemini/super-key', {
         method: 'POST',
+        signal: AbortSignal.timeout?.(25000),
         headers: {
           'Content-Type': 'application/json',
           ...(loadSuiteUser()?.token ? { Authorization: `Bearer ${loadSuiteUser().token}` } : {}),
@@ -1976,13 +2008,6 @@ export function renderQuickPeekHtml(peer, selfPeerId, isHost = false, isEmitting
   `;
 }
 
-const AVATAR_FILTERS = [
-  { id: 'none', label: 'Original', css: 'none' },
-  { id: 'cine', label: 'Cine', css: 'contrast(1.12) saturate(1.2)' },
-  { id: 'noir', label: 'Obsidiana', css: 'grayscale(1) contrast(1.2)' },
-  { id: 'warm', label: 'Ámbar', css: 'sepia(0.3) saturate(1.25) contrast(1.06)' },
-];
-
 export class AvatarEditorController {
   constructor(mountEl, { onClose, onSaved, onToast }) {
     this.mountEl = mountEl;
@@ -1994,12 +2019,7 @@ export class AvatarEditorController {
     this.img = null;
     this.camStream = null;
     this.capturing = false;
-    this.zoom = 1;
-    this.panX = 0;
-    this.panY = 0;
-    this.filterId = 'none';
-    this._dragging = false;
-    this._dragStart = null;
+    this.edit = newEdit();
     this._mounted = true;
 
     this._render();
@@ -2015,9 +2035,8 @@ export class AvatarEditorController {
     img.onload = () => {
       if (!this._mounted) return;
       this.img = img;
-      this.zoom = 1;
-      this.panX = 0;
-      this.panY = 0;
+      Object.assign(this.edit, newEdit());
+      this.tools?.refresh();
       this._drawPreview();
       this._syncControls();
     };
@@ -2071,30 +2090,10 @@ export class AvatarEditorController {
     this._loadSrc(dataUrl);
   }
 
-  _drawPreview(targetCanvas = null, size = 256) {
-    const canvas = targetCanvas || this.mountEl.querySelector('#av-canvas');
-    if (!canvas) return;
-    if (canvas.width !== size) canvas.width = size;
-    if (canvas.height !== size) canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, size, size);
-    ctx.fillStyle = '#08080b';
-    ctx.fillRect(0, 0, size, size);
-    if (!this.img) return;
-
-    const flt = AVATAR_FILTERS.find((f) => f.id === this.filterId)?.css || 'none';
-    ctx.save();
-    ctx.filter = flt;
-    const baseScale = Math.max(size / this.img.width, size / this.img.height);
-    const scale = baseScale * this.zoom;
-    const w = this.img.width * scale;
-    const h = this.img.height * scale;
-    const maxOffsetX = Math.max(0, (w - size) / 2);
-    const maxOffsetY = Math.max(0, (h - size) / 2);
-    const dx = Math.max(-maxOffsetX, Math.min(maxOffsetX, this.panX * (size / 210)));
-    const dy = Math.max(-maxOffsetY, Math.min(maxOffsetY, this.panY * (size / 210)));
-    ctx.drawImage(this.img, (size - w) / 2 + dx, (size - h) / 2 + dy, w, h);
-    ctx.restore();
+  // Se dibuja al doble para que se vea nítida; se guarda a 256
+  _drawPreview() {
+    const canvas = this.mountEl.querySelector('#av-canvas');
+    if (canvas) drawPhoto(canvas, this.img, this.edit);
   }
 
   _renderCameraState() {
@@ -2125,18 +2124,11 @@ export class AvatarEditorController {
   _syncControls() {
     const emptyHint = this.mountEl.querySelector('#av-empty');
     if (emptyHint) emptyHint.hidden = Boolean(this.img) || this.capturing;
-    const zoomInput = this.mountEl.querySelector('#av-zoom');
-    if (zoomInput) {
-      zoomInput.disabled = !this.img;
-      zoomInput.value = String(this.zoom);
-    }
+    if (this.tools) this.tools.hidden = !this.img || this.capturing;
     const saveBtn = this.mountEl.querySelector('#av-save-btn');
     if (saveBtn) saveBtn.disabled = !this.img;
     const clearBtn = this.mountEl.querySelector('#av-clear-btn');
     if (clearBtn) clearBtn.hidden = !this.img && !this.existingAvatar;
-    this.mountEl.querySelectorAll('[data-av-flt]').forEach((b) => {
-      b.classList.toggle('on', b.getAttribute('data-av-flt') === this.filterId);
-    });
   }
 
   _render() {
@@ -2144,10 +2136,10 @@ export class AvatarEditorController {
       <section class="sheet av-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-av="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Foto de perfil</h2>
-        <p id="sp">Sube o toma una foto, arrastra para encuadrar y aplica filtro.</p>
+        <p id="sp">Sube o toma una foto y déjala a tu gusto.</p>
         <div id="sf" class="av-ed-body">
           <div class="av-ed-stage" id="av-stage">
-            <canvas id="av-canvas" width="256" height="256"></canvas>
+            <canvas id="av-canvas" width="512" height="512"></canvas>
             <video id="av-cam-vid" autoplay muted playsinline hidden></video>
             <span id="av-empty" class="av-ed-empty">Elige o toma una foto</span>
           </div>
@@ -2157,18 +2149,7 @@ export class AvatarEditorController {
             <button type="button" data-av="pick">Elegir imagen</button>
             <button type="button" data-av="camera">Tomar foto</button>
           </div>
-          <div class="cs-row" style="margin:6px 0">
-            <div class="cs-label"><b>Acercar / Encuadrar</b><span>Arrastra la foto</span></div>
-            <input type="range" id="av-zoom" min="1" max="2.6" step="0.05" value="1" class="cs-slider" disabled />
-          </div>
-          <div class="cs-row" style="margin:6px 0">
-            <div class="cs-label"><b>Filtro</b></div>
-            <div class="cs-seg">
-              ${AVATAR_FILTERS.map(
-                (f) => `<button type="button" class="${this.filterId === f.id ? 'on' : ''}" data-av-flt="${f.id}">${f.label}</button>`,
-              ).join('')}
-            </div>
-          </div>
+          <div id="av-tools"></div>
           <div class="row2" style="margin-top:10px;margin-bottom:0">
             <button type="button" id="av-save-btn" style="background:var(--cobalt);border-color:var(--cobalt)" disabled>Guardar foto</button>
             <button type="button" id="av-clear-btn" data-av="clear" hidden style="color:var(--danger)">Quitar</button>
@@ -2176,32 +2157,20 @@ export class AvatarEditorController {
         </div>
       </section>
     `;
+    this.tools = photoTools(() => this.edit, () => this._drawPreview());
+    this.mountEl.querySelector('#av-tools')?.append(this.tools);
     this._syncControls();
   }
 
   _bind() {
     const stage = this.mountEl.querySelector('#av-stage');
     const fileEl = this.mountEl.querySelector('#av-file');
-    const zoomEl = this.mountEl.querySelector('#av-zoom');
 
-    stage?.addEventListener('pointerdown', (e) => {
-      if (!this.img || this.capturing) return;
-      this._dragging = true;
-      this._dragStart = { x: e.clientX, y: e.clientY, px: this.panX, py: this.panY };
-      stage.setPointerCapture?.(e.pointerId);
-    });
-    stage?.addEventListener('pointermove', (e) => {
-      if (!this._dragging || !this._dragStart) return;
-      this.panX = this._dragStart.px + (e.clientX - this._dragStart.x);
-      this.panY = this._dragStart.py + (e.clientY - this._dragStart.y);
-      this._drawPreview();
-    });
-    const endDrag = () => {
-      this._dragging = false;
-      this._dragStart = null;
-    };
-    stage?.addEventListener('pointerup', endDrag);
-    stage?.addEventListener('pointercancel', endDrag);
+    if (stage) {
+      bindGestures(stage, () => this.edit, () => {
+        if (this.img && !this.capturing) this._drawPreview();
+      });
+    }
 
     fileEl?.addEventListener('change', (e) => {
       const f = e.target.files?.[0];
@@ -2218,11 +2187,6 @@ export class AvatarEditorController {
       reader.readAsDataURL(f);
     });
 
-    zoomEl?.addEventListener('input', (e) => {
-      this.zoom = Number(e.target.value || 1);
-      this._drawPreview();
-    });
-
     this.mountEl.addEventListener('click', (e) => {
       if (e.target.id === 'av-snap-btn') {
         this._snapFromCamera();
@@ -2230,19 +2194,13 @@ export class AvatarEditorController {
       }
       if (e.target.id === 'av-save-btn' && this.img) {
         const out = document.createElement('canvas');
-        this._drawPreview(out, 256);
+        out.width = out.height = 256;
+        out.getContext('2d').drawImage(this.mountEl.querySelector('#av-canvas'), 0, 0, 256, 256);
         const dataUrl = out.toDataURL('image/jpeg', 0.85);
         setStoredAvatar(dataUrl);
         this._stopCamera();
         this.onToast?.('Foto guardada');
         this.onSaved?.(dataUrl);
-        return;
-      }
-      const flt = e.target.closest('[data-av-flt]')?.getAttribute('data-av-flt');
-      if (flt) {
-        this.filterId = flt;
-        this._drawPreview();
-        this._syncControls();
         return;
       }
       const act = e.target.closest('[data-av]')?.getAttribute('data-av');

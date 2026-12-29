@@ -1,18 +1,18 @@
 # CHECKPOINT spaceSUITE
 
-## 10.2 (29 dic, rama cobro-seguridad-10.1, SIN publicar)
-- Adaptación a pantallas: campana, app y perfil siempre visibles.
-- Chat: fotos, video y Cápsula (videomensaje) con 8 filtros; galería; estilos Cobalto, Cristal, Perla y Línea (botón de engrane en el chat).
-- Archivos: hasta 16 MB, pasan por la sala sin guardarse; quien entra después o recarga ya no los ve.
-- Probado en simulador con dos usuarios. Falta en teléfonos reales, sobre todo iPhone.
-
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.0 (`main`). Volver atrás: `16200c8` (9.9).
-- Rama `cobro-seguridad-10.1`, SIN publicar. No publicar sin que el dueño diga "publica" o "aplicar".
+- En producción: 10.6 (`main`), publicada el 29 dic con permiso del dueño. Volver atrás: `55a46df` (10.5).
+- 10.6: chat con cámara (foto, video, Cápsula con 8 filtros), galería dentro de "+", estilos Cobalto, Cristal, Perla y Línea (panel > App > Chat). Hasta 16 MB, pasan por la sala sin guardarse. Inicio ajustado a pantallas cortas. Probado solo en simulador; falta celular real, sobre todo iPhone.
+- 10.4: en el inicio con cuenta, panel de planes (precios de lanzamiento) y panel MEN con 9 modelos (fotos IA del dueño, marcadas como ilustrativas), cada uno con su perfil en /men/. Se mueven solo al tocar. Falta probar en celular, poner nombres y cambiar el modelo 9 (se parece al 7). Antes del 29 ene 2027: enlaces Clip nuevos en CLIP_ONE_REG, CLIP_X_REG, CLIP_DELUXE_REG.
+- 10.5: perfiles de ejemplo con nombres ficticios, sección "Este espacio es para ti" y registro por correo. Precios propuestos 7/14/28 días: $99/$169/$279, por confirmar. Sigue: registro dentro de la app con verificación real (identificación y selfie, aprueba el dueño) y botón de WhatsApp del modelo.
+- Sigue ahora: limpieza de estilos (refactorizar `theme.css`) en rama aparte, sin funciones nuevas.
+- No publicar sin que el dueño diga "publica" o "aplicar".
+- 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
+- Queda: probar en 2 cels, revisar montos Clip, nombre y domicilio del responsable en el aviso de privacidad (el correo ya está) y catálogo MEN.
 - Dueño: trabaja desde el celular, español sencillo, breve. No tocar NEXO, no quitar funciones, sin emojis ni neón.
 - Sigue: Panel de administración (puntos 5-7), después SUPER KEY guardar/grabar, después Correos.
 
-## 10.1 (28 dic) - rama, sin publicar
+## 10.1 (28 dic) - publicada en `main`
 - Video directo (`?directo=1`) eliminado: todo pasa por Cloudflare.
 - SUPER KEY: un toque con el dedo algo movido se tomaba como arrastre y no abría. Corregido. "Preguntar" dice si no está activado (falta `GEMINI_API_KEY`).
 - Cobro: probado en local con `SUITES=1`: sin pase entran 4, con Suite X hasta 10. Si el pase vence a media reunión, ahora avisa 3 minutos antes de cerrar.
@@ -40,6 +40,20 @@
 11. [hecho] CHECKPOINT y README.
 12. Correos (fase 2): pestaña en Admin, servicio gratis, vista previa, envío de prueba, historial, baja, máximo 1 promocional cada 3 días. 1 bienvenida; 2 a los 3 días sin entrar (máx. 2); 3 vio planes y no compró (24 h); 4 compra (uno por plan); 5 encuesta a la semana; 6 un día antes de vencer; 7 a los 3 días de vencer.
 
+
+## 10.2 (28 dic) — publicada en `main` con permiso del dueño ("Publicar")
+- Contacto `hola.spacesuite@protonmail.com`: "Escríbenos" en lobby y Ajustes → App; privacidad y términos.
+- Portadas al compartir (Admin → Marca), solo la cuenta `ADMIN_EMAIL`: imagen y título por motivo (app, sala) y por botón. El enlace lleva `?s=motivo.boton`.
+- Fotos para redes generales: ahora también solo el dueño.
+- Editor de foto de perfil: círculo aplastado corregido y sin punteado.
+- Editor de fotos nuevo (`js/photo-tools.js`): mover, pellizcar, girar, filtros, brillo, sombra; sin barra de acercar.
+- Portadas con identidad (`js/brand-cover.js`): la S, +18 y los iconos de la sala; un icono por botón, casi sin texto.
+- Probado solo simulado. Para volver atrás: `d4c7e95` (10.1).
+
+## 10.1 — SIN publicar
+- Inicio: planes rotando arriba y MEN•SUITE abajo (`/men/`, +18, sin perfiles aún).
+- Precios de lanzamiento hasta el 28 ene 2027 (79/129/179; después 109/159/229). Desde el 29 la tarjeta necesita `CLIP_ONE_REG`, `CLIP_X_REG`, `CLIP_DELUXE_REG`.
+- Para volver atrás: `2f1fbc6` (10.0).
 
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")
 - Orden visual: fondo negro, ventanas traslúcidas, azul solo en detalles, info en oro rosado; Espera, Pausa y Silencio como botones visibles; menús sin repeticiones. Estilos duplicados limpiados.

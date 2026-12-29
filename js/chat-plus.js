@@ -163,6 +163,16 @@ export function initChatPlus(hud) {
   list.addEventListener('pointerup', () => end(true));
   list.addEventListener('pointercancel', () => end(false));
 
+  tools.hidden = true;
+  const more = make('button', 'chat-more', icon('<path d="M12 5v14M5 12h14"/>'));
+  more.type = 'button';
+  more.setAttribute('aria-label', 'Más opciones');
+  more.onclick = () => {
+    tools.hidden = !tools.hidden;
+    if (tools.hidden) closeTray();
+    more.classList.toggle('on', !tools.hidden);
+  };
+  form.prepend(more);
   // Cámara y galería, a los lados del cuadro de texto
   const sendMedia = (to, replyId) => async (blob, meta, onProgress) => {
     await hud.onSendMedia(blob, meta, to, replyId, onProgress);
@@ -181,7 +191,7 @@ export function initChatPlus(hud) {
     return b;
   };
   let target = [null, null];
-  form.prepend(side(ICONS.photo, 'Enviar de la galería', () => { target = [hud.chatTarget, hud.replyId]; picked.click(); }), picked);
+  form.append(picked);
   input.after(side(ICONS.cam, 'Abrir cámara', () => openCamera({ onSend: sendMedia(hud.chatTarget, hud.replyId), toast: hud.onToast })));
   picked.onchange = () => {
     const file = picked.files?.[0];
@@ -211,6 +221,7 @@ export function initChatPlus(hud) {
   };
   const write = (text) => { input.value = text.slice(0, 500); input.dispatchEvent(new Event('input', { bubbles: true })); };
 
+  tool(ICONS.photo, 'Galería', () => { closeTray(); target = [hud.chatTarget, hud.replyId]; picked.click(); });
   let stop = null;
   tool(ICONS.mic, 'Dictar', (label) => {
     if (stop) return stop();

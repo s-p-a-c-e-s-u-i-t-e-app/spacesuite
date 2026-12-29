@@ -1,4 +1,4 @@
-import { loadPlans, newPlanView, planAction, plansHtml } from './plans.js';
+import { loadPlans, newPlanView, planAction, plansHtml, priceTag } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import { alertsOn, toggleAlerts } from './push.js';
 import {
@@ -26,6 +26,7 @@ import {
 import {
   addLatidos,
   autoCopy,
+  tagShareLink,
   buildRoomInviteUrl,
   clearSuiteUser,
   getLatidosBalance,
@@ -170,7 +171,7 @@ export class LobbyController {
 
   _handleEnterSuite() {
     if (this.user?.suiteCode) {
-      autoCopy(buildRoomInviteUrl(this.user.suiteCode, this.user.suitePass));
+      autoCopy(tagShareLink(buildRoomInviteUrl(this.user.suiteCode, this.user.suitePass), 'sala', 'copy'));
       this.onEnterRoom({
         roomCode: this.user.suiteCode,
         pass: this.user.suitePass,
@@ -348,10 +349,30 @@ export class LobbyController {
             <button type="button" class="lb-t" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Comparte la app</span></button>
           </div>
 
-          <button type="button" class="ss-llave" data-go="plans">
-            <img src="/assets/brand/llave-tres.jpg" alt="" />
-            <span><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><b>Tu llave</b><em>Desde $79</em><small>Que nadie se quede fuera: más gente, más tiempo, más noche</small></span>
+          <div class="ss-duo">
+          <button type="button" class="ss-panel" data-go="plans">
+            <b>Tu llave abre la noche</b><small>Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.</small>
+            <span class="ss-plan"><img src="/assets/brand/llave-tres.jpg" alt="" /><span><b>Suite One</b><small>Tu círculo íntimo: hasta 4, 24 horas</small></span><em>${priceTag('one')}</em></span>
+            <span class="ss-plan"><img src="/assets/brand/planes.jpg" alt="" /><span><b>Suite X</b><small>Que entren más: hasta 10, 7 días</small></span><em>${priceTag('x')}</em></span>
+            <span class="ss-plan"><img src="/assets/brand/planes-3.jpg" alt="" /><span><b>Suite Deluxe</b><small>La noche completa: hasta 20, 30 días y SUPER KEY extra</small></span><em>${priceTag('deluxe')}</em></span>
+            <span class="ss-cta">Elegir mi llave</span>
           </button>
+          <div class="ss-panel ss-men">
+            <b>MEN•SUITE</b><small>Este espacio es para ti: tu foto, tu nombre y tu contacto. Solo mayores de 18. Perfiles de ejemplo.</small>
+            <span class="ss-profiles">
+              <a class="ss-prof" href="/men/#m1" style="--t:9s;--d:-3s"><img src="/assets/men/m1.jpg" alt="Diego" loading="lazy" /><span>Diego</span></a>
+              <a class="ss-prof" href="/men/#m2" style="--t:11s;--d:-6s"><img src="/assets/men/m2.jpg" alt="Mateo" loading="lazy" /><span>Mateo</span></a>
+              <a class="ss-prof" href="/men/#m3" style="--t:13s;--d:-9s"><img src="/assets/men/m3.jpg" alt="Adrián" loading="lazy" /><span>Adrián</span></a>
+              <a class="ss-prof" href="/men/#m4" style="--t:7s;--d:-1s"><img src="/assets/men/m4.jpg" alt="Bruno" loading="lazy" /><span>Bruno</span></a>
+              <a class="ss-prof" href="/men/#m5" style="--t:9s;--d:-4s"><img src="/assets/men/m5.jpg" alt="Elías" loading="lazy" /><span>Elías</span></a>
+              <a class="ss-prof" href="/men/#m6" style="--t:11s;--d:-7s"><img src="/assets/men/m6.jpg" alt="Iván" loading="lazy" /><span>Iván</span></a>
+              <a class="ss-prof" href="/men/#m7" style="--t:13s;--d:-10s"><img src="/assets/men/m7.jpg" alt="Leo" loading="lazy" /><span>Leo</span></a>
+              <a class="ss-prof" href="/men/#m8" style="--t:7s;--d:-2s"><img src="/assets/men/m8.jpg" alt="Andrés" loading="lazy" /><span>Andrés</span></a>
+              <a class="ss-prof" href="/men/#m9" style="--t:9s;--d:-5s"><img src="/assets/men/m9.jpg" alt="Gael" loading="lazy" /><span>Gael</span></a>
+            </span>
+            <a class="ss-cta" href="/men/">Entrar a MEN</a>
+          </div>
+          </div>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
@@ -381,7 +402,7 @@ export class LobbyController {
 
     if (!u) preloadGoogle();
     const appLinks = sc === 'home' ? '' : '<button type="button" class="ss-pwa ss-pwa-i" data-pwa="install">Instalar app</button><button type="button" class="ss-pwa" data-pwa="share">Compartir app</button><br>';
-    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal">${appLinks}<a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
+    this.tourEl.innerHTML = `${backBtn}${body}<p class="ss-legal">${appLinks}<a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE">Escríbenos</a></p>`;
   }
 
   _renderSheet() {
@@ -604,6 +625,15 @@ export class LobbyController {
       this.form[field] = val;
     });
 
+    for (const [type, on] of [['pointerdown', true], ['touchstart', true], ['pointerup', false], ['touchend', false], ['touchcancel', false]]) {
+      this.tourEl.addEventListener(type, (e) => {
+        const men = e.target.closest('.ss-men');
+        if (!men) return;
+        clearTimeout(this._menStop);
+        if (on) men.classList.add('live');
+        else this._menStop = setTimeout(() => men.classList.remove('live'), 1500);
+      }, { passive: true });
+    }
     this.tourEl.addEventListener('click', (e) => {
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {
@@ -652,7 +682,7 @@ export class LobbyController {
         let pass = '';
         for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
         for (let i = 0; i < 4; i++) pass += chars[Math.floor(Math.random() * chars.length)];
-        autoCopy(buildRoomInviteUrl(`SS-SALA-${suffix}`, pass));
+        autoCopy(tagShareLink(buildRoomInviteUrl(`SS-SALA-${suffix}`, pass), 'sala', 'copy'));
         this.onEnterRoom({
           roomCode: `SS-SALA-${suffix}`,
           pass,
@@ -825,7 +855,7 @@ export class LobbyController {
         ? `SS-SALA-${cleanCode}`
         : cleanCode;
     const finalName = this.form.joinName.trim() || this.user?.name || 'Invitado';
-    autoCopy(buildRoomInviteUrl(normalizedCode, this.form.joinPass.trim().toUpperCase() || undefined));
+    autoCopy(tagShareLink(buildRoomInviteUrl(normalizedCode, this.form.joinPass.trim().toUpperCase() || undefined), 'sala', 'copy'));
     this.onEnterRoom({
       roomCode: normalizedCode,
       pass: this.form.joinPass.trim().toUpperCase() || undefined,
