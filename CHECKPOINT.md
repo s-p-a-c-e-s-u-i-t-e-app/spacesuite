@@ -1,6 +1,6 @@
 # CHECKPOINT spaceSUITE
 
-## 10.11 (29 dic) - SIN publicar (rama `referidos-10.11`): invitaciones en MEN
+## 10.11 (29 dic) - publicada en `main` con permiso del dueño ("Publica"): invitaciones en MEN
 - Invitado nuevo que paga 7 días o más: quien invitó +7 días (máx. 4 cada 30 días), invitado +3. La prueba de $1 no cuenta. Probado solo simulado. Volver atrás: `df797e1` (10.10).
 - Tarjeta: el enlace único de Clip no la guarda. Propuesta: plan recurrente de Clip (Link de Pago recurrente, semanal $259) opcional al vencer; pendiente de que el dueño decida.
 
