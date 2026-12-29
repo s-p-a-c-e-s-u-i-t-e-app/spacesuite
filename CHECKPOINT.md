@@ -1,8 +1,8 @@
 # CHECKPOINT spaceSUITE
 
-## 10.6 (29 dic) - SIN publicar: registro real de modelos en MEN
-- Sobre `main` 55a46df (10.5). Volver atrás: `55a46df`.
-- Archivos: `functions/api/men.ts`, `js/men.js`, `men/index.html`, `workers/app.ts`, `dev-server.mjs`, `js/sheets.js` (botón Perfiles MEN), privacidad, términos, versión y sw v106.
+## 10.7 (29 dic) - SIN publicar: registro real de modelos en MEN
+- Sobre `main` ff01777 (10.6, chat con cámara). Volver atrás: `ff01777`.
+- Archivos: `functions/api/men.ts`, `js/men.js`, `men/index.html`, `workers/app.ts`, `dev-server.mjs`, `js/sheets.js` (botón Perfiles MEN), privacidad, términos, versión y sw v107.
 - Vista de perfil: galería deslizable, foto ampliada, botón fijo de WhatsApp; regresar cierra.
 - Flujo: cuenta de Google, registro + identificación y selfie (D1, solo `ADMIN_EMAIL`), código por WhatsApp que manda el dueño desde el panel, aprobar, pago Clip, "Ya pagó", vence solo. Reporte "parece menor" pausa el perfil al instante.
 - Probado en local con navegador simulado (registro a baja completa). Falta celular real.
