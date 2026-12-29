@@ -775,16 +775,7 @@ Tu círculo íntimo: hasta 4, 24 horas|Your inner circle: up to 4, 24 hours
 Que entren más: hasta 10, 7 días|Room for more: up to 10, 7 days
 La noche completa: hasta 20, 30 días y SUPER KEY extra|The full night: up to 20, 30 days and an extra SUPER KEY
 Elegir mi llave|Choose my key
-Solo para mayores de 18. Toca un modelo para ver su perfil. Imágenes ilustrativas.|Adults 18+ only. Tap a model to see their profile. Illustrative images.
-Modelo 1|Model 1
-Modelo 2|Model 2
-Modelo 3|Model 3
-Modelo 4|Model 4
-Modelo 5|Model 5
-Modelo 6|Model 6
-Modelo 7|Model 7
-Modelo 8|Model 8
-Modelo 9|Model 9
+Este espacio es para ti: tu foto, tu nombre y tu contacto. Solo mayores de 18. Perfiles de ejemplo.|This space is for you: your photo, your name and your contact. Adults 18+ only. Sample profiles.
 Entrar a MEN|Enter MEN
 Precio de lanzamiento hasta el 28 de enero. Después: One $109, X $159 y Deluxe $229.|Launch price through January 28. Then: One $109, X $159 and Deluxe $229.
 `;

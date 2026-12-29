@@ -15,27 +15,52 @@ a,button{box-sizing:border-box;color:#fff;text-decoration:none;font:inherit}
 #lista img{width:100%;height:100%;object-fit:cover}
 #lista span{position:absolute;inset:auto 0 0;padding:22px 8px 8px;background:linear-gradient(transparent,#000)}
 #perfil img{display:block;width:100%;border-radius:20px;margin-bottom:8px}
+h2{margin:28px 0 8px;font-weight:500;font-size:1.1rem}
+#lista div a.tu{display:grid;place-content:center;gap:8px;padding:12px;border:1px dashed rgba(255,255,255,.35)}
+.tu b{font-weight:500}.tu small{opacity:.75}
+ol,ul{margin:8px 0;padding-left:20px;text-align:left;line-height:1.5}li{margin:6px 0}
+.precios{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.precios span{padding:12px 4px;border:1px solid rgba(255,255,255,.22);border-radius:14px}
+.precios b{display:block;font-size:1.3rem;font-weight:500}
+.dato{border-top:1px solid rgba(255,255,255,.14);padding:12px 0;margin:0;text-align:left;opacity:1}
+.dato small{display:block;opacity:.6}
+.nota{font-size:.8rem}
+.b{margin:8px auto}
 </style></head><body>
 <section id="puerta"><h1>MEN•SUITE</h1><p>Contenido para mayores de 18 años.</p><button class="b p" id="si">Soy mayor de 18</button><a class="b" href="/">Salir</a></section>
-<section id="lista" hidden><h1>MEN•SUITE</h1><p>Imágenes ilustrativas.</p><div></div><a class="b" href="/">Volver a SpaceSuite</a></section>
-<section id="perfil" hidden><img alt=""><h1></h1><p>Imagen ilustrativa. Perfil muy pronto.</p><a class="b" href="#">Ver todos</a></section>
+<section id="lista" hidden><h1>MEN•SUITE</h1><p>Aquí los hombres se presentan: su foto, su nombre y cómo contactarlos. Tú eliges a quién conocer.</p><p class="nota">Perfiles de ejemplo, con nombres ficticios e imágenes ilustrativas.</p><div></div><a class="b p" href="#registro">Quiero mi perfil</a><a class="b" href="/">Volver a SpaceSuite</a></section>
+<section id="perfil" hidden><img alt=""><h1></h1><p class="nota">Perfil de ejemplo. Así se vería el tuyo.</p><p class="dato"><small>Sobre mí</small><span id="sobre"></span></p><p class="dato"><small>Contacto</small>Aquí van tu red o el enlace de tu Suite.</p><a class="b p" href="#registro">Este espacio es para ti</a><a class="b" href="#">Ver todos</a></section>
+<section id="registro" hidden><h1>Este espacio es para ti</h1><p>Tu foto, tu nombre y tu contacto, a la vista de quien entra a MEN.</p>
+<h2>Cómo te registras</h2><ol><li>Escríbenos con el botón de abajo.</li><li>Manda tu nombre artístico, tus fotos, una descripción corta y el contacto que quieras mostrar.</li><li>Comprobamos que eres mayor de 18 y que eres tú.</li><li>Eliges cuánto tiempo aparecer y sale tu perfil.</li></ol>
+<h2>Cuánto cuesta</h2><div class="precios"><span><b>$99</b>7 días</span><span><b>$169</b>14 días</span><span><b>$279</b>28 días</span></div>
+<h2>Reglas</h2><ul><li>Solo mayores de 18.</li><li>Solo fotos tuyas.</li><li>Sin desnudos y sin ofrecer servicios sexuales.</li><li>Puedes pedir que quitemos tu perfil cuando quieras.</li></ul>
+<a class="b p" href="mailto:hola.spacesuite@protonmail.com?subject=Quiero%20mi%20perfil%20en%20MEN">Quiero mi perfil</a><a class="b" href="#">Ver perfiles</a></section>
 <script>
 const $ = (s) => document.querySelector(s);
-const TOTAL = 9;
+const MODELOS = [
+  ['Diego', 'Tranquilo, de buena plática.'], ['Mateo', 'Relajado y directo.'], ['Adrián', 'Me gusta la charla de noche.'],
+  ['Bruno', 'Deportista y bromista.'], ['Elías', 'Sereno; escucho antes de hablar.'], ['Iván', 'Con experiencia y sin prisas.'],
+  ['Leo', 'Curioso, me gusta conocer gente.'], ['Andrés', 'Elegante y reservado.'], ['Gael', 'Alegre, siempre con música.'],
+];
+const TOTAL = MODELOS.length;
 let adulto = false;
 try { adulto = sessionStorage.getItem('men18') === '1'; } catch {}
 for (let n = 1; n <= TOTAL; n++) {
-  $('#lista div').insertAdjacentHTML('beforeend', `<a href="#m${n}"><img src="/assets/men/m${n}.jpg" alt="" loading="lazy"><span>Modelo ${n}</span></a>`);
+  $('#lista div').insertAdjacentHTML('beforeend', `<a href="#m${n}"><img src="/assets/men/m${n}.jpg" alt="" loading="lazy"><span>${MODELOS[n - 1][0]}</span></a>`);
 }
+$('#lista div').insertAdjacentHTML('beforeend', '<a class="tu" href="#registro"><b>Tu foto aquí</b><small>Este espacio es para ti</small></a>');
 // Cada perfil tiene su dirección: el gesto de regresar vuelve a la lista
 function ver() {
   const n = Number((location.hash.match(/^#m([1-9])$/) || [])[1]);
   $('#puerta').hidden = adulto;
-  $('#lista').hidden = !adulto || Boolean(n);
+  const registro = location.hash === '#registro';
+  $('#lista').hidden = !adulto || Boolean(n) || registro;
+  $('#registro').hidden = !adulto || !registro;
   $('#perfil').hidden = !adulto || !n;
   if (adulto && n) {
     $('#perfil img').src = `/assets/men/m${n}.jpg`;
-    $('#perfil h1').textContent = `Modelo ${n}`;
+    $('#perfil h1').textContent = MODELOS[n - 1][0];
+    $('#sobre').textContent = MODELOS[n - 1][1];
     scrollTo(0, 0);
   }
 }
@@ -44,7 +69,7 @@ $('#si').onclick = () => {
   try { sessionStorage.setItem('men18', '1'); } catch {}
   ver();
 };
-addEventListener('hashchange', ver);
+addEventListener('hashchange', () => { ver(); scrollTo(0, 0); });
 ver();
 </script>
 </body></html>

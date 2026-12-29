@@ -358,17 +358,17 @@ export class LobbyController {
             <span class="ss-cta">Elegir mi llave</span>
           </button>
           <div class="ss-panel ss-men">
-            <b>MEN•SUITE</b><small>Solo para mayores de 18. Toca un modelo para ver su perfil. Imágenes ilustrativas.</small>
+            <b>MEN•SUITE</b><small>Este espacio es para ti: tu foto, tu nombre y tu contacto. Solo mayores de 18. Perfiles de ejemplo.</small>
             <span class="ss-profiles">
-              <a class="ss-prof" href="/men/#m1" style="--t:9s;--d:-3s"><img src="/assets/men/m1.jpg" alt="Modelo 1" loading="lazy" /><span>Modelo 1</span></a>
-              <a class="ss-prof" href="/men/#m2" style="--t:11s;--d:-6s"><img src="/assets/men/m2.jpg" alt="Modelo 2" loading="lazy" /><span>Modelo 2</span></a>
-              <a class="ss-prof" href="/men/#m3" style="--t:13s;--d:-9s"><img src="/assets/men/m3.jpg" alt="Modelo 3" loading="lazy" /><span>Modelo 3</span></a>
-              <a class="ss-prof" href="/men/#m4" style="--t:7s;--d:-1s"><img src="/assets/men/m4.jpg" alt="Modelo 4" loading="lazy" /><span>Modelo 4</span></a>
-              <a class="ss-prof" href="/men/#m5" style="--t:9s;--d:-4s"><img src="/assets/men/m5.jpg" alt="Modelo 5" loading="lazy" /><span>Modelo 5</span></a>
-              <a class="ss-prof" href="/men/#m6" style="--t:11s;--d:-7s"><img src="/assets/men/m6.jpg" alt="Modelo 6" loading="lazy" /><span>Modelo 6</span></a>
-              <a class="ss-prof" href="/men/#m7" style="--t:13s;--d:-10s"><img src="/assets/men/m7.jpg" alt="Modelo 7" loading="lazy" /><span>Modelo 7</span></a>
-              <a class="ss-prof" href="/men/#m8" style="--t:7s;--d:-2s"><img src="/assets/men/m8.jpg" alt="Modelo 8" loading="lazy" /><span>Modelo 8</span></a>
-              <a class="ss-prof" href="/men/#m9" style="--t:9s;--d:-5s"><img src="/assets/men/m9.jpg" alt="Modelo 9" loading="lazy" /><span>Modelo 9</span></a>
+              <a class="ss-prof" href="/men/#m1" style="--t:9s;--d:-3s"><img src="/assets/men/m1.jpg" alt="Diego" loading="lazy" /><span>Diego</span></a>
+              <a class="ss-prof" href="/men/#m2" style="--t:11s;--d:-6s"><img src="/assets/men/m2.jpg" alt="Mateo" loading="lazy" /><span>Mateo</span></a>
+              <a class="ss-prof" href="/men/#m3" style="--t:13s;--d:-9s"><img src="/assets/men/m3.jpg" alt="Adrián" loading="lazy" /><span>Adrián</span></a>
+              <a class="ss-prof" href="/men/#m4" style="--t:7s;--d:-1s"><img src="/assets/men/m4.jpg" alt="Bruno" loading="lazy" /><span>Bruno</span></a>
+              <a class="ss-prof" href="/men/#m5" style="--t:9s;--d:-4s"><img src="/assets/men/m5.jpg" alt="Elías" loading="lazy" /><span>Elías</span></a>
+              <a class="ss-prof" href="/men/#m6" style="--t:11s;--d:-7s"><img src="/assets/men/m6.jpg" alt="Iván" loading="lazy" /><span>Iván</span></a>
+              <a class="ss-prof" href="/men/#m7" style="--t:13s;--d:-10s"><img src="/assets/men/m7.jpg" alt="Leo" loading="lazy" /><span>Leo</span></a>
+              <a class="ss-prof" href="/men/#m8" style="--t:7s;--d:-2s"><img src="/assets/men/m8.jpg" alt="Andrés" loading="lazy" /><span>Andrés</span></a>
+              <a class="ss-prof" href="/men/#m9" style="--t:9s;--d:-5s"><img src="/assets/men/m9.jpg" alt="Gael" loading="lazy" /><span>Gael</span></a>
             </span>
             <a class="ss-cta" href="/men/">Entrar a MEN</a>
           </div>
