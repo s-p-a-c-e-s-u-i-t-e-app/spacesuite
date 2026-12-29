@@ -5,7 +5,9 @@ import { isOwner } from '../_shared/share-slots.ts';
 import { cleanJpeg } from '../_shared/share-photos.ts';
 import { addAuditEvent } from '../_shared/store.ts';
 
-export const MEN_PRICES: Record<number, number> = { 7: 99, 14: 169, 28: 279 };
+export const MEN_PRICES: Record<number, number> = { 7: 259, 14: 399, 28: 599 };
+// Prueba de lanzamiento: primer anuncio, 7 días. Se apaga quitando CLIP_MEN_PRUEBA en Cloudflare
+const TRIAL = { days: 7, price: 1 };
 const DAY = 86_400_000;
 const REASONS = ['menor', 'fotos', 'sexual', 'estafa', 'otro'];
 const GESTURES = [
@@ -26,6 +28,7 @@ async function getDb(env: PagesEnv): Promise<D1Database | null> {
     'CREATE TABLE IF NOT EXISTS men_docs (profile_id TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (profile_id, kind))',
     'CREATE TABLE IF NOT EXISTS men_tasks (user_id TEXT PRIMARY KEY, task TEXT NOT NULL, expires_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_reports (profile_id TEXT NOT NULL, who TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (profile_id, who))',
+    'CREATE TABLE IF NOT EXISTS men_paid (key TEXT PRIMARY KEY, created_at INTEGER NOT NULL)',
   ]) await db.prepare(sql).run();
   return db;
 }
@@ -40,9 +43,21 @@ const photoIds = async (db: D1Database, id: string) =>
 
 const isLive = (p: Row | null) => Boolean(p) && p!.status === 'activo' && Number(p!.expires_at) > Date.now();
 
-function payLink(env: PagesEnv, days: number): string {
+function payLink(env: PagesEnv, days: number | 'PRUEBA'): string {
   const url = String((env as any)[`CLIP_MEN_${days}`] || '').trim();
   return url.startsWith('https://') ? url : '';
+}
+
+// Quién ya pagó un anuncio, por cuenta y por número. Se conserva tras la baja para no repetir la prueba
+async function paidKeys(userId: string, phone: string): Promise<string[]> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`men-tel:${phone}`));
+  return [`u:${userId}`, `t:${Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')}`];
+}
+
+async function hasTrial(env: PagesEnv, db: D1Database, userId: string, phone: string): Promise<boolean> {
+  if (!payLink(env, 'PRUEBA')) return false;
+  const [a, b] = await paidKeys(userId, phone);
+  return !(await one(db, 'SELECT key FROM men_paid WHERE key = ? OR key = ?', a, b));
 }
 
 async function dropFiles(db: D1Database, id: string) {
@@ -81,6 +96,7 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
   const p = await one(db, 'SELECT * FROM men_profiles WHERE user_id = ?', userId);
   if (!p) return null;
   const expired = p.status === 'activo' && !isLive(p);
+  const trial = p.status === 'aprobado' && (await hasTrial(env, db, userId, String(p.phone)));
   return {
     id: p.id,
     name: p.name,
@@ -89,7 +105,8 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
     waOk: Boolean(p.wa_ok),
     note: p.note,
     expiresAt: Number(p.expires_at),
-    payUrl: p.status === 'aprobado' ? payLink(env, Number(p.days)) : '',
+    trial,
+    payUrl: p.status === 'aprobado' ? payLink(env, trial ? 'PRUEBA' : Number(p.days)) : '',
   };
 }
 
@@ -106,7 +123,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     const rows = await many(db, "SELECT id, name, bio FROM men_profiles WHERE status = 'activo' AND expires_at > ? ORDER BY expires_at DESC", Date.now());
     const profiles = [];
     for (const r of rows) profiles.push({ id: r.id, name: r.name, bio: r.bio, photos: await photoIds(db, String(r.id)) });
-    return jsonResponse({ ok: true, profiles, prices: MEN_PRICES });
+    return jsonResponse({ ok: true, profiles, prices: MEN_PRICES, trial: payLink(env, 'PRUEBA') ? TRIAL : null });
   }
 
   const photo = /^photo\/([0-9a-f-]{36})$/.exec(path);
@@ -267,7 +284,14 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       await run(db, "UPDATE men_profiles SET status = 'rechazado', phone = '', bio = '', note = ? WHERE id = ?", String(b.note || '').slice(0, 200), id);
     } else if (action === 'paid') {
       if (p.status !== 'aprobado') return fail('No está esperando pago.', 409);
-      await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + Number(p.days) * DAY, id);
+      const trial = await hasTrial(env, db, String(p.user_id), String(p.phone));
+      // El dueño confirma qué monto recibió: así no se publica 28 días con un pago de $1
+      if (b.trial !== trial) return fail('Cambió el cobro de este perfil. Actualiza la lista.', 409);
+      const days = trial ? TRIAL.days : Number(p.days);
+      for (const key of await paidKeys(String(p.user_id), String(p.phone))) {
+        await run(db, 'INSERT OR REPLACE INTO men_paid (key, created_at) VALUES (?, ?)', key, Date.now());
+      }
+      await run(db, "UPDATE men_profiles SET status = 'activo', days = ?, expires_at = ? WHERE id = ?", days, Date.now() + days * DAY, id);
     } else if (action === 'remove') {
       await dropFiles(db, id);
       await run(db, "UPDATE men_profiles SET status = 'retirado', phone = '', bio = '' WHERE id = ?", id);
@@ -301,6 +325,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       email: r.email,
       phone: r.phone,
       days: Number(r.days),
+      trial: r.status === 'aprobado' && (await hasTrial(env, db, String(r.user_id), String(r.phone))),
       status: r.status === 'activo' && !isLive(r) ? 'vencido' : r.status,
       waOk: Boolean(r.wa_ok),
       waCode: r.status === 'revision' ? r.wa_code : '',
