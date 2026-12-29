@@ -24,11 +24,18 @@ export async function activeShareId(env: PagesEnv): Promise<string | null> {
   return (await listSharePhotos(env)).find((p) => p.active)?.id || null;
 }
 
-export async function addSharePhoto(env: PagesEnv, image: unknown): Promise<{ error: string } | { ok: true }> {
+export function cleanJpeg(image: unknown): { error: string } | { data: string } {
   const data = typeof image === 'string' && image.startsWith('data:image/jpeg;base64,') ? image.slice(23) : '';
   // /9j/ es el inicio de todo JPEG
   if (!data.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(data)) return { error: 'La foto no es válida.' };
   if (data.length > MAX_B64) return { error: 'La foto pesa demasiado.' };
+  return { data };
+}
+
+export async function addSharePhoto(env: PagesEnv, image: unknown): Promise<{ error: string } | { ok: true }> {
+  const clean = cleanJpeg(image);
+  if ('error' in clean) return clean;
+  const { data } = clean;
   const db = await table(env);
   if (!db) return { error: 'No hay base de datos.' };
   if ((await listSharePhotos(env)).length >= MAX_SHARE_PHOTOS) return { error: `Máximo ${MAX_SHARE_PHOTOS} fotos. Borra una.` };

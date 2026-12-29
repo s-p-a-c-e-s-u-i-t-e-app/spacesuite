@@ -26,6 +26,7 @@ import {
 import {
   addLatidos,
   autoCopy,
+  tagShareLink,
   buildRoomInviteUrl,
   clearSuiteUser,
   getLatidosBalance,
@@ -170,7 +171,7 @@ export class LobbyController {
 
   _handleEnterSuite() {
     if (this.user?.suiteCode) {
-      autoCopy(buildRoomInviteUrl(this.user.suiteCode, this.user.suitePass));
+      autoCopy(tagShareLink(buildRoomInviteUrl(this.user.suiteCode, this.user.suitePass), 'sala', 'copy'));
       this.onEnterRoom({
         roomCode: this.user.suiteCode,
         pass: this.user.suitePass,
@@ -652,7 +653,7 @@ export class LobbyController {
         let pass = '';
         for (let i = 0; i < 6; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
         for (let i = 0; i < 4; i++) pass += chars[Math.floor(Math.random() * chars.length)];
-        autoCopy(buildRoomInviteUrl(`SS-SALA-${suffix}`, pass));
+        autoCopy(tagShareLink(buildRoomInviteUrl(`SS-SALA-${suffix}`, pass), 'sala', 'copy'));
         this.onEnterRoom({
           roomCode: `SS-SALA-${suffix}`,
           pass,
@@ -825,7 +826,7 @@ export class LobbyController {
         ? `SS-SALA-${cleanCode}`
         : cleanCode;
     const finalName = this.form.joinName.trim() || this.user?.name || 'Invitado';
-    autoCopy(buildRoomInviteUrl(normalizedCode, this.form.joinPass.trim().toUpperCase() || undefined));
+    autoCopy(tagShareLink(buildRoomInviteUrl(normalizedCode, this.form.joinPass.trim().toUpperCase() || undefined), 'sala', 'copy'));
     this.onEnterRoom({
       roomCode: normalizedCode,
       pass: this.form.joinPass.trim().toUpperCase() || undefined,

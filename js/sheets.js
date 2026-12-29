@@ -1,4 +1,5 @@
 import { qrSvg } from './qr.js';
+import { openShareCovers } from './share-covers.js';
 import { APP_VERSION } from './update.js';
 import {
   iconInvite,
@@ -58,6 +59,7 @@ import { loadSuiteUser,
   getPurchasedPerks,
   getStoredAvatar,
   setStoredAvatar,
+  tagShareLink,
   unlockPerk,
 } from './identity.js';
 
@@ -115,10 +117,20 @@ export function renderShareSheetHtml(opts) {
 
 export function bindShareSheetEvents(container, opts) {
   const isApp = opts.mode === 'shareapp';
-  const buildMsg = () =>
+  const reason = isApp ? 'app' : 'sala';
+  const linkFor = (via) => tagShareLink(opts.link, reason, via);
+  const buildMsg = (link) =>
     isApp
-      ? `Instala spaceSUITE: videollamadas privadas\n${opts.link}`
-      : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${opts.link}`;
+      ? `Instala spaceSUITE: videollamadas privadas\n${link}`
+      : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${link}`;
+  // El QR lleva su marca y, si el dueño subió imagen, se muestra sobre el código
+  const qrBox = container.querySelector('[data-qr]');
+  if (qrBox) {
+    qrBox.innerHTML = qrSvg(linkFor('qr'));
+    const art = Object.assign(new Image(), { className: 'qr-art', alt: '' });
+    art.onload = () => qrBox.prepend(art);
+    art.src = '/api/share/slot/qr.jpg';
+  }
 
   // Texto sin enlace ni clave, para las redes que reciben el enlace aparte
   const shortMsg = isApp ? 'spaceSUITE: videollamadas privadas' : 'Te invito a mi SUITE en spaceSUITE';
@@ -148,14 +160,15 @@ export function bindShareSheetEvents(container, opts) {
     const targetBtn = e.target.closest('[data-sh]');
     if (targetBtn) {
       const key = targetBtn.getAttribute('data-sh');
-      const msg = buildMsg();
+      const link = linkFor(key);
+      const msg = buildMsg(link);
       const E = encodeURIComponent;
       // Todo botón de compartir deja también el mensaje en el portapapeles
       navigator.clipboard?.writeText(msg).then(() => opts.onToast('Copiado'), () => {});
       if (key === 'native') {
         if (navigator.share) {
           try {
-            await navigator.share({ title: 'spaceSUITE', text: msg, url: opts.link });
+            await navigator.share({ title: 'spaceSUITE', text: msg, url: link });
             opts.onShareCompleted?.('native');
             return;
           } catch (err) {
@@ -168,13 +181,13 @@ export function bindShareSheetEvents(container, opts) {
         openExternal('https://wa.me/?text=' + E(msg));
         opts.onShareCompleted?.('wa');
       } else if (key === 'tg') {
-        openExternal(`https://t.me/share/url?url=${E(opts.link)}&text=${E(shortMsg)}`);
+        openExternal(`https://t.me/share/url?url=${E(link)}&text=${E(shortMsg)}`);
         opts.onShareCompleted?.('tg');
       } else if (key === 'x') {
-        openExternal(`https://x.com/intent/post?text=${E(shortMsg)}&url=${E(opts.link)}`);
+        openExternal(`https://x.com/intent/post?text=${E(shortMsg)}&url=${E(link)}`);
         opts.onShareCompleted?.('x');
       } else if (key === 'reddit') {
-        openExternal(`https://www.reddit.com/submit?url=${E(opts.link)}&title=${E(shortMsg)}`);
+        openExternal(`https://www.reddit.com/submit?url=${E(link)}&title=${E(shortMsg)}`);
         opts.onShareCompleted?.('reddit');
       } else if (key === 'mail') {
         window.location.href = `mailto:?subject=${E(shortMsg)}&body=${E(msg)}`;
@@ -191,7 +204,7 @@ export function bindShareSheetEvents(container, opts) {
     const act = actBtn.getAttribute('data-act');
     if (act === 'close') opts.onClose();
     else if (act === 'copy-link') {
-      const ok = await copyText(opts.link);
+      const ok = await copyText(linkFor('copy'));
       if (ok) opts.onShareCompleted?.('copy-link');
     } else if (act === 'copy-cred') {
       const ok = await copyText(`Código: ${opts.code}\nClave: ${opts.pass || '—'}`);
@@ -608,7 +621,13 @@ export class AdminPanelController {
           </div>`,
         )
         .join('');
-      bodyEl.innerHTML = sharePhotosHtml(this.photos, this.busyKey === 'photo') + bodyEl.innerHTML;
+      // Solo llega la lista al dueño; los demás administradores no ven esta parte
+      if (this.photos) {
+        bodyEl.innerHTML =
+          '<button type="button" class="sc-open" data-adm="covers"><b>Portadas al compartir</b><small>Imagen y título para cada botón</small></button>' +
+          sharePhotosHtml(this.photos, this.busyKey === 'photo') +
+          bodyEl.innerHTML;
+      }
     } else if (this.loading) {
       bodyEl.innerHTML = `<p>Cargando…</p>`;
     } else if (this.error) {
@@ -746,6 +765,7 @@ export class AdminPanelController {
       if (admBtn) {
         const a = admBtn.getAttribute('data-adm');
         if (a === 'close') this.onClose();
+        else if (a === 'covers') openShareCovers(this.user.token, this.onToast);
         else if (a === 'photo-add') this.pickPhoto();
         else if (a === 'photo-use') this.photoRequest({ action: 'use', id: admBtn.dataset.id });
         else if (a === 'photo-del') {

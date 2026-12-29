@@ -1,5 +1,11 @@
 # CHECKPOINT spaceSUITE — 24 dic 2026
 
+## 10.1 (28 dic) — SIN publicar, rama `v10.1`
+- Portadas al compartir (Admin → Marca), solo la cuenta `ADMIN_EMAIL`: imagen y título por motivo (app, sala) y por botón. El enlace lleva `?s=motivo.boton`.
+- Fotos para redes generales: ahora también solo el dueño.
+- Editor de foto de perfil: círculo aplastado corregido y sin punteado.
+- Probado solo simulado. Para volver atrás: `2f1fbc6` (10.0).
+
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")
 - Orden visual: fondo negro, ventanas traslúcidas, azul solo en detalles, info en oro rosado; Espera, Pausa y Silencio como botones visibles; menús sin repeticiones. Estilos duplicados limpiados.
 - Avisos con la app cerrada (campana en inicio y sala): "alguien entró / espera" al dueño; "la sala se abrió" a quienes activaron la campana. `functions/_shared/push.ts`; llaves en D1 (`app_keys`), se crean solas.

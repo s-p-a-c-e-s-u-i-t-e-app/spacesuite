@@ -43,6 +43,7 @@ import {
 import {
   addLatidos,
   autoCopy,
+  tagShareLink,
   buildRoomInviteUrl,
   getPurchasedPerks,
   getStoredAvatar,
@@ -939,7 +940,7 @@ export class RoomController {
     const code = st.meta?.code || this.initialRoomCode;
     if (!code) return;
     const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
-    const ok = await autoCopy(buildRoomInviteUrl(code, pass));
+    const ok = await autoCopy(tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'copy'));
     if (ok && !this._destroyed) this.showToast(notice);
     return ok;
   }
@@ -2831,7 +2832,7 @@ export class RoomController {
       if (act === 'copy-code' || act === 'copy-link') {
         const st = this.engine.state;
         const code = st.meta?.code || this.initialRoomCode;
-        const text = act === 'copy-code' ? code : buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined);
+        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined), 'sala', 'copy');
         try {
           await navigator.clipboard.writeText(text);
           this.showToast(act === 'copy-code' ? 'Código copiado' : 'Enlace copiado');
@@ -3156,7 +3157,7 @@ export class RoomController {
 
     this.endEl.querySelector('#end-closing')?.addEventListener('click', () => this._showEndPromo());
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
-      const url = typeof window !== 'undefined' ? window.location.origin + '/' : 'https://spacesuite.pages.dev/';
+      const url = tagShareLink(window.location.origin + '/', 'app', 'native');
       autoCopy(url).then((ok) => ok && this.showToast('Enlace copiado'));
       if (navigator.share) {
         try {

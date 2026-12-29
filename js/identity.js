@@ -181,6 +181,17 @@ export function saveSpaceDraftProfile(profile) {
   }
 }
 
+// Marca el enlace para que la vista previa use la portada de ese botón
+export function tagShareLink(link, reason, via) {
+  try {
+    const url = new URL(link);
+    url.searchParams.set('s', `${reason}.${via}`);
+    return url.toString();
+  } catch {
+    return link;
+  }
+}
+
 // Copia sin pedir nada. El teléfono solo lo permite justo al tocar un botón.
 export function autoCopy(text) {
   try {
