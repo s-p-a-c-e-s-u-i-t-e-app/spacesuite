@@ -1,12 +1,17 @@
 # CHECKPOINT spaceSUITE
 
+## 10.8 (29 dic) - SIN publicar (rama men-10.8): precios MEN y prueba de $1
+- Precios 7/14/28 días: $259/$399/$599. Prueba: $1 por 1 semana, una vez por cuenta y número (`men_trials`).
+- Enlaces Clip en Cloudflare: CLIP_MEN_PRUEBA, CLIP_MEN_7, CLIP_MEN_14, CLIP_MEN_28.
+- Sin cobro automático. Programa de referidos: propuesto, sin construir.
+
 ## 10.7 (29 dic) - publicada en `main` con permiso del dueño ("Publicar 10.7"): registro real de modelos en MEN
 - Sobre `main` ff01777 (10.6, chat con cámara). Volver atrás: `ff01777`.
 - Archivos: `functions/api/men.ts`, `js/men.js`, `men/index.html`, `workers/app.ts`, `dev-server.mjs`, `js/sheets.js` (botón Perfiles MEN), privacidad, términos, versión y sw v107.
 - Vista de perfil: galería deslizable, foto ampliada, botón fijo de WhatsApp; regresar cierra.
 - Flujo: cuenta de Google, registro + identificación y selfie (D1, solo `ADMIN_EMAIL`), código por WhatsApp que manda el dueño desde el panel, aprobar, pago Clip, "Ya pagó", vence solo. Reporte "parece menor" pausa el perfil al instante.
 - Probado en local con navegador simulado (registro a baja completa). Falta celular real.
-- Responsable y domicilio ya en el aviso de privacidad (29 dic). Pendiente: que un abogado revise el consentimiento de datos sensibles. Crear CLIP_MEN_7, CLIP_MEN_14, CLIP_MEN_28. Confirmar precios $99/$169/$279 (están en `MEN_PRICES` de men.ts, `js/men.js` y `men/index.html`).
+- Responsable y domicilio ya en el aviso de privacidad (29 dic). Pendiente: que un abogado revise el consentimiento de datos sensibles. Crear CLIP_MEN_7, CLIP_MEN_14, CLIP_MEN_28. Precios confirmados en 10.8.
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.7 (`main`), publicada el 29 dic con permiso del dueño. Volver atrás: `ff01777` (10.6).

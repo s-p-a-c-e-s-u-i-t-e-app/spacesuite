@@ -145,9 +145,11 @@ function pintarEstado(p) {
   const accion = (ruta, body) => async () => {
     try { pintarEstado((await api(ruta, body())).profile); } catch (err) { msg.textContent = err.message; }
   };
+  const plazo = p.days ? `${p.days} días` : 'prueba de 1 semana';
   const tiempo = () => {
-    const s = el('select', {}, ...[[7, 99], [14, 169], [28, 279]].map(([d, $$]) => el('option', { value: d, textContent: `${d} días, $${$$}` })));
-    s.value = p.days;
+    const planes = [...(p.trialFree ? [[0, 1]] : []), [7, 259], [14, 399], [28, 599]];
+    const s = el('select', {}, ...planes.map(([d, $$]) => el('option', { value: d, textContent: d ? `${d} días, $${$$}` : 'Prueba: 1 semana, $1' })));
+    s.value = planes.some(([d]) => d === p.days) ? p.days : 7;
     return s;
   };
 
@@ -161,13 +163,13 @@ function pintarEstado(p) {
     }
     ficha.append(boton('Actualizar', async () => pintarEstado((await api('/me')).profile)));
   } else if (p.status === 'aprobado') {
-    texto(`Aprobado. Paga ${p.days} días y manda tu comprobante; tu perfil sale cuando confirmemos el pago.`);
+    texto(`Aprobado. Paga tu ${p.days ? `tiempo de ${p.days} días` : 'prueba de $1'} con tarjeta y manda tu comprobante; tu perfil sale cuando confirmemos el pago.`);
     const s = tiempo();
     s.onchange = accion('/renew', () => ({ days: Number(s.value) }));
     ficha.append(s);
     if (p.payUrl) ficha.append(el('a', { className: 'b p', href: p.payUrl, target: '_blank', rel: 'noopener', textContent: 'Pagar con Clip' }));
     else texto('El enlace de pago aún no está listo. Escríbenos.');
-    ficha.append(el('a', { className: 'b', href: `mailto:hola.spacesuite@protonmail.com?subject=${encodeURIComponent(`Comprobante MEN: ${p.name}, ${p.days} días`)}`, textContent: 'Mandar comprobante' }));
+    ficha.append(el('a', { className: 'b', href: `mailto:hola.spacesuite@protonmail.com?subject=${encodeURIComponent(`Comprobante MEN: ${p.name}, ${plazo}`)}`, textContent: 'Mandar comprobante' }));
   } else if (p.status === 'activo') {
     texto(`Publicado hasta el ${new Date(p.expiresAt).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })}.`);
   } else if (p.status === 'vencido') {
@@ -255,7 +257,7 @@ function ficha(p) {
   const caja = el('div', { className: 'ficha' },
     el('b', { textContent: `${p.name} · ${ESTADOS[p.status] || p.status}` }),
     el('p', { textContent: p.bio }),
-    el('p', { textContent: `${p.email} · WhatsApp ${p.phone} · ${p.days} días` }),
+    el('p', { textContent: `${p.email} · WhatsApp ${p.phone} · ${p.days ? `${p.days} días` : 'Prueba $1'}` }),
     el('div', { className: 'tira' }, ...p.photos.map((src) => el('img', { src, alt: 'Foto del perfil' }))),
     p.reports.length ? el('p', { textContent: `Reportes: ${p.reports.join(', ')}` }) : null);
 

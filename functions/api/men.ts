@@ -5,7 +5,8 @@ import { isOwner } from '../_shared/share-slots.ts';
 import { cleanJpeg } from '../_shared/share-photos.ts';
 import { addAuditEvent } from '../_shared/store.ts';
 
-export const MEN_PRICES: Record<number, number> = { 7: 99, 14: 169, 28: 279 };
+// 0 = prueba de lanzamiento: $1 por 7 días, una sola vez por cuenta y por número
+export const MEN_PRICES: Record<number, number> = { 0: 1, 7: 259, 14: 399, 28: 599 };
 const DAY = 86_400_000;
 const REASONS = ['menor', 'fotos', 'sexual', 'estafa', 'otro'];
 const GESTURES = [
@@ -24,6 +25,7 @@ async function getDb(env: PagesEnv): Promise<D1Database | null> {
     'CREATE TABLE IF NOT EXISTS men_profiles (id TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, email TEXT NOT NULL, name TEXT NOT NULL, bio TEXT NOT NULL, phone TEXT NOT NULL, days INTEGER NOT NULL, status TEXT NOT NULL, wa_code TEXT NOT NULL, wa_ok INTEGER NOT NULL, wa_tries INTEGER NOT NULL, task TEXT NOT NULL, note TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_photos (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_docs (profile_id TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (profile_id, kind))',
+    'CREATE TABLE IF NOT EXISTS men_trials (phone_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, used_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_tasks (user_id TEXT PRIMARY KEY, task TEXT NOT NULL, expires_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_reports (profile_id TEXT NOT NULL, who TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (profile_id, who))',
   ]) await db.prepare(sql).run();
@@ -41,9 +43,18 @@ const photoIds = async (db: D1Database, id: string) =>
 const isLive = (p: Row | null) => Boolean(p) && p!.status === 'activo' && Number(p!.expires_at) > Date.now();
 
 function payLink(env: PagesEnv, days: number): string {
-  const url = String((env as any)[`CLIP_MEN_${days}`] || '').trim();
+  const url = String((env as any)[`CLIP_MEN_${days || 'PRUEBA'}`] || '').trim();
   return url.startsWith('https://') ? url : '';
 }
+
+async function hashOf(text: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(hash).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// La marca de la prueba se queda aunque el perfil se dé de baja
+const trialUsed = async (db: D1Database, userId: string, phone: string) =>
+  Boolean(await one(db, 'SELECT used_at FROM men_trials WHERE user_id = ? OR phone_hash = ?', userId, await hashOf(`trial:${phone}`)));
 
 async function dropFiles(db: D1Database, id: string) {
   await run(db, 'DELETE FROM men_docs WHERE profile_id = ?', id);
@@ -61,11 +72,7 @@ function tooMany(key: string, max: number): boolean {
   return h.n > max;
 }
 
-async function ipKey(request: Request): Promise<string> {
-  const ip = request.headers.get('CF-Connecting-IP') || 'local';
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`men:${ip}`));
-  return Array.from(new Uint8Array(hash).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join('');
-}
+const ipKey = (request: Request) => hashOf(`men:${request.headers.get('CF-Connecting-IP') || 'local'}`);
 
 async function readBody(request: Request): Promise<Row> {
   if (Number(request.headers.get('content-length') || 0) > 3_500_000) return {};
@@ -86,6 +93,7 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
     name: p.name,
     status: expired ? 'vencido' : p.status,
     days: Number(p.days),
+    trialFree: !(await trialUsed(db, userId, String(p.phone))),
     waOk: Boolean(p.wa_ok),
     note: p.note,
     expiresAt: Number(p.expires_at),
@@ -168,10 +176,11 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     if (name.length < 2 || name.length > 24) return fail('Nombre artístico: de 2 a 24 letras.');
     if (bio.length < 10 || bio.length > 160) return fail('Descripción: de 10 a 160 letras.');
     if (!/^\d{10}$/.test(phone)) return fail('WhatsApp: 10 dígitos, sin lada del país.');
-    if (!MEN_PRICES[days]) return fail('Elige 7, 14 o 28 días.');
+    if (!MEN_PRICES[days]) return fail('Elige un tiempo.');
     if (b.adult !== true || b.ownPhotos !== true || b.showPhone !== true || b.privacy !== true) return fail('Marca las cuatro casillas.');
     const old = await one(db, 'SELECT id, status FROM men_profiles WHERE user_id = ?', uid);
     if (old && old.status !== 'rechazado') return fail(old.status === 'retirado' ? 'Tu perfil fue retirado. Escríbenos.' : 'Ya tienes un perfil.', 409);
+    if (days === 0 && (await trialUsed(db, uid, phone))) return fail('La prueba de $1 es solo una vez. Elige 7, 14 o 28 días.', 409);
     const task = await one(db, 'SELECT task, expires_at FROM men_tasks WHERE user_id = ?', uid);
     if (!task || Number(task.expires_at) < Date.now()) return fail('El código de la selfie venció. Pide otro y repite la selfie.', 410);
 
@@ -220,8 +229,9 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   if (method === 'POST' && path === 'renew') {
     const b = await readBody(request);
     const days = Number(b.days);
-    const p = await one(db, 'SELECT id, status, expires_at FROM men_profiles WHERE user_id = ?', uid);
+    const p = await one(db, 'SELECT id, status, expires_at, phone FROM men_profiles WHERE user_id = ?', uid);
     if (!MEN_PRICES[days] || !p || !(p.status === 'aprobado' || (p.status === 'activo' && !isLive(p)))) return fail('No se puede cambiar ahora.', 409);
+    if (days === 0 && (await trialUsed(db, uid, String(p.phone)))) return fail('La prueba de $1 es solo una vez.', 409);
     await run(db, "UPDATE men_profiles SET days = ?, status = 'aprobado' WHERE id = ?", days, String(p.id));
     return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
   }
@@ -267,7 +277,11 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       await run(db, "UPDATE men_profiles SET status = 'rechazado', phone = '', bio = '', note = ? WHERE id = ?", String(b.note || '').slice(0, 200), id);
     } else if (action === 'paid') {
       if (p.status !== 'aprobado') return fail('No está esperando pago.', 409);
-      await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + Number(p.days) * DAY, id);
+      if (!Number(p.days)) {
+        if (await trialUsed(db, String(p.user_id), String(p.phone))) return fail('Ese número o cuenta ya usó la prueba.', 409);
+        await run(db, 'INSERT INTO men_trials (phone_hash, user_id, used_at) VALUES (?, ?, ?)', await hashOf(`trial:${p.phone}`), String(p.user_id), Date.now());
+      }
+      await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + (Number(p.days) || 7) * DAY, id);
     } else if (action === 'remove') {
       await dropFiles(db, id);
       await run(db, "UPDATE men_profiles SET status = 'retirado', phone = '', bio = '' WHERE id = ?", id);
