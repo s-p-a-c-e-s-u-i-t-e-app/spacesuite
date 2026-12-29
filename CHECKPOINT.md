@@ -41,7 +41,7 @@
 - Fotos para redes generales: ahora también solo el dueño.
 - Editor de foto de perfil: círculo aplastado corregido y sin punteado.
 - Editor de fotos nuevo (`js/photo-tools.js`): mover, pellizcar, girar, filtros, brillo, sombra; sin barra de acercar.
-- Portadas con identidad (`js/brand-cover.js`): frase propia por botón, con o sin foto.
+- Portadas con identidad (`js/brand-cover.js`): la S, +18 y los iconos de la sala; un icono por botón, casi sin texto.
 - Probado solo simulado. Para volver atrás: `d4c7e95` (10.1).
 
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")

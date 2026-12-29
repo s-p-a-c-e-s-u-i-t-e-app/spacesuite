@@ -1,5 +1,5 @@
 // Portadas al compartir: una imagen y un título por botón (solo el dueño)
-import { HEADLINES, brandBackground, brandOverlay } from './brand-cover.js';
+import { brandBackground, brandOverlay, loadBrandIcons } from './brand-cover.js';
 import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 
 const SLOTS = [
@@ -86,7 +86,7 @@ export function openShareCovers(token, toast) {
   const paint = () => {
     if (photo) drawPhoto(canvas, photo, edit, fit);
     else brandBackground(canvas.getContext('2d'));
-    if (brand) brandOverlay(canvas.getContext('2d'), title || HEADLINES[slot], Boolean(photo));
+    if (brand) brandOverlay(canvas.getContext('2d'), slot, Boolean(photo));
   };
   let queued = false;
   const schedule = () => {
@@ -126,7 +126,7 @@ export function openShareCovers(token, toast) {
         <div class="sc-tools"></div>
         ${photo ? `<div class="sc-seg"><button type="button" data-fit="" class="${fit ? '' : 'on'}">Llenar</button><button type="button" data-fit="1" class="${fit ? 'on' : ''}">Completa</button></div>` : ''}
         <div class="sc-seg"><button type="button" data-brand="1" class="${saving && brand ? 'on' : ''}">Diseño spaceSUITE</button>${photo ? `<button type="button" data-brand="" class="${brand ? '' : 'on'}">Solo mi foto</button>` : ''}</div>
-        <input class="sc-title" type="text" maxlength="90" placeholder="${esc(HEADLINES[slot])}" value="${esc(title)}" />
+        <input class="sc-title" type="text" maxlength="90" placeholder="Título del enlace (opcional)" value="${esc(title)}" />
         <button type="button" class="sc-save" data-sc="save" ${busy ? 'disabled' : ''}>${busy ? 'Guardando…' : 'Guardar'}</button>
         ${own ? '<button type="button" class="sc-clear" data-sc="clear">Quitar lo de este botón</button>' : ''}
         <p class="sc-help">Si un botón no tiene imagen, usa la del motivo; si tampoco, la general. El QR la muestra arriba del código. Copiar clave no lleva enlace, por eso no tiene portada. Solo adultos.</p>
@@ -143,7 +143,6 @@ export function openShareCovers(token, toast) {
     if (!e.target.classList.contains('sc-title')) return;
     title = e.target.value;
     root.querySelector('figcaption b').textContent = title || 'SPACE SUITE – Salas de video privadas y grupales';
-    if (canvas.isConnected) change();
   });
   root.addEventListener('change', async (e) => {
     if (e.target.type !== 'file' || !e.target.files[0]) return;
@@ -197,5 +196,6 @@ export function openShareCovers(token, toast) {
   });
 
   render();
+  loadBrandIcons().then(render, () => {});
   call().then(() => select(slot), (err) => toast(err.message));
 }
