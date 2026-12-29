@@ -9,6 +9,12 @@ let adulto = false;
 try { adulto = sessionStorage.getItem('men18') === '1'; } catch {}
 let reales = [];
 let actual = null;
+// El código de invitación se guarda: entrar con Google saca de esta página
+let invitacion = new URLSearchParams(location.search).get('ref') || '';
+try {
+  if (invitacion) localStorage.setItem('men_ref', invitacion);
+  else invitacion = localStorage.getItem('men_ref') || '';
+} catch {}
 
 function token() {
   try { return JSON.parse(localStorage.getItem('spacesuite_user_v2'))?.token || ''; } catch { return ''; }
@@ -180,6 +186,18 @@ function pintarEstado(p) {
     texto(p.status === 'pausado' ? 'Pausado por un reporte mientras lo revisamos.' : 'Tu perfil fue retirado. Escríbenos.');
   }
 
+  if (p.invite) {
+    const link = `${location.origin}/men/?ref=${p.invite.code}#registro`;
+    texto('Invita a otro modelo: cuando pague 7 días o más, ganas 7 días y él 3. Hasta 4 premios cada 30 días.');
+    if (p.invite.bonus) texto(`Tienes ${p.invite.bonus} días gratis para tu siguiente pago.`);
+    ficha.append(boton('Invitar', async () => {
+      try {
+        if (navigator.share) await navigator.share({ title: 'MEN•SUITE +18', url: link });
+        else { await navigator.clipboard.writeText(link); msg.textContent = 'Enlace copiado.'; }
+      } catch (err) { if (err.name !== 'AbortError') msg.textContent = `Copia este enlace: ${link}`; }
+    }));
+  }
+
   // La baja pide un segundo toque
   let seguro = false;
   const baja = el('button', { type: 'button', className: 'b', textContent: 'Darme de baja' });
@@ -234,7 +252,7 @@ $('#form').onsubmit = async (e) => {
     const { profile } = await api('/apply', {
       name: $('#nombre').value, bio: $('#bio').value, phone: $('#tel').value, days: Number($('#dias').value), photos,
       idDoc: await comprimir($('#ine').files[0], 1600), selfie: await comprimir($('#selfie').files[0]),
-      adult: true, ownPhotos: true, showPhone: true, privacy: true,
+      adult: true, ownPhotos: true, showPhone: true, privacy: true, ref: invitacion,
     });
     $('#form').reset();
     pintarEstado(profile);
@@ -259,6 +277,7 @@ function ficha(p) {
     el('p', { textContent: p.bio }),
     el('p', { textContent: `${p.email} · WhatsApp ${p.phone} · ${p.days ? `${p.days} días` : 'Prueba $1'}` }),
     el('div', { className: 'tira' }, ...p.photos.map((src) => el('img', { src, alt: 'Foto del perfil' }))),
+    p.invited ? el('p', { textContent: 'Viene invitado: recibe 3 días extra.' }) : null,
     p.reports.length ? el('p', { textContent: `Reportes: ${p.reports.join(', ')}` }) : null);
 
   if (p.status === 'revision') {

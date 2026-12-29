@@ -28,6 +28,10 @@ async function getDb(env: PagesEnv): Promise<D1Database | null> {
     'CREATE TABLE IF NOT EXISTS men_trials (phone_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, used_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_tasks (user_id TEXT PRIMARY KEY, task TEXT NOT NULL, expires_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_reports (profile_id TEXT NOT NULL, who TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (profile_id, who))',
+    // Referidos: un solo nivel, premio en días
+    'CREATE TABLE IF NOT EXISTS men_codes (code TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, bonus INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS men_referrals (user_id TEXT PRIMARY KEY, phone_hash TEXT NOT NULL UNIQUE, code TEXT NOT NULL, rewarded_at INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS men_paid (phone_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL)',
   ]) await db.prepare(sql).run();
   return db;
 }
@@ -55,6 +59,37 @@ async function hashOf(text: string): Promise<string> {
 // La marca de la prueba se queda aunque el perfil se dé de baja
 const trialUsed = async (db: D1Database, userId: string, phone: string) =>
   Boolean(await one(db, 'SELECT used_at FROM men_trials WHERE user_id = ? OR phone_hash = ?', userId, await hashOf(`trial:${phone}`)));
+
+const REF = { give: 7, get: 3, max: 4 };
+const phoneHash = (phone: unknown) => hashOf(`paid:${phone}`);
+
+async function codeOf(db: D1Database, userId: string): Promise<Row> {
+  await run(db, 'INSERT OR IGNORE INTO men_codes (code, user_id, bonus) VALUES (?, ?, 0)', crypto.randomUUID().slice(0, 8), userId);
+  return (await one(db, 'SELECT code, bonus FROM men_codes WHERE user_id = ?', userId))!;
+}
+
+// Invitación pendiente de premio de quien está por pagar
+const pendingRef = (db: D1Database, userId: string) =>
+  one(db, 'SELECT code FROM men_referrals WHERE user_id = ? AND rewarded_at = 0', userId);
+
+// Se llama al confirmar un pago completo (no la prueba). Devuelve los días extra para quien paga
+async function reward(db: D1Database, userId: string, phone: string): Promise<number> {
+  const mineCode = await one(db, 'SELECT bonus FROM men_codes WHERE user_id = ?', userId);
+  let extra = Number(mineCode?.bonus || 0);
+  if (extra) await run(db, 'UPDATE men_codes SET bonus = 0 WHERE user_id = ?', userId);
+  await run(db, 'INSERT OR IGNORE INTO men_paid (phone_hash, user_id) VALUES (?, ?)', await phoneHash(phone), userId);
+  const ref = await pendingRef(db, userId);
+  if (!ref) return extra;
+  extra += REF.get;
+  const host = await one(db, 'SELECT c.user_id, p.status, p.expires_at FROM men_codes c JOIN men_profiles p ON p.user_id = c.user_id WHERE c.code = ?', String(ref.code));
+  const done = await one(db, 'SELECT COUNT(*) AS n FROM men_referrals WHERE code = ? AND rewarded_at > ?', String(ref.code), Date.now() - 30 * DAY);
+  await run(db, 'UPDATE men_referrals SET rewarded_at = ? WHERE user_id = ?', Date.now(), userId);
+  if (!host || host.status === 'retirado' || Number(done?.n || 0) >= REF.max) return extra;
+  // Publicado: se alarga ya. Si no, los días se guardan para su siguiente pago
+  if (isLive(host)) await run(db, 'UPDATE men_profiles SET expires_at = expires_at + ? WHERE user_id = ?', REF.give * DAY, String(host.user_id));
+  else await run(db, 'UPDATE men_codes SET bonus = bonus + ? WHERE user_id = ?', REF.give, String(host.user_id));
+  return extra;
+}
 
 async function dropFiles(db: D1Database, id: string) {
   await run(db, 'DELETE FROM men_docs WHERE profile_id = ?', id);
@@ -88,7 +123,10 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
   const p = await one(db, 'SELECT * FROM men_profiles WHERE user_id = ?', userId);
   if (!p) return null;
   const expired = p.status === 'activo' && !isLive(p);
+  // El código para invitar solo existe cuando el perfil ya pasó la revisión
+  const invite = p.status === 'aprobado' || p.status === 'activo' ? await codeOf(db, userId) : null;
   return {
+    invite: invite ? { code: invite.code, bonus: Number(invite.bonus) } : null,
     id: p.id,
     name: p.name,
     status: expired ? 'vencido' : p.status,
@@ -209,6 +247,17 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       id, uid, user.email, name, bio, phone, days, digits(6), String(task.task), Date.now(),
     );
     await run(db, 'DELETE FROM men_tasks WHERE user_id = ?', uid);
+    // Cuenta la invitación si el código es de otra persona y este número nunca ha pagado
+    const code = String(b.ref || '').trim().toLowerCase();
+    const tel = await phoneHash(phone);
+    if (/^[0-9a-f]{8}$/.test(code)) {
+      const host = await one(db, 'SELECT c.user_id, p.phone FROM men_codes c JOIN men_profiles p ON p.user_id = c.user_id WHERE c.code = ?', code);
+      const paid = await one(db, 'SELECT user_id FROM men_paid WHERE user_id = ? OR phone_hash = ?', uid, tel);
+      if (host && host.user_id !== uid && host.phone !== phone && !paid) {
+        await run(db, 'DELETE FROM men_referrals WHERE (user_id = ? OR phone_hash = ?) AND rewarded_at = 0', uid, tel);
+        await run(db, 'INSERT OR IGNORE INTO men_referrals (user_id, phone_hash, code, rewarded_at) VALUES (?, ?, ?, 0)', uid, tel, code);
+      }
+    }
     return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
   }
 
@@ -281,7 +330,8 @@ export async function onRequest(context: PagesContext): Promise<Response> {
         if (await trialUsed(db, String(p.user_id), String(p.phone))) return fail('Ese número o cuenta ya usó la prueba.', 409);
         await run(db, 'INSERT INTO men_trials (phone_hash, user_id, used_at) VALUES (?, ?, ?)', await hashOf(`trial:${p.phone}`), String(p.user_id), Date.now());
       }
-      await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + (Number(p.days) || 7) * DAY, id);
+      const extra = Number(p.days) ? await reward(db, String(p.user_id), String(p.phone)) : 0;
+      await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + ((Number(p.days) || 7) + extra) * DAY, id);
     } else if (action === 'remove') {
       await dropFiles(db, id);
       await run(db, "UPDATE men_profiles SET status = 'retirado', phone = '', bio = '' WHERE id = ?", id);
@@ -315,6 +365,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       email: r.email,
       phone: r.phone,
       days: Number(r.days),
+      invited: Number(r.days) > 0 && Boolean(await pendingRef(db, String(r.user_id))),
       status: r.status === 'activo' && !isLive(r) ? 'vencido' : r.status,
       waOk: Boolean(r.wa_ok),
       waCode: r.status === 'revision' ? r.wa_code : '',
