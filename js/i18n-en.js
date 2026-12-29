@@ -765,5 +765,19 @@ Este navegador no permite avisos|This browser does not support alerts
 En iPhone: primero instala la app en tu pantalla de inicio|On iPhone: first install the app on your home screen
 Enlace de la sala copiado|Room link copied
 {} entró|{} joined
+24 horas · hasta 4: tu círculo íntimo|24 hours · up to 4: your inner circle
+7 días · hasta 10: entran más|7 days · up to 10: more people
+30 días · hasta 20 y SUPER KEY extra|30 days · up to 20 and an extra SUPER KEY
+Perfiles solo para mayores de 18|Profiles for adults 18+ only
+Tu llave abre la noche|Your key opens the night
+Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.|You open the room and your guests get in free. One payment, no automatic charges.
+Tu círculo íntimo: hasta 4, 24 horas|Your inner circle: up to 4, 24 hours
+Que entren más: hasta 10, 7 días|Room for more: up to 10, 7 days
+La noche completa: hasta 20, 30 días y SUPER KEY extra|The full night: up to 20, 30 days and an extra SUPER KEY
+Elegir mi llave|Choose my key
+Perfiles de modelos, solo para mayores de 18. Toca y míralos.|Model profiles, adults 18+ only. Touch to see them.
+Perfil · Muy pronto|Profile · Coming soon
+Entrar a MEN|Enter MEN
+Precio de lanzamiento hasta el 28 de enero. Después: One $109, X $159 y Deluxe $229.|Launch price through January 28. Then: One $109, X $159 and Deluxe $229.
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));

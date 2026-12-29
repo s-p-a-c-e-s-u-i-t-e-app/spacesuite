@@ -2,6 +2,8 @@
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.3 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `648b8d6` (10.2).
+- Rama `paneles-10.4`, SIN publicar: en el inicio con cuenta, panel de planes (fijo, con precios de lanzamiento del parche 10.1) y panel MEN con 4 perfiles que se mueven solo al tocar. Faltan fotos de modelos del dueño y probar en celular.
+- Después: limpieza de estilos (refactorizar `theme.css`) en rama aparte, sin funciones nuevas.
 - No publicar sin que el dueño diga "publica" o "aplicar".
 - 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
 - Queda: probar en 2 cels, revisar montos Clip, nombre y domicilio del responsable en el aviso de privacidad (el correo ya está) y catálogo MEN.
@@ -45,6 +47,11 @@
 - Editor de fotos nuevo (`js/photo-tools.js`): mover, pellizcar, girar, filtros, brillo, sombra; sin barra de acercar.
 - Portadas con identidad (`js/brand-cover.js`): la S, +18 y los iconos de la sala; un icono por botón, casi sin texto.
 - Probado solo simulado. Para volver atrás: `d4c7e95` (10.1).
+
+## 10.1 — SIN publicar
+- Inicio: planes rotando arriba y MEN•SUITE abajo (`/men/`, +18, sin perfiles aún).
+- Precios de lanzamiento hasta el 28 ene 2027 (79/129/179; después 109/159/229). Desde el 29 la tarjeta necesita `CLIP_ONE_REG`, `CLIP_X_REG`, `CLIP_DELUXE_REG`.
+- Para volver atrás: `2f1fbc6` (10.0).
 
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")
 - Orden visual: fondo negro, ventanas traslúcidas, azul solo en detalles, info en oro rosado; Espera, Pausa y Silencio como botones visibles; menús sin repeticiones. Estilos duplicados limpiados.

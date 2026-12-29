@@ -1,4 +1,4 @@
-import { loadPlans, newPlanView, planAction, plansHtml } from './plans.js';
+import { loadPlans, newPlanView, planAction, plansHtml, priceTag } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import { alertsOn, toggleAlerts } from './push.js';
 import {
@@ -349,10 +349,25 @@ export class LobbyController {
             <button type="button" class="lb-t" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Comparte la app</span></button>
           </div>
 
-          <button type="button" class="ss-llave" data-go="plans">
-            <img src="/assets/brand/llave-tres.jpg" alt="" />
-            <span><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 6a6 6 0 1 0 5.66 8H15v2.5h2.5V14H20v3h2.5v-6h-8.84A6 6 0 0 0 8 6zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><b>Tu llave</b><em>Desde $79</em><small>Que nadie se quede fuera: más gente, más tiempo, más noche</small></span>
+          <div class="ss-duo">
+          <button type="button" class="ss-panel" data-go="plans">
+            <b>Tu llave abre la noche</b><small>Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.</small>
+            <span class="ss-plan"><img src="/assets/brand/llave-tres.jpg" alt="" /><span><b>Suite One</b><small>Tu círculo íntimo: hasta 4, 24 horas</small></span><em>${priceTag('one')}</em></span>
+            <span class="ss-plan"><img src="/assets/brand/planes.jpg" alt="" /><span><b>Suite X</b><small>Que entren más: hasta 10, 7 días</small></span><em>${priceTag('x')}</em></span>
+            <span class="ss-plan"><img src="/assets/brand/planes-3.jpg" alt="" /><span><b>Suite Deluxe</b><small>La noche completa: hasta 20, 30 días y SUPER KEY extra</small></span><em>${priceTag('deluxe')}</em></span>
+            <span class="ss-cta">Elegir mi llave</span>
           </button>
+          <a class="ss-panel ss-men" href="/men/">
+            <b>MEN•SUITE</b><small>Perfiles de modelos, solo para mayores de 18. Toca y míralos.</small>
+            <span class="ss-profiles">
+              <span class="ss-prof" style="--t:7s;--d:-0s"><img src="/assets/brand/portada-2.jpg" alt="" style="object-position:center 20%" /><span>Perfil · Muy pronto</span></span>
+              <span class="ss-prof" style="--t:9s;--d:-4s"><img src="/assets/brand/men-2.jpg" alt="" style="object-position:center 10%" /><span>Perfil · Muy pronto</span></span>
+              <span class="ss-prof" style="--t:11s;--d:-2s"><img src="/assets/brand/men-1.jpg" alt="" style="object-position:22% center" /><span>Perfil · Muy pronto</span></span>
+              <span class="ss-prof" style="--t:8s;--d:-6s"><img src="/assets/brand/men-1.jpg" alt="" style="object-position:84% center" /><span>Perfil · Muy pronto</span></span>
+            </span>
+            <span class="ss-cta">Entrar a MEN</span>
+          </a>
+          </div>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
           <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
@@ -605,6 +620,15 @@ export class LobbyController {
       this.form[field] = val;
     });
 
+    for (const [type, on] of [['pointerdown', true], ['touchstart', true], ['pointerup', false], ['touchend', false], ['touchcancel', false]]) {
+      this.tourEl.addEventListener(type, (e) => {
+        const men = e.target.closest('.ss-men');
+        if (!men) return;
+        clearTimeout(this._menStop);
+        if (on) men.classList.add('live');
+        else this._menStop = setTimeout(() => men.classList.remove('live'), 1500);
+      }, { passive: true });
+    }
     this.tourEl.addEventListener('click', (e) => {
       const goBtn = e.target.closest('[data-go]');
       if (goBtn) {

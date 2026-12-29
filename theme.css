@@ -809,3 +809,23 @@ body #ui .ss-hud-actions { flex: none; margin-left: auto; gap: 0; }
 body #ui .ss-hud-actions .orb.sm { width: 44px !important; min-width: 44px; }
 @media (max-width: 429px) { body #ui .ss-hud-top .ss-hud-brand { display: none; } }
 @media (max-width: 429px) { body #room-root #ui .ss-hud-top .ss-hud-counter b.ss-hud-brand { display: none !important; } }
+
+/* ===== 10.4 · Inicio: panel de planes (fijo) y panel MEN (se mueve al tocarlo) ===== */
+body #tour .ss-duo { display: grid; gap: 12px; flex: none; margin: 8px 0; text-align: left; }
+body #tour .ss-duo .ss-panel { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 14px; border: 1px solid var(--azul-linea); border-radius: 20px; background: #000; color: #fff; font: inherit; text-align: left; text-decoration: none; }
+.ss-panel b { display: block; font-size: 1.15rem; font-weight: 600; }
+.ss-panel small { display: block; font-size: 0.8rem; opacity: 0.8; line-height: 1.35; }
+.ss-panel em { font-style: normal; white-space: nowrap; }
+.ss-plan { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 10px; margin-top: 10px; }
+.ss-plan img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; object-position: center 25%; }
+.ss-plan b { font-size: 0.98rem; }
+.ss-plan em { font-size: 0.9rem; }
+.ss-cta { display: block; margin-top: 12px; padding: 12px; border-radius: 999px; background: #1f3fd1; text-align: center; font-size: 0.95rem; }
+.ss-profiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ss-prof { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; }
+.ss-prof img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: ss-drift var(--t) ease-in-out var(--d) infinite alternate; animation-play-state: paused; }
+.ss-men.live img { animation-play-state: running; }
+@media (hover: hover) and (pointer: fine) { .ss-men:hover img { animation-play-state: running; } }
+.ss-prof span { position: absolute; inset: auto 0 0; padding: 22px 8px 6px; background: linear-gradient(transparent, #000); font-size: 0.75rem; }
+@keyframes ss-drift { from { transform: scale(1.02); } to { transform: scale(1.22) translateY(3%); } }
+@media (prefers-reduced-motion: reduce) { .ss-prof img { animation: none; } }
