@@ -1,9 +1,9 @@
 # CHECKPOINT spaceSUITE
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.2 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `d4c7e95` (10.1).
+- En producción: 10.3 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `648b8d6` (10.2).
 - No publicar sin que el dueño diga "publica" o "aplicar".
-- Rama `orden-10.3`, SIN publicar (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
+- 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
 - Queda: probar en 2 cels, revisar montos Clip, nombre y domicilio del responsable en el aviso de privacidad (el correo ya está) y catálogo MEN.
 - Dueño: trabaja desde el celular, español sencillo, breve. No tocar NEXO, no quitar funciones, sin emojis ni neón.
 - Sigue: Panel de administración (puntos 5-7), después SUPER KEY guardar/grabar, después Correos.
