@@ -3,7 +3,7 @@
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.4 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `8a02465` (10.3).
 - 10.4: en el inicio con cuenta, panel de planes (precios de lanzamiento) y panel MEN con 9 modelos (fotos IA del dueño, marcadas como ilustrativas), cada uno con su perfil en /men/. Se mueven solo al tocar. Falta probar en celular, poner nombres y cambiar el modelo 9 (se parece al 7). Antes del 29 ene 2027: enlaces Clip nuevos en CLIP_ONE_REG, CLIP_X_REG, CLIP_DELUXE_REG.
-- Sigue ahora: limpieza de estilos (refactorizar `theme.css`) en rama aparte, sin funciones nuevas.
+- Rama `limpieza-css`, SIN publicar: primera pasada (90 declaraciones muertas y 12 bloques vacíos fuera de `styles.css` y `theme.css`; estilos calculados idénticos en inicio y /men/, 5 tamaños). Falta probar dentro de una sala; segunda pasada: parches con `!important`. Al publicar, subir versión y caché.
 - No publicar sin que el dueño diga "publica" o "aplicar".
 - 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
 - Queda: probar en 2 cels, revisar montos Clip, nombre y domicilio del responsable en el aviso de privacidad (el correo ya está) y catálogo MEN.
