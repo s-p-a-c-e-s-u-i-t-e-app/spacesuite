@@ -1,9 +1,9 @@
 # CHECKPOINT spaceSUITE
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.4 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `8a02465` (10.3).
+- En producción: 10.5 (`main`), publicada el 28 dic con permiso del dueño. Volver atrás: `489e85f` (10.4).
 - 10.4: en el inicio con cuenta, panel de planes (precios de lanzamiento) y panel MEN con 9 modelos (fotos IA del dueño, marcadas como ilustrativas), cada uno con su perfil en /men/. Se mueven solo al tocar. Falta probar en celular, poner nombres y cambiar el modelo 9 (se parece al 7). Antes del 29 ene 2027: enlaces Clip nuevos en CLIP_ONE_REG, CLIP_X_REG, CLIP_DELUXE_REG.
-- Rama `men-perfiles` (10.5), SIN publicar: perfiles de ejemplo con nombres ficticios, sección "Este espacio es para ti" y registro por correo. Precios propuestos 7/14/28 días: $99/$169/$279, por confirmar. Falta: registro dentro de la app con comprobación de edad y aprobación del dueño.
+- 10.5: perfiles de ejemplo con nombres ficticios, sección "Este espacio es para ti" y registro por correo. Precios propuestos 7/14/28 días: $99/$169/$279, por confirmar. Sigue: registro dentro de la app con verificación real (identificación y selfie, aprueba el dueño) y botón de WhatsApp del modelo.
 - Sigue ahora: limpieza de estilos (refactorizar `theme.css`) en rama aparte, sin funciones nuevas.
 - No publicar sin que el dueño diga "publica" o "aplicar".
 - 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.
