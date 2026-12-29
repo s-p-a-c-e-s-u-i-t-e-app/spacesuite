@@ -1,5 +1,6 @@
 import { qrSvg } from './qr.js';
 import { openShareCovers } from './share-covers.js';
+import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 import { APP_VERSION } from './update.js';
 import {
   iconInvite,
@@ -1994,13 +1995,6 @@ export function renderQuickPeekHtml(peer, selfPeerId, isHost = false, isEmitting
   `;
 }
 
-const AVATAR_FILTERS = [
-  { id: 'none', label: 'Original', css: 'none' },
-  { id: 'cine', label: 'Cine', css: 'contrast(1.12) saturate(1.2)' },
-  { id: 'noir', label: 'Obsidiana', css: 'grayscale(1) contrast(1.2)' },
-  { id: 'warm', label: 'Ámbar', css: 'sepia(0.3) saturate(1.25) contrast(1.06)' },
-];
-
 export class AvatarEditorController {
   constructor(mountEl, { onClose, onSaved, onToast }) {
     this.mountEl = mountEl;
@@ -2012,12 +2006,7 @@ export class AvatarEditorController {
     this.img = null;
     this.camStream = null;
     this.capturing = false;
-    this.zoom = 1;
-    this.panX = 0;
-    this.panY = 0;
-    this.filterId = 'none';
-    this._dragging = false;
-    this._dragStart = null;
+    this.edit = newEdit();
     this._mounted = true;
 
     this._render();
@@ -2033,9 +2022,8 @@ export class AvatarEditorController {
     img.onload = () => {
       if (!this._mounted) return;
       this.img = img;
-      this.zoom = 1;
-      this.panX = 0;
-      this.panY = 0;
+      Object.assign(this.edit, newEdit());
+      this.tools?.refresh();
       this._drawPreview();
       this._syncControls();
     };
@@ -2089,30 +2077,10 @@ export class AvatarEditorController {
     this._loadSrc(dataUrl);
   }
 
-  _drawPreview(targetCanvas = null, size = 256) {
-    const canvas = targetCanvas || this.mountEl.querySelector('#av-canvas');
-    if (!canvas) return;
-    if (canvas.width !== size) canvas.width = size;
-    if (canvas.height !== size) canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, size, size);
-    ctx.fillStyle = '#08080b';
-    ctx.fillRect(0, 0, size, size);
-    if (!this.img) return;
-
-    const flt = AVATAR_FILTERS.find((f) => f.id === this.filterId)?.css || 'none';
-    ctx.save();
-    ctx.filter = flt;
-    const baseScale = Math.max(size / this.img.width, size / this.img.height);
-    const scale = baseScale * this.zoom;
-    const w = this.img.width * scale;
-    const h = this.img.height * scale;
-    const maxOffsetX = Math.max(0, (w - size) / 2);
-    const maxOffsetY = Math.max(0, (h - size) / 2);
-    const dx = Math.max(-maxOffsetX, Math.min(maxOffsetX, this.panX * (size / 210)));
-    const dy = Math.max(-maxOffsetY, Math.min(maxOffsetY, this.panY * (size / 210)));
-    ctx.drawImage(this.img, (size - w) / 2 + dx, (size - h) / 2 + dy, w, h);
-    ctx.restore();
+  // Se dibuja al doble para que se vea nítida; se guarda a 256
+  _drawPreview() {
+    const canvas = this.mountEl.querySelector('#av-canvas');
+    if (canvas) drawPhoto(canvas, this.img, this.edit);
   }
 
   _renderCameraState() {
@@ -2143,18 +2111,11 @@ export class AvatarEditorController {
   _syncControls() {
     const emptyHint = this.mountEl.querySelector('#av-empty');
     if (emptyHint) emptyHint.hidden = Boolean(this.img) || this.capturing;
-    const zoomInput = this.mountEl.querySelector('#av-zoom');
-    if (zoomInput) {
-      zoomInput.disabled = !this.img;
-      zoomInput.value = String(this.zoom);
-    }
+    if (this.tools) this.tools.hidden = !this.img || this.capturing;
     const saveBtn = this.mountEl.querySelector('#av-save-btn');
     if (saveBtn) saveBtn.disabled = !this.img;
     const clearBtn = this.mountEl.querySelector('#av-clear-btn');
     if (clearBtn) clearBtn.hidden = !this.img && !this.existingAvatar;
-    this.mountEl.querySelectorAll('[data-av-flt]').forEach((b) => {
-      b.classList.toggle('on', b.getAttribute('data-av-flt') === this.filterId);
-    });
   }
 
   _render() {
@@ -2162,10 +2123,10 @@ export class AvatarEditorController {
       <section class="sheet av-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-av="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Foto de perfil</h2>
-        <p id="sp">Sube o toma una foto, arrastra para encuadrar y aplica filtro.</p>
+        <p id="sp">Sube o toma una foto y déjala a tu gusto.</p>
         <div id="sf" class="av-ed-body">
           <div class="av-ed-stage" id="av-stage">
-            <canvas id="av-canvas" width="256" height="256"></canvas>
+            <canvas id="av-canvas" width="512" height="512"></canvas>
             <video id="av-cam-vid" autoplay muted playsinline hidden></video>
             <span id="av-empty" class="av-ed-empty">Elige o toma una foto</span>
           </div>
@@ -2175,18 +2136,7 @@ export class AvatarEditorController {
             <button type="button" data-av="pick">Elegir imagen</button>
             <button type="button" data-av="camera">Tomar foto</button>
           </div>
-          <div class="cs-row" style="margin:6px 0">
-            <div class="cs-label"><b>Acercar / Encuadrar</b><span>Arrastra la foto</span></div>
-            <input type="range" id="av-zoom" min="1" max="2.6" step="0.05" value="1" class="cs-slider" disabled />
-          </div>
-          <div class="cs-row" style="margin:6px 0">
-            <div class="cs-label"><b>Filtro</b></div>
-            <div class="cs-seg">
-              ${AVATAR_FILTERS.map(
-                (f) => `<button type="button" class="${this.filterId === f.id ? 'on' : ''}" data-av-flt="${f.id}">${f.label}</button>`,
-              ).join('')}
-            </div>
-          </div>
+          <div id="av-tools"></div>
           <div class="row2" style="margin-top:10px;margin-bottom:0">
             <button type="button" id="av-save-btn" style="background:var(--cobalt);border-color:var(--cobalt)" disabled>Guardar foto</button>
             <button type="button" id="av-clear-btn" data-av="clear" hidden style="color:var(--danger)">Quitar</button>
@@ -2194,32 +2144,20 @@ export class AvatarEditorController {
         </div>
       </section>
     `;
+    this.tools = photoTools(() => this.edit, () => this._drawPreview());
+    this.mountEl.querySelector('#av-tools')?.append(this.tools);
     this._syncControls();
   }
 
   _bind() {
     const stage = this.mountEl.querySelector('#av-stage');
     const fileEl = this.mountEl.querySelector('#av-file');
-    const zoomEl = this.mountEl.querySelector('#av-zoom');
 
-    stage?.addEventListener('pointerdown', (e) => {
-      if (!this.img || this.capturing) return;
-      this._dragging = true;
-      this._dragStart = { x: e.clientX, y: e.clientY, px: this.panX, py: this.panY };
-      stage.setPointerCapture?.(e.pointerId);
-    });
-    stage?.addEventListener('pointermove', (e) => {
-      if (!this._dragging || !this._dragStart) return;
-      this.panX = this._dragStart.px + (e.clientX - this._dragStart.x);
-      this.panY = this._dragStart.py + (e.clientY - this._dragStart.y);
-      this._drawPreview();
-    });
-    const endDrag = () => {
-      this._dragging = false;
-      this._dragStart = null;
-    };
-    stage?.addEventListener('pointerup', endDrag);
-    stage?.addEventListener('pointercancel', endDrag);
+    if (stage) {
+      bindGestures(stage, () => this.edit, () => {
+        if (this.img && !this.capturing) this._drawPreview();
+      });
+    }
 
     fileEl?.addEventListener('change', (e) => {
       const f = e.target.files?.[0];
@@ -2236,11 +2174,6 @@ export class AvatarEditorController {
       reader.readAsDataURL(f);
     });
 
-    zoomEl?.addEventListener('input', (e) => {
-      this.zoom = Number(e.target.value || 1);
-      this._drawPreview();
-    });
-
     this.mountEl.addEventListener('click', (e) => {
       if (e.target.id === 'av-snap-btn') {
         this._snapFromCamera();
@@ -2248,19 +2181,13 @@ export class AvatarEditorController {
       }
       if (e.target.id === 'av-save-btn' && this.img) {
         const out = document.createElement('canvas');
-        this._drawPreview(out, 256);
+        out.width = out.height = 256;
+        out.getContext('2d').drawImage(this.mountEl.querySelector('#av-canvas'), 0, 0, 256, 256);
         const dataUrl = out.toDataURL('image/jpeg', 0.85);
         setStoredAvatar(dataUrl);
         this._stopCamera();
         this.onToast?.('Foto guardada');
         this.onSaved?.(dataUrl);
-        return;
-      }
-      const flt = e.target.closest('[data-av-flt]')?.getAttribute('data-av-flt');
-      if (flt) {
-        this.filterId = flt;
-        this._drawPreview();
-        this._syncControls();
         return;
       }
       const act = e.target.closest('[data-av]')?.getAttribute('data-av');

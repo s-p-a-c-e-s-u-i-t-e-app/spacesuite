@@ -1,4 +1,7 @@
 // Portadas al compartir: una imagen y un título por botón (solo el dueño)
+import { HEADLINES, brandBackground, brandOverlay } from './brand-cover.js';
+import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
+
 const SLOTS = [
   ['app', 'Compartir app', 'Motivo'],
   ['sala', 'Invitar a la sala', 'Motivo'],
@@ -14,29 +17,29 @@ const SLOTS = [
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-async function toJpeg(file, fit) {
+async function loadImage(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 });
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, 1200, 630);
-    const scale = (fit ? Math.min : Math.max)(1200 / img.naturalWidth, 630 / img.naturalHeight);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    ctx.drawImage(img, (1200 - w) / 2, (630 - h) / 2, w, h);
-    let out = '';
-    for (const q of [0.88, 0.76, 0.62, 0.45]) {
-      out = canvas.toDataURL('image/jpeg', q);
-      if (out.length < 500_000) break;
-    }
-    return out;
+    // Se reduce una sola vez para que editar sea fluido en el teléfono
+    const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const small = Object.assign(document.createElement('canvas'), { width: img.naturalWidth * k, height: img.naturalHeight * k });
+    small.getContext('2d').drawImage(img, 0, 0, small.width, small.height);
+    return small;
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function toJpeg(canvas) {
+  let out = '';
+  for (const q of [0.88, 0.76, 0.62, 0.45]) {
+    out = canvas.toDataURL('image/jpeg', q);
+    if (out.length < 500_000) break;
+  }
+  return out;
 }
 
 export function openShareCovers(token, toast) {
@@ -48,8 +51,10 @@ export function openShareCovers(token, toast) {
 
   let saved = [];
   let slot = 'app';
-  let file = null;
-  let image = '';
+  let photo = null;
+  let dirty = false; // solo se sube imagen si hay algo nuevo
+  let brand = true;
+  let edit = newEdit();
   let fit = false;
   let title = '';
   let busy = false;
@@ -68,16 +73,41 @@ export function openShareCovers(token, toast) {
 
   const select = (key) => {
     slot = key;
-    file = null;
-    image = '';
+    photo = null;
+    edit = newEdit();
+    fit = false;
+    dirty = !current()?.image;
     title = current()?.title || '';
+    tools.refresh();
     render();
   };
+
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630, className: 'sc-canvas' });
+  const paint = () => {
+    if (photo) drawPhoto(canvas, photo, edit, fit);
+    else brandBackground(canvas.getContext('2d'));
+    if (brand) brandOverlay(canvas.getContext('2d'), title || HEADLINES[slot], Boolean(photo));
+  };
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      paint();
+    });
+  };
+  const change = () => {
+    dirty = true;
+    schedule();
+  };
+  const tools = photoTools(() => edit, change);
+  bindGestures(canvas, () => edit, () => photo && change());
 
   const render = () => {
     const [, name, kind] = SLOTS.find((s) => s[0] === slot);
     const own = current();
-    const src = image || (own?.image ? `/api/share/slot/${slot}.jpg?v=${own.v}` : '');
+    const saving = dirty || !own?.image;
     const strip = root.querySelector('.sc-strip')?.scrollLeft || 0;
     root.innerHTML = `
       <header><h2>Portadas al compartir</h2><button type="button" data-sc="close">Cerrar</button></header>
@@ -89,38 +119,43 @@ export function openShareCovers(token, toast) {
       <section>
         <p class="sc-kind">${kind}: <b>${name}</b></p>
         <figure class="sc-card">
-          <div class="sc-img">${src ? `<img src="${src}" alt="Vista previa" />` : '<span>Sin imagen propia</span>'}</div>
+          <div class="sc-img">${saving ? '' : `<img src="/api/share/slot/${slot}.jpg?v=${own.v}" alt="Imagen guardada" />`}</div>
           <figcaption><b>${esc(title || 'SPACE SUITE – Salas de video privadas y grupales')}</b><small>${esc(location.host)}</small></figcaption>
         </figure>
-        <label class="sc-file">${file || own?.image ? 'Cambiar imagen' : 'Elegir imagen'}<input type="file" accept="image/*" /></label>
-        ${file ? `<div class="sc-seg"><button type="button" data-fit="" class="${fit ? '' : 'on'}">Llenar</button><button type="button" data-fit="1" class="${fit ? 'on' : ''}">Completa</button></div>` : ''}
-        <input class="sc-title" type="text" maxlength="90" placeholder="Título de la vista previa (opcional)" value="${esc(title)}" />
+        <label class="sc-file">${photo || own?.image ? 'Cambiar foto' : 'Poner mi foto'}<input type="file" accept="image/*" /></label>
+        <div class="sc-tools"></div>
+        ${photo ? `<div class="sc-seg"><button type="button" data-fit="" class="${fit ? '' : 'on'}">Llenar</button><button type="button" data-fit="1" class="${fit ? 'on' : ''}">Completa</button></div>` : ''}
+        <div class="sc-seg"><button type="button" data-brand="1" class="${saving && brand ? 'on' : ''}">Diseño spaceSUITE</button>${photo ? `<button type="button" data-brand="" class="${brand ? '' : 'on'}">Solo mi foto</button>` : ''}</div>
+        <input class="sc-title" type="text" maxlength="90" placeholder="${esc(HEADLINES[slot])}" value="${esc(title)}" />
         <button type="button" class="sc-save" data-sc="save" ${busy ? 'disabled' : ''}>${busy ? 'Guardando…' : 'Guardar'}</button>
         ${own ? '<button type="button" class="sc-clear" data-sc="clear">Quitar lo de este botón</button>' : ''}
         <p class="sc-help">Si un botón no tiene imagen, usa la del motivo; si tampoco, la general. El QR la muestra arriba del código. Copiar clave no lleva enlace, por eso no tiene portada. Solo adultos.</p>
       </section>`;
     root.querySelector('.sc-strip').scrollLeft = strip;
-  };
-
-  const preview = async () => {
-    try {
-      image = await toJpeg(file, fit);
-    } catch {
-      file = null;
-      toast('No se pudo leer la foto');
+    if (saving) {
+      paint();
+      root.querySelector('.sc-img').append(canvas);
     }
-    render();
+    if (photo) root.querySelector('.sc-tools').append(tools);
   };
 
   root.addEventListener('input', (e) => {
     if (!e.target.classList.contains('sc-title')) return;
     title = e.target.value;
     root.querySelector('figcaption b').textContent = title || 'SPACE SUITE – Salas de video privadas y grupales';
+    if (canvas.isConnected) change();
   });
-  root.addEventListener('change', (e) => {
+  root.addEventListener('change', async (e) => {
     if (e.target.type !== 'file' || !e.target.files[0]) return;
-    file = e.target.files[0];
-    preview();
+    try {
+      photo = await loadImage(e.target.files[0]);
+      edit = newEdit();
+      dirty = true;
+      tools.refresh();
+    } catch {
+      toast('No se pudo leer la foto');
+    }
+    render();
   });
   root.addEventListener('click', async (e) => {
     e.stopPropagation();
@@ -130,16 +165,28 @@ export function openShareCovers(token, toast) {
     if (btn.dataset.slot) return select(btn.dataset.slot);
     if (btn.dataset.fit !== undefined) {
       fit = Boolean(btn.dataset.fit);
-      return preview();
+      dirty = true;
+      return render();
     }
+    if (btn.dataset.brand !== undefined) {
+      brand = Boolean(btn.dataset.brand);
+      dirty = true;
+      return render();
+    }
+    if (btn.dataset.sc !== 'save' && btn.dataset.sc !== 'clear') return;
     if (btn.dataset.sc === 'clear' && !window.confirm('Quitar la imagen y el título de este botón?')) return;
     const clearing = btn.dataset.sc === 'clear';
+    let image = '';
+    if (!clearing && (dirty || !current()?.image)) {
+      paint();
+      image = toJpeg(canvas);
+    }
     busy = true;
     render();
     try {
       await call(clearing ? { action: 'slot-clear', slot } : { action: 'slot-save', slot, image, title });
-      file = null;
-      image = '';
+      photo = null;
+      dirty = clearing;
       if (clearing) title = '';
       toast('Listo');
     } catch (err) {

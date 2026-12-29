@@ -4,6 +4,8 @@
 - Portadas al compartir (Admin → Marca), solo la cuenta `ADMIN_EMAIL`: imagen y título por motivo (app, sala) y por botón. El enlace lleva `?s=motivo.boton`.
 - Fotos para redes generales: ahora también solo el dueño.
 - Editor de foto de perfil: círculo aplastado corregido y sin punteado.
+- Editor de fotos nuevo (`js/photo-tools.js`): mover, pellizcar, girar, filtros, brillo, sombra; sin barra de acercar.
+- Portadas con identidad (`js/brand-cover.js`): frase propia por botón, con o sin foto.
 - Probado solo simulado. Para volver atrás: `2f1fbc6` (10.0).
 
 ## 10.0 (28 dic) — publicada en `main` con permiso del dueño ("Publica")
