@@ -1,9 +1,9 @@
 # CHECKPOINT spaceSUITE
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.1 (`main`), publicada el 28 dic con permiso del dueño ("Publica rama"). Volver atrás: `2f1fbc6` (10.0).
+- En producción: 10.2 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `d4c7e95` (10.1).
 - No publicar sin que el dueño diga "publica" o "aplicar".
-- Queda: probar en 2 cels, revisar montos Clip, correo en aviso de privacidad y catálogo MEN.
+- Queda: probar en 2 cels, revisar montos Clip, nombre y domicilio del responsable en el aviso de privacidad (el correo ya está) y catálogo MEN.
 - Dueño: trabaja desde el celular, español sencillo, breve. No tocar NEXO, no quitar funciones, sin emojis ni neón.
 - Sigue: Panel de administración (puntos 5-7), después SUPER KEY guardar/grabar, después Correos.
 
@@ -36,7 +36,7 @@
 12. Correos (fase 2): pestaña en Admin, servicio gratis, vista previa, envío de prueba, historial, baja, máximo 1 promocional cada 3 días. 1 bienvenida; 2 a los 3 días sin entrar (máx. 2); 3 vio planes y no compró (24 h); 4 compra (uno por plan); 5 encuesta a la semana; 6 un día antes de vencer; 7 a los 3 días de vencer.
 
 
-## 10.2 (28 dic) — SIN publicar, rama `v10.2` (ya incluye la 10.1 de main)
+## 10.2 (28 dic) — publicada en `main` con permiso del dueño ("Publicar")
 - Contacto `hola.spacesuite@protonmail.com`: "Escríbenos" en lobby y Ajustes → App; privacidad y términos.
 - Portadas al compartir (Admin → Marca), solo la cuenta `ADMIN_EMAIL`: imagen y título por motivo (app, sala) y por botón. El enlace lleva `?s=motivo.boton`.
 - Fotos para redes generales: ahora también solo el dueño.
