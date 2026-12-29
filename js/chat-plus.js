@@ -159,6 +159,17 @@ export function initChatPlus(hud) {
   list.addEventListener('pointerup', () => end(true));
   list.addEventListener('pointercancel', () => end(false));
 
+  tools.hidden = true;
+  const more = make('button', 'chat-more', icon('<path d="M12 5v14M5 12h14"/>'));
+  more.type = 'button';
+  more.setAttribute('aria-label', 'Más opciones');
+  more.onclick = () => {
+    tools.hidden = !tools.hidden;
+    if (tools.hidden) closeTray();
+    more.classList.toggle('on', !tools.hidden);
+  };
+  form.prepend(more);
+
   const tool = (svg, label, fn) => {
     const b = make('button', 'chat-tool', `${svg}<span>${label}</span>`);
     b.type = 'button';

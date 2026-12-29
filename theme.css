@@ -771,3 +771,41 @@ body .pt .pt-range input { flex: 1; min-width: 0; height: 28px; appearance: none
 .pt-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -8px; border-radius: 50%; background: #fff; border: 0; }
 .sc-canvas { display: block; width: 100%; height: 100%; }
 #av-canvas { cursor: grab; }
+
+/* ===== 10.3 · Orden: un panel, tres zonas y chat limpio ===== */
+.ss-zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 48px 14px 0; padding: 4px; flex: none; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.ss-zones button { min-height: 40px; border: 0; border-radius: 999px !important; background: none; color: #fff; font: 400 0.9rem var(--sys); }
+body #modal .sheet .ss-zones button, body #room-root .sheet .ss-zones button { min-height: 40px; text-transform: none; letter-spacing: 0 !important; }
+body #room-root .sheet .ss-zones button[aria-current="true"], body #modal .sheet .ss-zones button[aria-current="true"] { background: #fff !important; color: #000 !important; }
+body #room-root .sheet.suite-sheet { height: min(540px, calc(100dvh - 170px)); }
+.ss-owner { border-bottom: 1px solid #1f3fd1 !important; }
+body #room-root #chatp#chatp:not(.is-embedded), body #chatp#chatp:not(.is-embedded) { top: calc(80px + env(safe-area-inset-top, 0px)) !important; bottom: calc(var(--dockh, 110px) + 6px) !important; height: auto !important; max-height: none !important; }
+@media (orientation: landscape) and (max-height: 500px) { body #room-root #chatp#chatp:not(.is-embedded), body #chatp#chatp:not(.is-embedded) { top: calc(48px + env(safe-area-inset-top, 0px)) !important; } }
+body #chatp:not([hidden]) { display: flex; flex-direction: column; }
+body #chatp #chat-body-box { flex: 1 1 0 !important; min-height: 0; }
+body #chatp #ctabs:has(> :only-child) { display: none; }
+body #chatp .msgs { flex: 1 1 0; min-height: 0 !important; max-height: none !important; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+body #chatp .msg, body #chatp .msg.is-me { align-self: flex-start; width: fit-content; max-width: 82%; padding: 9px 14px !important; border: 0 !important; border-radius: 20px 20px 20px 6px !important; background: #1a1c24 !important; text-align: left; text-shadow: none; }
+body #chatp .msg.is-me { align-self: flex-end; border-radius: 20px 20px 6px 20px !important; background: #1f3fd1 !important; }
+body #chatp .msg small { font-size: 0.68rem; color: rgba(255, 255, 255, 0.6) !important; }
+body #chatp .msg .msg-status { display: block; text-align: right; font-size: 0.66rem; opacity: 0.7; }
+body #chatp .msg-maps { display: flex; gap: 8px; margin-top: 8px; }
+body #chatp .msg-maps a { border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; padding: 8px 14px; font-size: 0.82rem; text-decoration: none; }
+body #chatp .chat-tray { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 4px 0; }
+body #chatp .chat-tray[hidden], body #chatp .chat-tools[hidden] { display: none; }
+body #chatp .chat-tray .chat-chip { border: 0; background: #1a1c24; }
+body #chatp .cb { border: 0 !important; padding: 8px 0 2px; gap: 8px; }
+body #chatp .cb input, body #chatp .cb input:focus { flex: 1; min-width: 0; min-height: 46px; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; background: #1a1c24 !important; outline: none; }
+body #chatp .cb .chat-more, body #chatp .cb .orb { flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin: 0; padding: 0; border: 0; border-radius: 50%; color: #fff; }
+body #chatp .cb .chat-more { background: #1a1c24; }
+body #chatp .cb .chat-more svg { width: 22px; height: 22px; transition: rotate 0.2s ease; }
+body #chatp .cb .chat-more.on svg { rotate: 45deg; }
+body #chatp .cb .orb { background: #1f3fd1 !important; }
+.sk-header .x { background: none !important; }
+/* La foto de perfil siempre cabe junto al engrane */
+body #ui .ss-hud-top .ss-hud-counter { min-width: 0; flex: 0 1 auto; overflow: hidden; white-space: nowrap; }
+body #ui .ss-hud-top .ss-hud-brand { letter-spacing: 0.1em; }
+body #ui .ss-hud-actions { flex: none; margin-left: auto; gap: 0; }
+body #ui .ss-hud-actions .orb.sm { width: 44px !important; min-width: 44px; }
+@media (max-width: 429px) { body #ui .ss-hud-top .ss-hud-brand { display: none; } }
+@media (max-width: 429px) { body #room-root #ui .ss-hud-top .ss-hud-counter b.ss-hud-brand { display: none !important; } }

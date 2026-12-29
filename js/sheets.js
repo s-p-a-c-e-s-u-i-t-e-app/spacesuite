@@ -937,7 +937,7 @@ export class ChatHudController {
           </div>
           <button type="button" class="chat-jump" id="chat-jump" hidden>↓ Mensajes nuevos</button>
           <form class="cb" id="cb" autocomplete="off">
-            <input id="ci" enterkeyhint="send" maxlength="500" aria-label="Mensaje" placeholder="Mensaje para toda la sala" />
+            <input id="ci" enterkeyhint="send" maxlength="500" aria-label="Mensaje" placeholder="Mensaje" />
             <button type="submit" class="orb sm" id="cs" aria-label="Enviar">${iconSend()}</button>
           </form>
         </div>
@@ -1186,7 +1186,7 @@ export class ChatHudController {
 
     const desiredPlaceholder = this.chatTarget
       ? `Mensaje privado a ${targetName}`
-      : 'Mensaje para toda la sala';
+      : 'Mensaje';
     if (this.inputEl.placeholder !== desiredPlaceholder) {
       this.inputEl.placeholder = desiredPlaceholder;
     }
@@ -1266,6 +1266,13 @@ export class ChatHudController {
       vv.removeEventListener('scroll', this._syncViewport);
     }
   }
+}
+
+// Tres zonas en el mismo panel, para no confundir sala, app y cuenta
+function zonesHtml(current) {
+  return `<nav class="ss-zones">${[['suite', 'Sala'], ['app', 'App'], ['acct', 'Cuenta']]
+    .map(([k, l]) => `<button type="button" data-zone="${k}" aria-current="${k === current}">${l}</button>`)
+    .join('')}</nav>`;
 }
 
 export function renderRoomSheetHtml(sheet, ctx) {
@@ -1638,6 +1645,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        ${zonesHtml('acct')}
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
           ${
             avatar
@@ -1650,6 +1658,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           </div>
         </div>
         <div id="sf">
+          ${user?.role === 'admin' ? '<button type="button" class="row ss-opt ss-owner" data-act="open-admin"><span><b>Panel del dueño</b><small>Salas, cuentas y reportes</small></span></button>' : ''}
           <div class="row">
             <span><b>Nombre</b><small>${esc(displayName)}</small></span>
             <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : iconUsers()}</button>
@@ -1698,6 +1707,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     const sheetHtml = (title, sub, tabs, tabAttr, tab, body) => `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        ${zonesHtml(sheet)}
         <h2 id="sh">${title}</h2>
         <p id="sp">${sub}</p>
         <div class="suite-tabs" role="tablist">
@@ -1740,7 +1750,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
       };
-      return sheetHtml('Ajustes de la sala', 'Tu pantalla, tu sala y quién entra.', tabs, 'data-stab', tab, panels[tab]());
+      return sheetHtml('Esta sala', 'Solo cambia esta sala.', tabs, 'data-stab', tab, panels[tab]());
     }
 
     const tabs = [['app', 'App'], ['chat', 'Chat']];
@@ -1751,14 +1761,13 @@ export function renderRoomSheetHtml(sheet, ctx) {
         toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
         head('Aplicación') +
         row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update') +
-        (isAdmin ? row('Administración', 'Panel del dueño', 'open-admin') : '') +
         head('Legal') +
         link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
         link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no') +
         link('mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE', 'Escríbenos', 'hola.spacesuite@protonmail.com'),
       chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
     };
-    return sheetHtml('App y chat', 'Se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
+    return sheetHtml('La app', 'Se queda igual en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
   }
 
   if (sheet === 'tienda') {
@@ -1935,6 +1944,7 @@ export class SuperKeyController {
     try {
       const res = await fetch('/api/gemini/super-key', {
         method: 'POST',
+        signal: AbortSignal.timeout?.(25000),
         headers: {
           'Content-Type': 'application/json',
           ...(loadSuiteUser()?.token ? { Authorization: `Bearer ${loadSuiteUser().token}` } : {}),

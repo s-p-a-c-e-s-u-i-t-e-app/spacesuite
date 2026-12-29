@@ -609,6 +609,12 @@ Detiene la transmisión actual|Stops the current broadcast
 Cerrar la Suite para todos|Close the Suite for everyone
 Te pide confirmar|Asks you to confirm
 Ajustes de la sala|Room settings
+Esta sala|This room
+Solo cambia esta sala.|Only changes this room.
+La app|The app
+Se queda igual en cualquier sala.|Stays the same in every room.
+Salas, cuentas y reportes|Rooms, accounts and reports
+Más opciones|More options
 Tu pantalla, tu sala y quién entra.|Your screen, your room and who gets in.
 App|App
 Cuenta|Account
