@@ -1,12 +1,13 @@
 # CHECKPOINT spaceSUITE
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.0 (`main`). Volver atrás: `16200c8` (9.9).
-- Rama `cobro-seguridad-10.1`, SIN publicar. No publicar sin que el dueño diga "publica" o "aplicar".
+- En producción: 10.1 (`main`), publicada el 28 dic con permiso del dueño ("Publica rama"). Volver atrás: `2f1fbc6` (10.0).
+- No publicar sin que el dueño diga "publica" o "aplicar".
+- Queda: probar en 2 cels, revisar montos Clip, correo en aviso de privacidad y catálogo MEN.
 - Dueño: trabaja desde el celular, español sencillo, breve. No tocar NEXO, no quitar funciones, sin emojis ni neón.
 - Sigue: Panel de administración (puntos 5-7), después SUPER KEY guardar/grabar, después Correos.
 
-## 10.1 (28 dic) - rama, sin publicar
+## 10.1 (28 dic) - publicada en `main`
 - Video directo (`?directo=1`) eliminado: todo pasa por Cloudflare.
 - SUPER KEY: un toque con el dedo algo movido se tomaba como arrastre y no abría. Corregido. "Preguntar" dice si no está activado (falta `GEMINI_API_KEY`).
 - Cobro: probado en local con `SUITES=1`: sin pase entran 4, con Suite X hasta 10. Si el pase vence a media reunión, ahora avisa 3 minutos antes de cerrar.
