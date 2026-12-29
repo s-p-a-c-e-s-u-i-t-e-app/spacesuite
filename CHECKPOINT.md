@@ -1,5 +1,11 @@
 # CHECKPOINT spaceSUITE
 
+## 10.2 (29 dic, rama cobro-seguridad-10.1, SIN publicar)
+- Adaptación a pantallas: campana, app y perfil siempre visibles.
+- Chat: fotos, video y Cápsula (videomensaje) con 8 filtros; galería; estilos Cobalto, Cristal, Perla y Línea (botón de engrane en el chat).
+- Archivos: hasta 16 MB, pasan por la sala sin guardarse; quien entra después o recarga ya no los ve.
+- Probado en simulador con dos usuarios. Falta en teléfonos reales, sobre todo iPhone.
+
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.0 (`main`). Volver atrás: `16200c8` (9.9).
 - Rama `cobro-seguridad-10.1`, SIN publicar. No publicar sin que el dueño diga "publica" o "aplicar".

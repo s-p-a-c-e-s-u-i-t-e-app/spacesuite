@@ -374,6 +374,8 @@ export class RoomController {
       release: () => this.engine.releaseMicAfterDictation(),
     };
 
+    window.__ssRecord = () => this.engine.borrowForRecording();
+
     this.skBubble = new SuperKeyBubble(this.mountEl.querySelector('#room-root') || this.mountEl, {
       send: (text) => this.engine.sendChat(text, null),
       show: () => this._setSheet('broadcast'),
@@ -385,6 +387,8 @@ export class RoomController {
     this.chatHud = new ChatHudController(this.mountEl.querySelector('#room-chat-slot'), {
       embedded: false,
       onSend: (text, to, replyTo) => this.engine.sendChat(text, to, replyTo),
+      onSendMedia: (...args) => this.engine.sendMedia(...args),
+      onToast: (text) => this.showToast(text),
       onDelete: (id) => this.engine.deleteChat(id),
       onSeen: (id) => this.engine.seenChat(id),
       onReact: (id, kind) => this.engine.reactChat(id, kind),

@@ -1,6 +1,7 @@
 // Chat interactivo: deslizar para responder, doble toque para reaccionar, dictado y ubicación
 import { iconReaction } from './icons.js';
 import { dictate, translate, uiLang } from './voz-texto.js';
+import { openCamera } from './chat-camera.js';
 
 const LANGS = [['es', 'Español'], ['en', 'Inglés'], ['pt', 'Portugués'], ['fr', 'Francés'], ['it', 'Italiano'], ['de', 'Alemán']];
 const PLACE = /^Mi ubicación: https:\/\/maps\.google\.com\/\?q=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)$/;
@@ -8,6 +9,8 @@ const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICONS = {
   mic: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   globe: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+  cam: icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  photo: icon('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>'),
   pin: icon('<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   list: icon('<path d="M6 3h12v18l-6-4-6 4z"/>'),
 };
@@ -106,7 +109,7 @@ export function initChatPlus(hud) {
       picker.append(b);
     };
     action('Responder', () => { closePicker(); reply(m.id); });
-    if (!PLACE.test(m.text)) {
+    if (!m.media && !PLACE.test(m.text)) {
       action('Copiar', async () => {
         try { await navigator.clipboard.writeText(m.text); say('Mensaje copiado.'); } catch { say('No se pudo copiar.'); }
         closePicker();
@@ -137,12 +140,13 @@ export function initChatPlus(hud) {
     const el = e.target.closest('[data-mid]');
     const rk = e.target.closest('[data-rk]');
     if (rk && el) { hud.onReact?.(el.dataset.mid, rk.dataset.rk); closePicker(); return; }
+    if (e.target.closest('.msg-media button, .msg-media video')) return;
     if (!el || e.target.closest('a, .rx-pick') || picker?.parentElement === el) return closePicker();
     openPicker(el);
   });
   list.addEventListener('pointerdown', (e) => {
     const el = e.target.closest('[data-mid]');
-    if (el) drag = { el, x: e.clientX, y: e.clientY, dx: 0 };
+    if (el && !e.target.closest('video')) drag = { el, x: e.clientX, y: e.clientY, dx: 0 };
   });
   list.addEventListener('pointermove', (e) => {
     if (!drag) return;
@@ -158,6 +162,32 @@ export function initChatPlus(hud) {
   };
   list.addEventListener('pointerup', () => end(true));
   list.addEventListener('pointercancel', () => end(false));
+
+  // Cámara y galería, a los lados del cuadro de texto
+  const sendMedia = (to, replyId) => async (blob, meta, onProgress) => {
+    await hud.onSendMedia(blob, meta, to, replyId, onProgress);
+    hud.justSent = true;
+    hud.clearReply();
+  };
+  const picked = make('input', 'chat-file');
+  picked.type = 'file';
+  picked.accept = 'image/*,video/*';
+  picked.hidden = true;
+  const side = (svg, label, fn) => {
+    const b = make('button', 'chat-side', svg);
+    b.type = 'button';
+    b.setAttribute('aria-label', label);
+    b.onclick = () => { stop?.(); input.blur(); fn(); };
+    return b;
+  };
+  let target = [null, null];
+  form.prepend(side(ICONS.photo, 'Enviar de la galería', () => { target = [hud.chatTarget, hud.replyId]; picked.click(); }), picked);
+  input.after(side(ICONS.cam, 'Abrir cámara', () => openCamera({ onSend: sendMedia(hud.chatTarget, hud.replyId), toast: hud.onToast })));
+  picked.onchange = () => {
+    const file = picked.files?.[0];
+    picked.value = '';
+    if (file) openCamera({ file, onSend: sendMedia(...target), toast: hud.onToast });
+  };
 
   const tool = (svg, label, fn) => {
     const b = make('button', 'chat-tool', `${svg}<span>${label}</span>`);

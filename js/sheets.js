@@ -806,10 +806,9 @@ function formatMessageTime(ts) {
 }
 
 export function chatSettingsHtml(settings) {
-  const tone = ACCENT_TOKENS[settings.accent] || ACCENT_TOKENS.obsidian;
   const size = { sm: '0.82rem', md: '0.94rem', lg: '1.08rem' }[settings.fontSize];
   return `
-      <p class="cs-preview" style="font-size:${size};border-color:${tone.swatch}">Así se ven tus mensajes</p>
+      <p class="cs-preview skin-${ACCENT_TOKENS[settings.accent] ? settings.accent : 'cobalto'}" style="font-size:${size}">Así se ven tus mensajes</p>
       <div class="cs-row">
         <div class="cs-label"><b>Tamaño de texto</b></div>
         <div class="cs-seg">
@@ -826,12 +825,12 @@ export function chatSettingsHtml(settings) {
         </div>
       </div>
       <div class="cs-row">
-        <div class="cs-label"><b>Color de tus burbujas</b></div>
+        <div class="cs-label"><b>Estilo del chat</b></div>
         <div class="cs-accents">
           ${Object.keys(ACCENT_TOKENS)
             .map((k) => {
               const tok = ACCENT_TOKENS[k];
-              return `<button type="button" class="cs-swatch ${settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i style="background:${tok.swatch}"></i><span>${tok.label}</span></button>`;
+              return `<button type="button" class="cs-swatch ${settings.accent === k ? 'on' : ''}" data-cs-acc="${k}"><i class="skin-${k}">Aa</i><span>${tok.label}</span></button>`;
             })
             .join('')}
         </div>
@@ -846,13 +845,16 @@ export function chatSettingsHtml(settings) {
 }
 
 import { initChatPlus, messageExtrasHtml, placeHtml } from './chat-plus.js';
+import { mediaSlot, mountMedia, hasMedia } from './chat-media.js';
 
 export class ChatHudController {
-  constructor(mountEl, { embedded = false, onSend, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
+  constructor(mountEl, { embedded = false, onSend, onSendMedia, onToast, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
     this.mountEl = mountEl;
     this.embedded = Boolean(embedded);
     this.onSend = onSend;
     this.onReact = onReact;
+    this.onSendMedia = onSendMedia;
+    this.onToast = onToast || (() => {});
     this.onSeen = onSeen;
     this.onDelete = onDelete;
     this.replyId = null;
@@ -869,7 +871,7 @@ export class ChatHudController {
     this.messages = [];
     this.typingPeers = [];
     this.chatTarget = null;
-    this.settings = { opacity: 45, fontSize: 'md', soundEnabled: true, toastEnabled: true, accent: 'emerald' };
+    this.settings = { opacity: 45, fontSize: 'md', soundEnabled: true, toastEnabled: true, accent: 'cobalto' };
 
     this.settingsOpen = false;
     this.tabUnread = {};
@@ -903,7 +905,7 @@ export class ChatHudController {
           <div id="ctabs"></div>
           <div class="chat-head-acts">
             <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
-            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat" hidden>${iconSettings()}</button>
+            <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Estilo del chat" title="Estilo del chat">${iconSettings()}</button>
             <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" hidden>${iconClose()}</button>
           </div>
         </div>
@@ -916,7 +918,7 @@ export class ChatHudController {
           </div>
           <button type="button" class="chat-jump" id="chat-jump" hidden>↓ Mensajes nuevos</button>
           <form class="cb" id="cb" autocomplete="off">
-            <input id="ci" enterkeyhint="send" maxlength="500" aria-label="Mensaje" placeholder="Mensaje para toda la sala" />
+            <input id="ci" enterkeyhint="send" maxlength="500" aria-label="Mensaje" placeholder="Mensaje" />
             <button type="submit" class="orb sm" id="cs" aria-label="Enviar">${iconSend()}</button>
           </form>
         </div>
@@ -1033,7 +1035,7 @@ export class ChatHudController {
   }
 
   _applyHudStyle() {
-    const accent = ACCENT_TOKENS[this.settings.accent] || ACCENT_TOKENS.obsidian;
+    this.hudEl.dataset.skin = ACCENT_TOKENS[this.settings.accent] ? this.settings.accent : 'cobalto';
     const alpha = (this.settings.opacity / 100).toFixed(2);
     const fontSizeCss =
       this.settings.fontSize === 'sm' ? '0.82rem' : this.settings.fontSize === 'lg' ? '1.08rem' : '0.94rem';
@@ -1049,8 +1051,6 @@ export class ChatHudController {
       this.hudEl.style.maxHeight = '';
     }
     this.hudEl.style.setProperty('--chat-alpha', alpha);
-    this.hudEl.style.setProperty('--chat-bubble-bg', accent.bg);
-    this.hudEl.style.setProperty('--chat-bubble-border', accent.swatch);
     this.hudEl.style.setProperty('--chat-msg-size', fontSizeCss);
   }
 
@@ -1164,13 +1164,13 @@ export class ChatHudController {
       : '';
 
     const desiredPlaceholder = this.chatTarget
-      ? `Mensaje privado a ${targetName}`
-      : 'Mensaje para toda la sala';
+      ? `Privado a ${targetName}`
+      : 'Mensaje';
     if (this.inputEl.placeholder !== desiredPlaceholder) {
       this.inputEl.placeholder = desiredPlaceholder;
     }
 
-    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0, m.deleted, m.replyTo?.text, this.translations[m.id]]));
+    const msgIds = visibleMessages.map((m) => m.id + JSON.stringify([m.reactions || {}, m.seenBy?.length || 0, m.deleted, m.replyTo?.text, this.translations[m.id], Boolean(m.media) && hasMedia(m.id)]));
     const sameTarget = this.lastRenderedTarget === activeTabKey;
     const sameList =
       sameTarget &&
@@ -1191,9 +1191,10 @@ export class ChatHudController {
             const isSelf = m.fromPeerId === this.selfPeerId;
             return `<div class="msg ${isSelf ? 'is-me' : ''}" data-mid="${esc(m.id)}"><small>${
               isSelf ? 'Tú' : esc(m.fromName)
-            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${m.deleted ? '<i class="msg-gone">Mensaje eliminado</i>' : (placeHtml(m.text) || renderLinkedTextHtml(m.text))}</span>${messageExtrasHtml(m, this.selfPeerId, this.translations[m.id])}</div>`;
+            } · ${esc(formatMessageTime(m.timestamp))}</small><span>${m.deleted ? '<i class="msg-gone">Mensaje eliminado</i>' : (m.media ? mediaSlot(m) : (placeHtml(m.text) || renderLinkedTextHtml(m.text)))}</span>${messageExtrasHtml(m, this.selfPeerId, this.translations[m.id])}</div>`;
           })
           .join('');
+        mountMedia(this.msgsEl, visibleMessages);
       }
       if (open) {
         if (!prevOpen || this.justSent || this.isNearBottom) {

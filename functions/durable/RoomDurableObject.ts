@@ -3,6 +3,7 @@ import {
   MAX_ROOM_PARTICIPANTS,
   normalizeRoomCode,
   type ChatMessage,
+  type ChatMedia,
   type PeerInfo,
   type RoomBroadcastState,
   type RoomInteractiveState,
@@ -93,6 +94,8 @@ type HibernatableSocket = WebSocket & {
 };
 
 export class RoomDurableObject {
+  private uploads = new Map<string, { peerId: string; next: number; total: number; at: number; to: string | null; replyTo: string | null; media: ChatMedia }>();
+  private budget = new Map<string, { since: number; bytes: number }>();
   private ctx: DurableObjectState;
   private state: StoredRoomSnapshot | null = null;
   private videoUse = new Map<string, { since: number; count: number }>();
@@ -456,6 +459,60 @@ export class RoomDurableObject {
         // ignore closed
       }
     }
+  }
+
+  // Fotos y videos: se pasan trozo por trozo a quien corresponde y no se guardan
+  private async relayMedia(ws: WebSocket, room: StoredRoomSnapshot, sender: PeerInfo, peerId: string, body: Record<string, unknown>): Promise<void> {
+    const id = String(body.id || '');
+    const fail = (message: string) => {
+      this.uploads.delete(id);
+      this.sendWs(ws, { type: 'chat:media_error', id, message });
+    };
+    const seq = Number(body.seq);
+    const data = typeof body.data === 'string' ? body.data : '';
+    if (!/^[\w-]{8,40}$/.test(id) || !data || data.length > 66000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return;
+    if (seq === 0) {
+      const total = Number(body.total);
+      const kind = String(body.kind || '') as ChatMedia['kind'];
+      const mime = String(body.mime || '');
+      const okMime = kind === 'photo' ? mime === 'image/jpeg' : (kind === 'video' || kind === 'note') && /^video\/(mp4|webm|quicktime)$/.test(mime);
+      const to = typeof body.toPeerId === 'string' && body.toPeerId ? body.toPeerId : null;
+      if (!okMime || !Number.isInteger(total) || total < 1 || total > 350) return fail('Ese archivo no se puede enviar.');
+      if (room.messages.some((m) => m.id === id) || (to && !room.peers.some((p) => p.peerId === to))) return fail('No se pudo enviar.');
+      const now = Date.now();
+      const used = this.budget.get(peerId);
+      const bytes = (used && now - used.since < 60_000 ? used.bytes : 0) + total * 48_000;
+      if (bytes > 40_000_000) return fail('Enviaste mucho seguido. Espera un minuto.');
+      this.budget.set(peerId, { since: used && now - used.since < 60_000 ? used.since : now, bytes });
+      for (const [key, u] of this.uploads) if (u.peerId === peerId || now - u.at > 120_000) this.uploads.delete(key);
+      const dur = Math.max(0, Math.min(600, Number(body.dur) || 0));
+      const replyTo = typeof body.replyTo === 'string' ? body.replyTo : null;
+      this.uploads.set(id, { peerId, next: 0, total, at: now, to, replyTo, media: { kind, mime, dur } });
+    }
+    const up = this.uploads.get(id);
+    if (!up || up.peerId !== peerId || up.next !== seq) return fail('Se cortó el envío. Intenta otra vez.');
+    up.next += 1;
+    const targets = new Set(up.to ? [up.to] : room.peers.filter((p) => p.peerId !== peerId).map((p) => p.peerId));
+    this.broadcastAll({ type: 'chat:chunk', id, seq, total: up.total, data }, targets);
+    if (up.next < up.total) return;
+    this.uploads.delete(id);
+    const quoted = room.messages.find((m) => m.id === up.replyTo && (!m.toPeerId ||
+      (m.fromPeerId === peerId && m.toPeerId === up.to) || (m.fromPeerId === up.to && m.toPeerId === peerId)));
+    const msg: ChatMessage = {
+      replyTo: quoted ? { id: quoted.id, name: quoted.fromName, text: quoted.text.slice(0, 80) } : null,
+      id,
+      roomCode: room.meta.code,
+      fromPeerId: peerId,
+      fromName: sender.name,
+      toPeerId: up.to,
+      text: up.media.kind === 'photo' ? 'Foto' : up.media.kind === 'video' ? 'Video' : 'Videomensaje',
+      media: up.media,
+      timestamp: Date.now(),
+    };
+    room.messages.push(msg);
+    if (room.messages.length > 120) room.messages.splice(0, room.messages.length - 120);
+    await this.saveState();
+    this.broadcastAll({ type: 'chat:message', message: msg }, up.to ? new Set([peerId, up.to]) : undefined);
   }
 
   private holdMic(room: StoredRoomSnapshot, p: PeerInfo, held: boolean): void {
@@ -973,6 +1030,11 @@ export class RoomDurableObject {
         await this.saveState();
         this.broadcastState();
       }
+      return;
+    }
+
+    if (signalType === 'chat:chunk') {
+      await this.relayMedia(ws, room, sender, peerId, body);
       return;
     }
 

@@ -218,7 +218,14 @@ export interface RoomMeta {
   mode?: 'normal' | 'broadcast';
 }
 
+export interface ChatMedia {
+  kind: 'photo' | 'video' | 'note';
+  mime: string;
+  dur: number;
+}
+
 export interface ChatMessage {
+  media?: ChatMedia;
   id: string;
   roomCode: string;
   fromPeerId: string;

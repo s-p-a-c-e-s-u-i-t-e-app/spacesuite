@@ -7,28 +7,14 @@ export const DEFAULT_CHAT_SETTINGS = {
   fontSize: 'md',
   soundEnabled: true,
   toastEnabled: true,
-  accent: 'obsidian',
+  accent: 'cobalto',
 };
 
 export const ACCENT_TOKENS = {
-  obsidian: {
-    label: 'Obsidiana',
-    bg: '#18181B',
-    border: '#3F3F46',
-    swatch: '#FAFAFA',
-  },
-  graphite: {
-    label: 'Grafito',
-    bg: '#1E1E24',
-    border: '#52525B',
-    swatch: '#A1A1AA',
-  },
-  carbon: {
-    label: 'Azul',
-    bg: '#121215',
-    border: '#27272A',
-    swatch: '#4F6BE0',
-  },
+  cobalto: { label: 'Cobalto' },
+  cristal: { label: 'Cristal' },
+  perla: { label: 'Perla' },
+  linea: { label: 'Línea' },
 };
 
 export function loadSuiteUser() {
@@ -255,7 +241,7 @@ export function loadChatSettings() {
           ? parsed.toastEnabled
           : DEFAULT_CHAT_SETTINGS.toastEnabled,
       accent:
-        parsed.accent === 'obsidian' || parsed.accent === 'graphite' || parsed.accent === 'carbon'
+        Object.hasOwn(ACCENT_TOKENS, parsed.accent)
           ? parsed.accent
           : DEFAULT_CHAT_SETTINGS.accent,
     };

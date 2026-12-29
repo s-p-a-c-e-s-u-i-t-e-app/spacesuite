@@ -1,3 +1,4 @@
+import { receiveChunk, finishMedia, storeMedia, dropMedia, clearMedia } from './chat-media.js';
 import { clearSuiteUser, loadSuiteUser } from './identity.js';
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
@@ -249,7 +250,7 @@ export class RoomEngine {
     if (!incoming || !incoming.id) return;
     const prev = this.state.messages;
     if (prev.some((m) => m.id === incoming.id)) return;
-    const dup = prev.some(
+    const dup = !incoming.media && prev.some(
       (m) =>
         m.fromPeerId === incoming.fromPeerId &&
         m.text === incoming.text &&
@@ -960,11 +961,24 @@ export class RoomEngine {
     }
 
     if (msg.type === 'chat:message' && msg.message) {
+      if (msg.message.media) finishMedia(msg.message);
       this._appendMessageUnique(msg.message);
       return;
     }
 
+    if (msg.type === 'chat:chunk') {
+      receiveChunk(msg);
+      return;
+    }
+
+    if (msg.type === 'chat:media_error') {
+      dropMedia(msg.id);
+      this._emit({ mediaNotice: msg.message });
+      return;
+    }
+
     if (msg.type === 'chat:update' && msg.message) {
+      if (msg.message.deleted) dropMedia(msg.message.id);
       this._emit({ messages: this.state.messages.map((m) => (m.id === msg.message.id ? msg.message : m)) });
       return;
     }
@@ -1228,6 +1242,7 @@ export class RoomEngine {
     }
     this._sendSignal({ type: 'room:leave' });
     this._stopSocket();
+    clearMedia();
     this.roomCode = '';
     this._closeAllP2P();
     this._stopPlaceholders();
@@ -1598,6 +1613,44 @@ export class RoomEngine {
     if (!cleanText) return;
     this._sendSignal({ type: 'chat:send', text: cleanText, toPeerId, replyTo });
     this._sendSignal({ type: 'chat:typing', isTyping: false, toPeerId });
+  }
+
+  // Manda una foto o video en trozos chicos para no frenar la llamada
+  async sendMedia(blob, { kind, dur = 0 }, toPeerId = null, replyTo = null, onProgress) {
+    const ws = this.ws;
+    const lost = () => new Error('Sin señal. Intenta otra vez.');
+    if (!ws || ws.readyState !== WebSocket.OPEN) throw lost();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const size = 48000;
+    const total = Math.ceil(bytes.length / size);
+    const id = crypto.randomUUID();
+    const mime = blob.type.split(';')[0];
+    storeMedia(id, blob);
+    for (let seq = 0; seq < total; seq++) {
+      while (ws.bufferedAmount > 256000 && ws.readyState === WebSocket.OPEN) await new Promise((ok) => setTimeout(ok, 40));
+      if (ws !== this.ws || ws.readyState !== WebSocket.OPEN) { dropMedia(id); throw lost(); }
+      const part = bytes.subarray(seq * size, (seq + 1) * size);
+      let bin = '';
+      for (let i = 0; i < part.length; i += 8192) bin += String.fromCharCode(...part.subarray(i, i + 8192));
+      const head = seq ? {} : { kind, mime, dur, toPeerId, replyTo };
+      ws.send(JSON.stringify({ ...head, type: 'chat:chunk', roomCode: this.roomCode, peerId: this.peerId, clientId: this.clientId, id, seq, total, data: btoa(bin) }));
+      onProgress?.((seq + 1) / total);
+    }
+  }
+
+  // Para grabar en el chat: copia del micrófono y cámara de la llamada, y la sala no oye la grabación
+  borrowForRecording() {
+    const local = this.state.localStream;
+    const mic = local?.getAudioTracks().find((t) => t.readyState === 'live');
+    const cam = this.state.self?.camOn ? local?.getVideoTracks().find((t) => t.readyState === 'live' && t.enabled) : null;
+    const audio = mic ? mic.clone() : null;
+    if (audio) audio.enabled = true;
+    return {
+      audio,
+      video: cam ? cam.clone() : null,
+      quiet: () => { if (mic) mic.enabled = false; },
+      done: () => { if (mic) mic.enabled = Boolean(this.state.self?.micOn && !this.state.meta?.pause); },
+    };
   }
 
   notifyTyping(isTyping, toPeerId = null) {

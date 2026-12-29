@@ -758,5 +758,38 @@ Este navegador no permite avisos|This browser does not support alerts
 En iPhone: primero instala la app en tu pantalla de inicio|On iPhone: first install the app on your home screen
 Enlace de la sala copiado|Room link copied
 {} entró|{} joined
+Videomensaje|Video message
+Cápsula|Capsule
+Cerrar foto|Close photo
+Reproducir videomensaje|Play video message
+Cámara del chat|Chat camera
+Capturar|Capture
+Repetir|Retake
+Enviar de la galería|Send from gallery
+Abrir cámara|Open camera
+Seda|Silk
+Hora dorada|Golden hour
+Estudio|Studio
+Cobalto|Cobalt
+Tinta|Ink
+Cristal|Glass
+Perla|Pearl
+Línea|Line
+Estilo del chat|Chat style
+Enviando…|Sending…
+Enviando {}%|Sending {}%
+Grabando 0:{} · toca para terminar|Recording 0:{} · tap to finish
+Permite la cámara en tu teléfono, o envía desde la galería.|Allow the camera on your phone, or send from your gallery.
+Este teléfono no permite grabar aquí. Envíalo desde la galería.|This phone can't record here. Send it from your gallery.
+Sin micrófono: se graba sin sonido.|No microphone: recording without sound.
+Pesa demasiado. El máximo son 16 MB (cerca de un video corto).|Too large. The maximum is 16 MB (about a short video).
+No se pudo abrir esa foto.|That photo could not be opened.
+Ese formato no se puede enviar.|That format can't be sent.
+Ese archivo no se puede enviar.|That file can't be sent.
+No se pudo enviar.|Could not send.
+Se cortó el envío. Intenta otra vez.|The upload was cut off. Try again.
+Sin señal. Intenta otra vez.|No signal. Try again.
+Enviaste mucho seguido. Espera un minuto.|You sent too much at once. Wait a minute.
+Privado a {}|Private to {}
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));
