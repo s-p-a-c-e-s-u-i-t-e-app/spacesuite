@@ -170,9 +170,12 @@ function pintarEstado(p) {
     ficha.append(boton('Actualizar', async () => pintarEstado((await api('/me')).profile)));
   } else if (p.status === 'aprobado') {
     texto(`Aprobado. Paga tu ${p.days ? `tiempo de ${p.days} días` : 'prueba de $1'} con tarjeta y manda tu comprobante; tu perfil sale cuando confirmemos el pago.`);
-    const s = tiempo();
-    s.onchange = accion('/renew', () => ({ days: Number(s.value) }));
-    ficha.append(s);
+    if (p.auto) texto('Renovación automática: Clip cobrará $259 cada semana a tu tarjeta hasta que canceles.');
+    else {
+      const s = tiempo();
+      s.onchange = accion('/renew', () => ({ days: Number(s.value) }));
+      ficha.append(s);
+    }
     if (p.payUrl) ficha.append(el('a', { className: 'b p', href: p.payUrl, target: '_blank', rel: 'noopener', textContent: 'Pagar con Clip' }));
     else texto('El enlace de pago aún no está listo. Escríbenos.');
     ficha.append(el('a', { className: 'b', href: `mailto:hola.spacesuite@protonmail.com?subject=${encodeURIComponent(`Comprobante MEN: ${p.name}, ${plazo}`)}`, textContent: 'Mandar comprobante' }));
@@ -182,9 +185,19 @@ function pintarEstado(p) {
     texto('Tu tiempo terminó y tu perfil ya no se ve.');
     const s = tiempo();
     ficha.append(s, boton('Renovar', accion('/renew', () => ({ days: Number(s.value) })), 'b p'));
+    if (p.autoOffer) {
+      const si = el('input', { type: 'checkbox' });
+      ficha.append(
+        el('label', { className: 'si' }, si, el('span', { textContent: 'Acepto que Clip cobre $259 cada semana a mi tarjeta hasta que yo cancele.' })),
+        boton('Renovar solo cada semana', accion('/auto', () => ({ accept: si.checked }))),
+      );
+    }
   } else {
     texto(p.status === 'pausado' ? 'Pausado por un reporte mientras lo revisamos.' : 'Tu perfil fue retirado. Escríbenos.');
   }
+
+  if (p.auto) ficha.append(boton('Cancelar renovación automática', accion('/auto', () => ({ off: true }))));
+  if (p.autoStopping) texto('Renovación cancelada. Vamos a detener el cobro en Clip; si ves un cargo nuevo, escríbenos.');
 
   if (p.invite) {
     const link = `${location.origin}/men/?ref=${p.invite.code}#registro`;
@@ -277,6 +290,7 @@ function ficha(p) {
     el('p', { textContent: p.bio }),
     el('p', { textContent: `${p.email} · WhatsApp ${p.phone} · ${p.days ? `${p.days} días` : 'Prueba $1'}` }),
     el('div', { className: 'tira' }, ...p.photos.map((src) => el('img', { src, alt: 'Foto del perfil' }))),
+    p.auto ? el('p', { textContent: 'Renovación automática semanal ($259).' }) : null,
     p.invited ? el('p', { textContent: 'Viene invitado: recibe 3 días extra.' }) : null,
     p.reports.length ? el('p', { textContent: `Reportes: ${p.reports.join(', ')}` }) : null);
 
@@ -309,6 +323,16 @@ function ficha(p) {
     );
   }
   if (p.status === 'aprobado') caja.append(boton('Ya pagó: publicar', hacer('paid', sin), 'b p'));
+  if (p.auto && (p.status === 'activo' || p.status === 'vencido')) {
+    let listo = false;
+    const cobro = el('button', { type: 'button', className: 'b p', textContent: 'Llegó cobro semanal: +7 días' });
+    cobro.onclick = () => {
+      if (!listo) { listo = true; cobro.textContent = '¿Viste el cobro en Clip? Toca otra vez'; return; }
+      cobro.disabled = true;
+      hacer('charge', () => ({ expiresAt: p.expiresAt }))();
+    };
+    caja.append(cobro);
+  }
   if (p.status === 'pausado') caja.append(boton('Restaurar', hacer('restore', sin), 'b p'));
   if (p.status !== 'revision') {
     let seguro = false;
@@ -322,10 +346,17 @@ function ficha(p) {
   return caja;
 }
 
-function pintarCola({ profiles }) {
+function pintarCola({ profiles, toCancel = [] }) {
   const orden = ['pausado', 'revision', 'aprobado', 'activo', 'vencido'];
   profiles.sort((a, b) => orden.indexOf(a.status) - orden.indexOf(b.status));
   $('#cola').replaceChildren(...(profiles.length ? profiles.map(ficha) : [el('p', { textContent: 'No hay perfiles todavía.' })]));
+  $('#cola').prepend(...toCancel.map((c) => el('div', { className: 'ficha' },
+    el('b', { textContent: `Cancela en Clip: ${c.name}` }),
+    el('p', { textContent: `${c.email} pidió detener su cobro semanal.` }),
+    boton('Ya lo cancelé', async () => {
+      try { pintarCola(await api('/admin', { id: c.user_id, action: 'cancelled' })); }
+      catch (err) { $('#msgDueno').textContent = err.message; }
+    }))));
 }
 
 async function pintarDueno() {
