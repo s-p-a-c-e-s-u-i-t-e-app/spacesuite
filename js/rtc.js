@@ -1260,6 +1260,34 @@ export class RoomEngine {
     return {};
   }
 
+  // Dictado: se suelta el micrófono de la llamada (nadie oye lo dictado) y luego se recupera
+  holdMicForDictation() {
+    this._dictating = true;
+    const local = this.state.localStream;
+    if (!local?.getAudioTracks().length) return;
+    local.getAudioTracks().forEach((t) => t.stop());
+    const video = local.getVideoTracks();
+    this._emit({ localStream: video.length ? new MediaStream(video) : null });
+    this._syncLocalTracks();
+  }
+
+  async releaseMicAfterDictation() {
+    this._dictating = false;
+    if (!this.state.self?.micOn || this.state.self?.micHeld || !this.isMicUnlocked()) return;
+    try {
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      const track = media.getAudioTracks()[0];
+      if (!track) return;
+      track.enabled = Boolean(this.state.self?.micOn && !this.state.meta?.pause);
+      this._setLocalAudio(track);
+      this._syncLocalTracks();
+    } catch {
+      this._emit({ mediaNotice: 'Toca el botón de micrófono o cámara para volver a encender.' });
+    }
+  }
+
   async toggleMic() {
     if (!this.isMicUnlocked()) {
       this._emit({
@@ -1707,7 +1735,7 @@ export class RoomEngine {
         const track = media.stream?.getVideoTracks()[0];
         if (track) this._replaceLocalVideo(track);
       }
-      if (this.isMicUnlocked() && this.state.self?.micOn && dead(this.state.localStream?.getAudioTracks()[0])) {
+      if (!this._dictating && this.isMicUnlocked() && this.state.self?.micOn && dead(this.state.localStream?.getAudioTracks()[0])) {
         const media = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });

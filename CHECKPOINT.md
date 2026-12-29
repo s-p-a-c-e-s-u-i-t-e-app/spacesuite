@@ -16,6 +16,10 @@
 - Despliegue: solo `workers/app.ts` + `wrangler.worker.toml`; no existen `wrangler.toml` ni `_worker.js`.
 - Falta: celulares reales. No se revisó a fondo todo `rtc.js`.
 
+- Segunda vuelta (28 dic, pedido del dueño): dictado presta el micrófono de la llamada mientras escribe (`js/voz-texto.js`); traductor en el chat; tocar un mensaje abre Responder, Copiar, Traducir; Frases; ubicación en 5 s como tarjeta con Google Maps y Apple Maps; anfitrión en un solo botón chico (sala de espera, pausa, silencio). Privacidad actualizada.
+- Falta en celular real: que el dictado sí escriba (simulado no lo prueba). En iPhone instalado puede no existir: usar el micrófono del teclado.
+- Idea pendiente de confirmar: enviar fotos en el chat.
+
 ## PEDIDOS DEL DUEÑO (28 dic)
 1. [hecho] Planes y límites en el servidor.
 2. [hecho] Apagar `?directo=1`.

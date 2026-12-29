@@ -1,5 +1,33 @@
 // Chat interactivo: deslizar para responder, doble toque para reaccionar, dictado y ubicación
 import { iconReaction } from './icons.js';
+import { dictate, translate, uiLang } from './voz-texto.js';
+
+const LANGS = [['es', 'Español'], ['en', 'Inglés'], ['pt', 'Portugués'], ['fr', 'Francés'], ['it', 'Italiano'], ['de', 'Alemán']];
+const PLACE = /^Mi ubicación: https:\/\/maps\.google\.com\/\?q=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)$/;
+const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  mic: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  globe: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+  pin: icon('<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+  list: icon('<path d="M6 3h12v18l-6-4-6 4z"/>'),
+};
+
+// La ubicación se muestra como tarjeta con los dos mapas, no como una dirección larga
+export function placeHtml(text) {
+  const m = PLACE.exec(text || '');
+  if (!m) return null;
+  const at = `${m[1]},${m[2]}`;
+  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  return `<b class="msg-place">${ICONS.pin}<span>Ubicación compartida</span></b><span class="msg-maps">${link(`https://maps.google.com/?q=${at}`, 'Google Maps')}${link(`https://maps.apple.com/?q=${at}&ll=${at}`, 'Apple Maps')}</span>`;
+}
+
+function phrases() {
+  try {
+    const list = JSON.parse(localStorage.getItem('spacesuite_phrases_v1') || 'null');
+    if (Array.isArray(list)) return list.filter((x) => typeof x === 'string').slice(0, 20);
+  } catch {}
+  return ['¡Hola a todos!', 'Ahora regreso', '¿Me escuchan?'];
+}
 
 const KINDS = ['heart', 'spark', 'pulse', 'orbit', 'toast'];
 
@@ -10,14 +38,15 @@ function statusHtml(m, selfId) {
   return `<i class="msg-status">${text}</i>`;
 }
 
-export function messageExtrasHtml(m, selfId) {
+export function messageExtrasHtml(m, selfId, translation) {
   const safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const quote = m.replyTo ? `<em class="msg-quote">${safe(m.replyTo.name)}: ${safe(m.replyTo.text)}</em>` : '';
   const chips = Object.entries(m.reactions || {})
     .filter(([k]) => KINDS.includes(k))
     .map(([k, who]) => `<button type="button" class="rx-chip ${who.includes(selfId) ? 'on' : ''}" data-rk="${k}">${iconReaction(k)}${who.length}</button>`)
     .join('');
-  return `${quote}${chips ? `<div class="rx-row">${chips}</div>` : ''}${statusHtml(m, selfId)}`;
+  const done = translation && !m.deleted ? `<em class="msg-tr">${safe(translation)}</em>` : '';
+  return `${done}${quote}${chips ? `<div class="rx-row">${chips}</div>` : ''}${statusHtml(m, selfId)}`;
 }
 
 export function initChatPlus(hud) {
@@ -27,7 +56,18 @@ export function initChatPlus(hud) {
   const bar = make('div', 'reply-bar', '<span></span><button type="button" aria-label="Cancelar respuesta">✕</button>');
   bar.hidden = true;
   const tools = make('div', 'chat-tools');
-  form.before(bar, tools);
+  const tray = make('div', 'chat-tray');
+  const help = make('p', 'chat-help');
+  tray.hidden = help.hidden = true;
+  form.before(bar, help, tray, tools);
+  hud.translations = {};
+  let helpTimer = 0;
+  const say = (text) => {
+    help.textContent = text;
+    help.hidden = false;
+    window.clearTimeout(helpTimer);
+    helpTimer = window.setTimeout(() => { help.hidden = true; }, 7000);
+  };
 
   hud.clearReply = () => { hud.replyId = null; bar.hidden = true; };
   bar.querySelector('button').onclick = hud.clearReply;
@@ -56,33 +96,49 @@ export function initChatPlus(hud) {
   const closePicker = () => { picker?.remove(); picker = null; };
   const openPicker = (el) => {
     closePicker();
-    picker = make('div', 'rx-pick', KINDS.map((k) => `<button type="button" data-rk="${k}" aria-label="${k}">${iconReaction(k)}</button>`).join(''));
     const m = hud.messages.find((x) => x.id === el.dataset.mid);
-    if (!m || m.deleted) return closePicker();
+    if (!m || m.deleted) return;
+    picker = make('div', 'rx-pick', KINDS.map((k) => `<button type="button" data-rk="${k}" aria-label="${k}">${iconReaction(k)}</button>`).join(''));
+    const action = (label, fn) => {
+      const b = make('button', 'rx-act', label);
+      b.type = 'button';
+      b.onclick = (e) => { e.stopPropagation(); fn(b); };
+      picker.append(b);
+    };
+    action('Responder', () => { closePicker(); reply(m.id); });
+    if (!PLACE.test(m.text)) {
+      action('Copiar', async () => {
+        try { await navigator.clipboard.writeText(m.text); say('Mensaje copiado.'); } catch { say('No se pudo copiar.'); }
+        closePicker();
+      });
+      action('Traducir', async () => {
+        closePicker();
+        say('Traduciendo…');
+        try {
+          hud.translations[m.id] = await translate(m.text, uiLang());
+          help.hidden = true;
+          hud.redraw();
+        } catch (err) { say(err.message); }
+      });
+    }
     if (m.fromPeerId === hud.selfPeerId) {
-      const del = make('button', 'rx-del', 'Eliminar para todos');
-      del.type = 'button';
-      del.onclick = (e) => {
-        e.stopPropagation();
-        if (!del.dataset.ok) { del.dataset.ok = '1'; del.textContent = 'Toca otra vez para eliminar'; return; }
+      action('Eliminar para todos', (b) => {
+        if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = 'Toca otra vez para eliminar'; return; }
         hud.onDelete?.(m.id);
         closePicker();
-      };
-      picker.append(del);
+      });
     }
     el.append(picker);
     picker.scrollIntoView({ block: 'nearest' });
   };
 
-  let last = { el: null, at: 0 };
   let drag = null;
   list.addEventListener('click', (e) => {
     const el = e.target.closest('[data-mid]');
     const rk = e.target.closest('[data-rk]');
     if (rk && el) { hud.onReact?.(el.dataset.mid, rk.dataset.rk); closePicker(); return; }
-    if (!el || e.target.closest('a')) return closePicker();
-    if (last.el === el && Date.now() - last.at < 350) openPicker(el);
-    last = { el, at: Date.now() };
+    if (!el || e.target.closest('a, .rx-pick') || picker?.parentElement === el) return closePicker();
+    openPicker(el);
   });
   list.addEventListener('pointerdown', (e) => {
     const el = e.target.closest('[data-mid]');
@@ -103,54 +159,81 @@ export function initChatPlus(hud) {
   list.addEventListener('pointerup', () => end(true));
   list.addEventListener('pointercancel', () => end(false));
 
-  const tool = (label, fn) => {
-    const b = make('button', 'chat-tool', label);
+  const tool = (svg, label, fn) => {
+    const b = make('button', 'chat-tool', `${svg}<span>${label}</span>`);
     b.type = 'button';
-    b.onclick = () => fn(b);
+    b.onclick = () => fn(b.lastChild);
     tools.append(b);
   };
-
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (Speech) {
-    let rec = null;
-    tool('Dictar', (b) => {
-      if (rec) return rec.stop();
-      const base = input.value ? `${input.value.trim()} ` : '';
-      rec = new Speech();
-      rec.lang = 'es-MX';
-      rec.interimResults = true;
-      rec.onresult = (e) => { input.value = (base + [...e.results].map((r) => r[0].transcript).join('')).slice(0, 500); };
-      rec.onend = () => { rec = null; b.textContent = 'Dictar'; };
-      try { rec.start(); b.textContent = 'Escuchando…'; } catch { rec = null; }
-    });
-    form.addEventListener('submit', () => rec?.abort());
-  }
-
-  // Dos toques para no mandar la ubicación por accidente
-  let armed = 0;
-  let reset = null;
-  tool('Ubicación', (b) => {
-    if (Date.now() - armed > 4000) {
-      armed = Date.now();
-      b.textContent = 'Toca otra vez para enviar';
-      reset = setTimeout(() => { b.textContent = 'Ubicación'; }, 4000);
-      return;
+  const closeTray = () => { tray.hidden = true; tray.innerHTML = ''; delete tray.dataset.kind; };
+  const openTray = (kind, items) => {
+    if (tray.dataset.kind === kind) return closeTray();
+    tray.innerHTML = '';
+    tray.dataset.kind = kind;
+    for (const [label, fn] of items) {
+      const b = make('button', 'chat-chip');
+      b.type = 'button';
+      b.textContent = label;
+      b.onclick = () => { closeTray(); fn(); };
+      tray.append(b);
     }
-    armed = 0;
-    clearTimeout(reset);
-    const to = hud.chatTarget;
-    b.textContent = 'Buscando…';
-    if (!navigator.geolocation) return void (b.textContent = 'No disponible');
-    navigator.geolocation.getCurrentPosition(
+    tray.hidden = false;
+  };
+  const write = (text) => { input.value = text.slice(0, 500); input.dispatchEvent(new Event('input', { bubbles: true })); };
+
+  let stop = null;
+  tool(ICONS.mic, 'Dictar', (label) => {
+    if (stop) return stop();
+    closeTray();
+    stop = dictate(input, {
+      onState: (on) => { label.textContent = on ? 'Detener' : 'Dictar'; if (!on) stop = null; },
+      onHelp: say,
+    });
+  });
+  form.addEventListener('submit', () => stop?.());
+
+  tool(ICONS.globe, 'Traducir', () => {
+    const text = input.value.trim();
+    if (!text) return say('Escribe tu mensaje y elige el idioma. Para traducir uno recibido, tócalo.');
+    openTray('lang', LANGS.map(([code, name]) => [name, async () => {
+      say('Traduciendo…');
+      try { write(await translate(text, code)); help.hidden = true; } catch (err) { say(err.message); }
+    }]));
+  });
+
+  tool(ICONS.list, 'Frases', () => openTray('phrases', phrases().map((t) => [t, () => { write(t); input.focus(); }])));
+
+  // Se pregunta antes para no mandar la ubicación por accidente
+  let locating = false;
+  const locate = (to) => {
+    if (!navigator.geolocation) return say('Este teléfono no permite compartir ubicación.');
+    if (locating) return;
+    locating = true;
+    say('Buscando tu ubicación…');
+    let best = null;
+    let watch = null;
+    let limit = 0;
+    const end = (message) => {
+      navigator.geolocation.clearWatch(watch);
+      window.clearTimeout(limit);
+      locating = false;
+      if (!best) return say(message);
+      help.hidden = true;
+      hud.onSend(`Mi ubicación: https://maps.google.com/?q=${best.latitude.toFixed(5)},${best.longitude.toFixed(5)}`, to);
+    };
+    watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
-        hud.onSend(`Mi ubicación: https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`, to);
-        b.textContent = 'Ubicación';
+        if (!best || coords.accuracy < best.accuracy) best = coords;
+        if (best.accuracy <= 100) end();
       },
-      () => {
-        b.textContent = 'Sin permiso de ubicación';
-        reset = setTimeout(() => { b.textContent = 'Ubicación'; }, 4000);
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
+      (err) => { if (err.code === 1) { best = null; end('Permite la ubicación en tu teléfono.'); } },
+      { enableHighAccuracy: true, maximumAge: 60000 },
     );
+    // A los 5 segundos se manda la mejor que haya
+    limit = window.setTimeout(() => end('No se encontró tu ubicación. Revisa que esté encendida.'), 5000);
+  };
+  tool(ICONS.pin, 'Ubicación', () => {
+    const to = hud.chatTarget;
+    openTray('place', [['Enviar mi ubicación', () => locate(to)]]);
   });
 }
