@@ -83,6 +83,9 @@ export class LobbyController {
     this._bindGlobalEvents();
     this._validateSession();
 
+    this._onMenu = (e) => this._openFromMenu(e.detail);
+    window.addEventListener('spacesuite:menu', this._onMenu);
+
     this._onPwaChange = () => this._refreshInstallButton();
     window.addEventListener('spacesuite:pwa', this._onPwaChange);
   }
@@ -181,6 +184,16 @@ export class LobbyController {
       return;
     }
     this._setScreen('login');
+  }
+
+  // Accesos del menú de la portada
+  _openFromMenu(go) {
+    this._setSheet(null);
+    const guest = this.user ? 'home' : 'welcome';
+    if (go === 'video') this._handleEnterSuite();
+    else if (go === 'login') this._setScreen(this.user ? 'home' : 'login');
+    else if (go === 'code' || go === 'plans') this._setScreen(go);
+    else this._setScreen(guest);
   }
 
   _setScreen(next) {
@@ -866,6 +879,7 @@ export class LobbyController {
 
   destroy() {
     this._destroyed = true;
+    window.removeEventListener('spacesuite:menu', this._onMenu);
     window.removeEventListener('spacesuite:pwa', this._onPwaChange);
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     if (this.adminCtrl) this.adminCtrl.destroy();

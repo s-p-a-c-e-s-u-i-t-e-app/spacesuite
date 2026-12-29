@@ -1,5 +1,10 @@
 # CHECKPOINT spaceSUITE
 
+## 10.12 (29 dic) - publicada en `main` con permiso del dueño ("PUBLICAR"): menú de la portada
+- Sobre `main` 2277e10 (10.11). Para volver atrás: `2277e10`.
+- `js/menu.js` (nuevo): 3 líneas arriba a la izquierda; se cierra con X, tocando fuera, deslizando o con atrás. `app.js`, `js/lobby.js`, textos en inglés, versión y sw v1012.
+- Probado en simulador; falta celular real.
+
 ## 10.11 (29 dic) - publicada en `main` con permiso del dueño ("Publica"): invitaciones en MEN
 - Invitado nuevo que paga 7 días o más: quien invitó +7 días (máx. 4 cada 30 días), invitado +3. La prueba de $1 no cuenta. Probado solo simulado. Volver atrás: `df797e1` (10.10).
 - Tarjeta: el enlace único de Clip no la guarda. Propuesta: plan recurrente de Clip (Link de Pago recurrente, semanal $259) opcional al vencer; pendiente de que el dueño decida.

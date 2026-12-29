@@ -1,5 +1,14 @@
 // Textos en inglés: "español|english", uno por línea. {} es una parte que cambia.
 const T = `
+Videollamada|Video call
+Unirme con código|Join with code
+Iniciar sesión / Crear cuenta|Sign in / Create account
+Mi cuenta|My account
+Quiero un plan|Get a plan
+Registro como modelo|Model sign-up
+Ayuda y contacto|Help and contact
+Menú|Menu
+Cerrar menú|Close menu
 Toca: modos de vista · Desliza: cambia la vista|Tap: view modes · Swipe: change view
 Vuelvo enseguida|Be right back
 En pausa|On a break
