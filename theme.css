@@ -726,3 +726,20 @@ body #chatp .msg-maps a { min-height: 36px; display: flex; align-items: center; 
 #lobby-wrap .ss-campana.on { background: #fff; color: #000; }
 body #room-root:has(.ss-urg-key[aria-expanded="true"]) .ss-hint { visibility: hidden !important; }
 body #chatp .rx-pick :is(button[data-rk]) { padding: 2px 4px; }
+
+/* Todos los tamaños: arriba de la sala siempre caben campana, app y perfil */
+body #room-root #ui .ss-hud-top > * { flex: 0 0 auto; }
+body #room-root #ui .ss-hud-top > .ss-hud-counter { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-start; align-content: center; column-gap: 5px; row-gap: 2px; overflow: hidden; }
+body #room-root #ui .ss-hud-counter .ss-hud-brand { flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+body #room-root #ui .ss-hud-top .ss-hud-actions { gap: 2px; }
+@media (max-width: 430px) { body #room-root #ui .ss-hud-top .ss-hud-actions .orb { min-width: 46px !important; width: 46px; } }
+@media (max-width: 340px) { body #room-root #ui .ss-hud-counter .ss-hud-brand { font-size: 0.6rem !important; letter-spacing: 0.08em; } }
+
+/* Inicio en pantallas cortas: la foto y los espacios se ajustan al alto del teléfono */
+@media (max-height: 960px) {
+  body #tour .ss-perfil-foto { width: clamp(84px, 15dvh, 150px); height: clamp(84px, 15dvh, 150px); margin-bottom: 4px; }
+  body #tour .ss-perfil { margin-bottom: 6px; gap: 0; }
+  body #tour .ss-perfil-foto i { width: 32px; height: 32px; right: 0; bottom: 0; }
+  body #tour .ss-perfil-foto i svg { width: 18px; height: 18px; }
+  body #tour .ss-marca svg { max-height: 8dvh; }
+}
