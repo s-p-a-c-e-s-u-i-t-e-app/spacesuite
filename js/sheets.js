@@ -1754,7 +1754,8 @@ export function renderRoomSheetHtml(sheet, ctx) {
         (isAdmin ? row('Administración', 'Panel del dueño', 'open-admin') : '') +
         head('Legal') +
         link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
-        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no'),
+        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no') +
+        link('mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE', 'Escríbenos', 'hola.spacesuite@protonmail.com'),
       chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
     };
     return sheetHtml('App y chat', 'Se queda contigo en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());

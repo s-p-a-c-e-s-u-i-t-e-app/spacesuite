@@ -140,6 +140,7 @@ Compartir app|Share app
 COMPARTIR APP|SHARE APP
 Términos y condiciones|Terms and conditions
 Privacidad|Privacy
+Escríbenos|Write to us
 Cerrar|Close
 Foto de perfil|Profile photo
 Nombre|Name

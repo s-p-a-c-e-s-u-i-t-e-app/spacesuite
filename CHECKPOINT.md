@@ -37,6 +37,7 @@
 
 
 ## 10.2 (28 dic) — SIN publicar, rama `v10.2` (ya incluye la 10.1 de main)
+- Contacto `hola.spacesuite@protonmail.com`: "Escríbenos" en lobby y Ajustes → App; privacidad y términos.
 - Portadas al compartir (Admin → Marca), solo la cuenta `ADMIN_EMAIL`: imagen y título por motivo (app, sala) y por botón. El enlace lleva `?s=motivo.boton`.
 - Fotos para redes generales: ahora también solo el dueño.
 - Editor de foto de perfil: círculo aplastado corregido y sin punteado.
