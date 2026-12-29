@@ -2,7 +2,7 @@
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.3 (`main`), publicada el 28 dic con permiso del dueño ("Publicar"). Volver atrás: `648b8d6` (10.2).
-- Rama `paneles-10.4`, SIN publicar: en el inicio con cuenta, panel de planes (fijo, con precios de lanzamiento del parche 10.1) y panel MEN con 4 perfiles que se mueven solo al tocar. Faltan fotos de modelos del dueño y probar en celular.
+- Rama `paneles-10.4`, SIN publicar: en el inicio con cuenta, panel de planes (fijo, con precios de lanzamiento del parche 10.1) y panel MEN con 9 modelos (fotos IA del dueño, marcadas como ilustrativas), cada uno con su perfil en /men/. Se mueven solo al tocar. Falta probar en celular y poner nombres.
 - Después: limpieza de estilos (refactorizar `theme.css`) en rama aparte, sin funciones nuevas.
 - No publicar sin que el dueño diga "publica" o "aplicar".
 - 10.3 (pedido del dueño 28 dic): engrane junto a la foto; un panel con Sala, App y Cuenta; nada se encima; chat con burbujas y herramientas en "+"; Invitar abre directo; SUPER KEY con límite de espera y aviso técnico. Falta: celular real, Panel de admin con sesión de Google y ver qué dice el aviso de SUPER KEY en vivo.

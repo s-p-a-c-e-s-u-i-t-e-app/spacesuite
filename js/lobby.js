@@ -357,16 +357,21 @@ export class LobbyController {
             <span class="ss-plan"><img src="/assets/brand/planes-3.jpg" alt="" /><span><b>Suite Deluxe</b><small>La noche completa: hasta 20, 30 días y SUPER KEY extra</small></span><em>${priceTag('deluxe')}</em></span>
             <span class="ss-cta">Elegir mi llave</span>
           </button>
-          <a class="ss-panel ss-men" href="/men/">
-            <b>MEN•SUITE</b><small>Perfiles de modelos, solo para mayores de 18. Toca y míralos.</small>
+          <div class="ss-panel ss-men">
+            <b>MEN•SUITE</b><small>Solo para mayores de 18. Toca un modelo para ver su perfil. Imágenes ilustrativas.</small>
             <span class="ss-profiles">
-              <span class="ss-prof" style="--t:7s;--d:-0s"><img src="/assets/brand/portada-2.jpg" alt="" style="object-position:center 20%" /><span>Perfil · Muy pronto</span></span>
-              <span class="ss-prof" style="--t:9s;--d:-4s"><img src="/assets/brand/men-2.jpg" alt="" style="object-position:center 10%" /><span>Perfil · Muy pronto</span></span>
-              <span class="ss-prof" style="--t:11s;--d:-2s"><img src="/assets/brand/men-1.jpg" alt="" style="object-position:22% center" /><span>Perfil · Muy pronto</span></span>
-              <span class="ss-prof" style="--t:8s;--d:-6s"><img src="/assets/brand/men-1.jpg" alt="" style="object-position:84% center" /><span>Perfil · Muy pronto</span></span>
+              <a class="ss-prof" href="/men/#m1" style="--t:9s;--d:-3s"><img src="/assets/men/m1.jpg" alt="Modelo 1" loading="lazy" /><span>Modelo 1</span></a>
+              <a class="ss-prof" href="/men/#m2" style="--t:11s;--d:-6s"><img src="/assets/men/m2.jpg" alt="Modelo 2" loading="lazy" /><span>Modelo 2</span></a>
+              <a class="ss-prof" href="/men/#m3" style="--t:13s;--d:-9s"><img src="/assets/men/m3.jpg" alt="Modelo 3" loading="lazy" /><span>Modelo 3</span></a>
+              <a class="ss-prof" href="/men/#m4" style="--t:7s;--d:-1s"><img src="/assets/men/m4.jpg" alt="Modelo 4" loading="lazy" /><span>Modelo 4</span></a>
+              <a class="ss-prof" href="/men/#m5" style="--t:9s;--d:-4s"><img src="/assets/men/m5.jpg" alt="Modelo 5" loading="lazy" /><span>Modelo 5</span></a>
+              <a class="ss-prof" href="/men/#m6" style="--t:11s;--d:-7s"><img src="/assets/men/m6.jpg" alt="Modelo 6" loading="lazy" /><span>Modelo 6</span></a>
+              <a class="ss-prof" href="/men/#m7" style="--t:13s;--d:-10s"><img src="/assets/men/m7.jpg" alt="Modelo 7" loading="lazy" /><span>Modelo 7</span></a>
+              <a class="ss-prof" href="/men/#m8" style="--t:7s;--d:-2s"><img src="/assets/men/m8.jpg" alt="Modelo 8" loading="lazy" /><span>Modelo 8</span></a>
+              <a class="ss-prof" href="/men/#m9" style="--t:9s;--d:-5s"><img src="/assets/men/m9.jpg" alt="Modelo 9" loading="lazy" /><span>Modelo 9</span></a>
             </span>
-            <span class="ss-cta">Entrar a MEN</span>
-          </a>
+            <a class="ss-cta" href="/men/">Entrar a MEN</a>
+          </div>
           </div>
 
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
