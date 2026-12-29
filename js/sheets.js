@@ -1659,7 +1659,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           </div>
         </div>
         <div id="sf">
-          ${user?.role === 'admin' ? '<button type="button" class="row ss-opt ss-owner" data-act="open-admin"><span><b>Panel del dueño</b><small>Salas, cuentas y reportes</small></span></button>' : ''}
+          ${user?.role === 'admin' ? '<button type="button" class="row ss-opt ss-owner" data-act="open-admin"><span><b>Panel del dueño</b><small>Salas, cuentas y reportes</small></span></button><a class="row ss-opt ss-owner" href="/men/#dueno" style="text-decoration:none;color:inherit"><span><b>Perfiles MEN</b><small>Aprobar, cobrar y quitar</small></span></a>' : ''}
           <div class="row">
             <span><b>Nombre</b><small>${esc(displayName)}</small></span>
             <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : iconUsers()}</button>

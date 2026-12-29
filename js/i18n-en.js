@@ -618,6 +618,8 @@ Aplicación|Application
 Actualizar app|Update app
 Versión {}|Version {}
 Panel del dueño|Owner panel
+Perfiles MEN|MEN profiles
+Aprobar, cobrar y quitar|Approve, charge and remove
 Legal|Legal
 Términos|Terms
 Reglas de uso, +18|Rules of use, 18+

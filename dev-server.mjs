@@ -181,6 +181,9 @@ async function loadFn(relPath) {
 }
 
 function matchApiRoute(pathname) {
+  if (pathname === '/api/men' || pathname.startsWith('/api/men/')) {
+    return { file: 'api/men.ts', params: {} };
+  }
   if (STATIC_API_ROUTES[pathname]) {
     return { file: STATIC_API_ROUTES[pathname], params: {} };
   }

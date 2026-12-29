@@ -2,6 +2,7 @@ import { parseJsonBody as sfuBody, normalizeRoomCode as sfuCode } from '../funct
 import { verifyAuthToken } from '../functions/_shared/store.ts';
 import { CORS_HEADERS, jsonResponse, type PagesContext, type PagesEnv } from '../functions/_shared/cf.ts';
 import { onRequest as apiMiddleware } from '../functions/api/_middleware.ts';
+import { onRequest as menHandler } from '../functions/api/men.ts';
 import { onRequest as healthHandler } from '../functions/api/health.ts';
 import { onRequestPost as turnHandler } from '../functions/api/turn.ts';
 import { onRequest as saludHandler } from '../functions/api/salud.ts';
@@ -182,6 +183,9 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
   return apiMiddleware(
     makeCtx({}, async () => {
       if (path === '/api/calls/sfu' && method === 'POST') return sfuRoute(request, env);
+      if (path === '/api/men' || path.startsWith('/api/men/')) {
+        return menHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
       if (path === '/api/health') {
         const base = await healthHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
         const data: any = await base.json();

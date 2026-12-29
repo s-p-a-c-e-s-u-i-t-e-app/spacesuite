@@ -14,7 +14,21 @@ a,button{box-sizing:border-box;color:#fff;text-decoration:none;font:inherit}
 #lista div a{position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:14px}
 #lista img{width:100%;height:100%;object-fit:cover}
 #lista span{position:absolute;inset:auto 0 0;padding:22px 8px 8px;background:linear-gradient(transparent,#000)}
-#perfil img{display:block;width:100%;border-radius:20px;margin-bottom:8px}
+#perfil{padding:0 0 130px}
+.marco{position:relative}
+#fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#fotos::-webkit-scrollbar{display:none}
+#fotos img{flex:0 0 100%;width:100%;height:min(72dvh,660px);object-fit:cover;scroll-snap-align:start;cursor:zoom-in}
+.marco h1{position:absolute;inset:auto 0 0;margin:0;padding:48px 16px 14px;background:linear-gradient(transparent,#000);text-align:left;font-size:1.8rem;letter-spacing:0;pointer-events:none;overflow-wrap:anywhere}
+#puntos{position:absolute;inset:10px 12px auto;display:flex;gap:4px}#puntos i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3)}#puntos i.on{background:#fff}
+#volver{position:absolute;top:22px;left:12px;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.55)}
+.texto{padding:0 16px;text-align:left}
+.barra{position:fixed;inset:auto 0 0;max-width:520px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 30%)}
+.barra .b{width:100%}
+.menor{display:block;margin:20px auto;background:none;border:0;opacity:.6;text-decoration:underline;cursor:pointer}
+dialog{box-sizing:border-box;width:100%;max-width:520px;margin:auto auto 0;border:1px solid rgba(255,255,255,.22);border-radius:24px 24px 0 0;background:#000;color:#fff;padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+#visor{position:fixed;inset:0;z-index:5;background:#000;display:grid;place-items:center;cursor:zoom-out}#visor img{max-width:100%;max-height:100dvh}
 h2{margin:28px 0 8px;font-weight:500;font-size:1.1rem}
 #lista div a.tu{display:grid;place-content:center;gap:8px;padding:12px;border:1px dashed rgba(255,255,255,.35)}
 .tu b{font-weight:500}.tu small{opacity:.75}
@@ -26,50 +40,53 @@ ol,ul{margin:8px 0;padding-left:20px;text-align:left;line-height:1.5}li{margin:6
 .dato small{display:block;opacity:.6}
 .nota{font-size:.8rem}
 .b{margin:8px auto}
+.b:disabled{opacity:.45}
+form{text-align:left}label{display:block;margin:14px 0 4px}
+input,textarea,select{box-sizing:border-box;width:100%;padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:#000;color:#fff;font:inherit;color-scheme:dark}
+input:focus,textarea:focus,select:focus,.b:focus-visible{outline:2px solid #4F6BE0;outline-offset:1px}
+label.si{display:flex;gap:10px;align-items:flex-start}label.si input{width:22px;height:22px;flex:none;accent-color:#4F6BE0}
+.task{border:1px solid #4F6BE0;border-radius:14px;padding:12px;margin:10px 0;text-align:left}
+.ficha{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px;margin:12px 0;text-align:left;overflow-wrap:anywhere}
+.tira{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tira img{width:100%;border-radius:10px;cursor:pointer}
+.tag{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.65);font-size:.7rem}
+#lista div a span.tag{inset:8px auto auto 8px;background:rgba(0,0,0,.65);padding:2px 8px}
+.aviso{margin:12px 0;min-height:1.4em;color:#9fb0ff;opacity:1}
+a.link{text-decoration:underline}
 </style></head><body>
 <section id="puerta"><h1>MEN•SUITE</h1><p>Contenido para mayores de 18 años.</p><button class="b p" id="si">Soy mayor de 18</button><a class="b" href="/">Salir</a></section>
-<section id="lista" hidden><h1>MEN•SUITE</h1><p>Aquí los hombres se presentan: su foto, su nombre y cómo contactarlos. Tú eliges a quién conocer.</p><p class="nota">Perfiles de ejemplo, con nombres ficticios e imágenes ilustrativas.</p><div></div><a class="b p" href="#registro">Quiero mi perfil</a><a class="b" href="/">Volver a SpaceSuite</a></section>
-<section id="perfil" hidden><img alt=""><h1></h1><p class="nota">Perfil de ejemplo. Así se vería el tuyo.</p><p class="dato"><small>Sobre mí</small><span id="sobre"></span></p><p class="dato"><small>Contacto</small>Aquí van tu red o el enlace de tu Suite.</p><a class="b p" href="#registro">Este espacio es para ti</a><a class="b" href="#">Ver todos</a></section>
-<section id="registro" hidden><h1>Este espacio es para ti</h1><p>Tu foto, tu nombre y tu contacto, a la vista de quien entra a MEN.</p>
-<h2>Cómo te registras</h2><ol><li>Escríbenos con el botón de abajo.</li><li>Manda tu nombre artístico, tus fotos, una descripción corta y el contacto que quieras mostrar.</li><li>Comprobamos que eres mayor de 18 y que eres tú.</li><li>Eliges cuánto tiempo aparecer y sale tu perfil.</li></ol>
+<section id="lista" hidden><h1>MEN•SUITE</h1><p>Aquí los hombres se presentan: su foto, su nombre y cómo contactarlos. Tú eliges a quién conocer.</p><p class="nota">Los marcados como ejemplo usan nombres ficticios e imágenes ilustrativas.</p><div></div><a class="b p" href="#registro">Quiero mi perfil</a><a class="b" href="/">Volver a SpaceSuite</a></section>
+<section id="perfil" hidden>
+<div class="marco"><div id="fotos"></div><div id="puntos"></div><a id="volver" href="#">Volver</a><h1></h1></div>
+<div class="texto"><p class="nota" id="ejemplo">Perfil de ejemplo. Así se vería el tuyo.</p><p id="sobre"></p></div>
+<button class="menor" id="rep">Reportar perfil</button>
+<p class="aviso" id="msgPerfil" role="status"></p>
+<div class="barra"><a class="b p" id="demo" href="#registro">Este espacio es para ti</a><button class="b p" id="wa">Escribir por WhatsApp</button></div>
+<dialog id="aviso18"><p>Confirmas que eres mayor de 18. Aquí no se ofrecen ni se piden servicios sexuales. Nunca mandes dinero por adelantado.</p><button class="b p" id="abrir">Soy mayor de 18, continuar</button><form method="dialog"><button class="b">Cerrar</button></form></dialog>
+<dialog id="motivos"><label for="motivo">Motivo del reporte</label><select id="motivo"><option value="menor">Parece menor de 18</option><option value="fotos">Las fotos no son suyas</option><option value="sexual">Ofrece servicios sexuales o hay desnudos</option><option value="estafa">Estafa o publicidad</option><option value="otro">Otro motivo</option></select><button class="b p" id="enviarRep">Enviar reporte</button><form method="dialog"><button class="b">Cerrar</button></form></dialog>
+<div id="visor" hidden><img alt="Foto ampliada"></div>
+</section>
+<section id="registro" hidden><h1>Este espacio es para ti</h1><p>Tu foto, tu nombre y tu WhatsApp, a la vista de quien entra a MEN.</p>
+<div id="miEstado"></div>
+<form id="form" hidden novalidate>
+<label for="nombre">Nombre artístico</label><input id="nombre" maxlength="24" autocomplete="off">
+<label for="bio">Descripción corta</label><textarea id="bio" maxlength="160" rows="3"></textarea>
+<label for="tel">Tu WhatsApp (10 dígitos)</label><input id="tel" inputmode="tel" maxlength="20">
+<label for="dias">Tiempo</label><select id="dias"><option value="7">7 días, $99</option><option value="14">14 días, $169</option><option value="28">28 días, $279</option></select>
+<label for="f">Tus fotos (de 1 a 3)</label><input id="f" type="file" accept="image/*" multiple>
+<h2>Verificación privada</h2><p>Solo la ve el dueño de SpaceSuite y se borra al decidir.</p>
+<label for="ine">Identificación oficial (puedes tapar domicilio y CURP)</label><input id="ine" type="file" accept="image/*">
+<div class="task" id="task">Cargando tu código…</div><button type="button" class="b" id="otro">Pedir otro código</button>
+<label for="selfie">Selfie con ese código y gesto</label><input id="selfie" type="file" accept="image/*" capture="user">
+<label class="si"><input type="checkbox" id="c1">Soy mayor de 18.</label>
+<label class="si"><input type="checkbox" id="c2">Las fotos son mías.</label>
+<label class="si"><input type="checkbox" id="c3">Autorizo mostrar mi número en mi perfil.</label>
+<label class="si"><input type="checkbox" id="c4"><span>Acepto el <a class="link" href="/privacidad.html">aviso de privacidad</a>, los <a class="link" href="/terminos.html">términos</a> y que se revisen mi identificación y mi selfie.</span></label>
+<button class="b p" id="mandar">Mandar a revisión</button></form>
+<p class="aviso" id="msg" role="status"></p>
+<h2>Cómo funciona</h2><ol><li>Mandas tus datos, fotos, identificación y selfie.</li><li>Te llega un código a tu WhatsApp y lo escribes aquí.</li><li>Revisamos que eres mayor de 18 y que eres tú.</li><li>Pagas tu tiempo y, al confirmar el pago, sale tu perfil.</li></ol>
 <h2>Cuánto cuesta</h2><div class="precios"><span><b>$99</b>7 días</span><span><b>$169</b>14 días</span><span><b>$279</b>28 días</span></div>
-<h2>Reglas</h2><ul><li>Solo mayores de 18.</li><li>Solo fotos tuyas.</li><li>Sin desnudos y sin ofrecer servicios sexuales.</li><li>Puedes pedir que quitemos tu perfil cuando quieras.</li></ul>
-<a class="b p" href="mailto:hola.spacesuite@protonmail.com?subject=Quiero%20mi%20perfil%20en%20MEN">Quiero mi perfil</a><a class="b" href="#">Ver perfiles</a></section>
-<script>
-const $ = (s) => document.querySelector(s);
-const MODELOS = [
-  ['Diego', 'Tranquilo, de buena plática.'], ['Mateo', 'Relajado y directo.'], ['Adrián', 'Me gusta la charla de noche.'],
-  ['Bruno', 'Deportista y bromista.'], ['Elías', 'Sereno; escucho antes de hablar.'], ['Iván', 'Con experiencia y sin prisas.'],
-  ['Leo', 'Curioso, me gusta conocer gente.'], ['Andrés', 'Elegante y reservado.'], ['Gael', 'Alegre, siempre con música.'],
-];
-const TOTAL = MODELOS.length;
-let adulto = false;
-try { adulto = sessionStorage.getItem('men18') === '1'; } catch {}
-for (let n = 1; n <= TOTAL; n++) {
-  $('#lista div').insertAdjacentHTML('beforeend', `<a href="#m${n}"><img src="/assets/men/m${n}.jpg" alt="" loading="lazy"><span>${MODELOS[n - 1][0]}</span></a>`);
-}
-$('#lista div').insertAdjacentHTML('beforeend', '<a class="tu" href="#registro"><b>Tu foto aquí</b><small>Este espacio es para ti</small></a>');
-// Cada perfil tiene su dirección: el gesto de regresar vuelve a la lista
-function ver() {
-  const n = Number((location.hash.match(/^#m([1-9])$/) || [])[1]);
-  $('#puerta').hidden = adulto;
-  const registro = location.hash === '#registro';
-  $('#lista').hidden = !adulto || Boolean(n) || registro;
-  $('#registro').hidden = !adulto || !registro;
-  $('#perfil').hidden = !adulto || !n;
-  if (adulto && n) {
-    $('#perfil img').src = `/assets/men/m${n}.jpg`;
-    $('#perfil h1').textContent = MODELOS[n - 1][0];
-    $('#sobre').textContent = MODELOS[n - 1][1];
-    scrollTo(0, 0);
-  }
-}
-$('#si').onclick = () => {
-  adulto = true;
-  try { sessionStorage.setItem('men18', '1'); } catch {}
-  ver();
-};
-addEventListener('hashchange', () => { ver(); scrollTo(0, 0); });
-ver();
-</script>
+<h2>Reglas</h2><ul><li>Solo mayores de 18.</li><li>Solo fotos tuyas.</li><li>Sin desnudos y sin ofrecer servicios sexuales.</li><li>Puedes pedir la baja cuando quieras.</li></ul>
+<a class="b" href="mailto:hola.spacesuite@protonmail.com?subject=Mi%20perfil%20en%20MEN">Tengo una duda</a><a class="b" href="#">Ver perfiles</a></section>
+<section id="dueno" hidden><h1>Perfiles MEN</h1><p class="aviso" id="msgDueno" role="status"></p><div id="cola"></div><a class="b" href="/">Volver a SpaceSuite</a></section>
+<script type="module" src="/js/men.js"></script>
 </body></html>

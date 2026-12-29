@@ -1,5 +1,13 @@
 # CHECKPOINT spaceSUITE
 
+## 10.6 (29 dic) - SIN publicar: registro real de modelos en MEN
+- Sobre `main` 55a46df (10.5). Volver atrás: `55a46df`.
+- Archivos: `functions/api/men.ts`, `js/men.js`, `men/index.html`, `workers/app.ts`, `dev-server.mjs`, `js/sheets.js` (botón Perfiles MEN), privacidad, términos, versión y sw v106.
+- Vista de perfil: galería deslizable, foto ampliada, botón fijo de WhatsApp; regresar cierra.
+- Flujo: cuenta de Google, registro + identificación y selfie (D1, solo `ADMIN_EMAIL`), código por WhatsApp que manda el dueño desde el panel, aprobar, pago Clip, "Ya pagó", vence solo. Reporte "parece menor" pausa el perfil al instante.
+- Probado en local con navegador simulado (registro a baja completa). Falta celular real.
+- Antes de publicar: nombre y domicilio del responsable en el aviso de privacidad (se van a recibir identificaciones). Crear CLIP_MEN_7, CLIP_MEN_14, CLIP_MEN_28. Confirmar precios $99/$169/$279 (están en `MEN_PRICES` de men.ts, `js/men.js` y `men/index.html`).
+
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
 - En producción: 10.6 (`main`), publicada el 29 dic con permiso del dueño. Volver atrás: `55a46df` (10.5).
 - 10.6: chat con cámara (foto, video, Cápsula con 8 filtros), galería dentro de "+", estilos Cobalto, Cristal, Perla y Línea (panel > App > Chat). Hasta 16 MB, pasan por la sala sin guardarse. Inicio ajustado a pantallas cortas. Probado solo en simulador; falta celular real, sobre todo iPhone.
