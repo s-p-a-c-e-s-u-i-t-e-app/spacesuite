@@ -112,7 +112,9 @@ for (const [id, valor] of [['#todos', false], ['#favs', true]]) {
 
 let enVista = '';
 function pintarCorazon() {
-  $('#guardar').textContent = favoritos.has(enVista) ? '♥ Guardado' : '♡ Guardar';
+  const si = favoritos.has(enVista);
+  $('#guardar').classList.toggle('on', si);
+  $('#guardar span').textContent = si ? 'Guardado' : 'Guardar';
 }
 $('#guardar').onclick = () => {
   favoritos.has(enVista) ? favoritos.delete(enVista) : favoritos.add(enVista);
@@ -134,6 +136,7 @@ function pintarPerfil(n, id) {
   if (id && !real) { location.replace('#'); return; }
   actual = real;
   enVista = real ? real.id : `m${n}`;
+  if (real) api('/view', { id: real.id }).catch(() => {});
   pintarCorazon();
   const fotos = real ? real.photos.map((f) => `/api/men/photo/${f}`) : [`/assets/men/m${n}.jpg`];
   const galeria = $('#fotos');
@@ -223,10 +226,11 @@ function pintarEstado(p) {
     const s = tiempo();
     s.onchange = accion('/renew', () => ({ days: Number(s.value) }));
     ficha.append(s);
-    if (p.payUrl) ficha.append(el('a', { className: 'b p', href: p.payUrl, target: '_blank', rel: 'noopener', textContent: 'Pagar con Clip' }));
+    if (p.payUrl) ficha.append(el('a', { className: 'b p', href: p.payUrl, target: '_blank', rel: 'noopener', textContent: 'Pagar con tarjeta' }));
     else texto('El enlace de pago aún no está listo. Escríbenos.');
     ficha.append(el('a', { className: 'b', href: `mailto:hola.spacesuite@protonmail.com?subject=${encodeURIComponent(`Comprobante MEN: ${p.name}, ${plazo}`)}`, textContent: 'Mandar comprobante' }));
   } else if (p.status === 'activo') {
+    if (p.stats) texto(`Te vieron ${p.stats.views} veces y tocaron tu WhatsApp ${p.stats.taps}.`);
     texto(`Publicado hasta el ${new Date(p.expiresAt).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })}.`);
   } else if (p.status === 'vencido') {
     texto('Tu tiempo terminó y tu perfil ya no se ve.');
@@ -299,6 +303,7 @@ $('#salir').onclick = () => {
 };
 
 $('#otro').onclick = pedirCodigo;
+$('#f').onchange = () => $('#vista').replaceChildren(...[...$('#f').files].slice(0, 3).map((f) => el('img', { src: URL.createObjectURL(f), alt: 'Vista previa' })));
 $('#form').onsubmit = async (e) => {
   e.preventDefault();
   const msg = $('#msg');
@@ -307,6 +312,7 @@ $('#form').onsubmit = async (e) => {
     ($('#nombre').value.trim().length < 2 && 'Escribe tu nombre artístico.') ||
     ($('#bio').value.trim().length < 10 && 'Escribe una descripción de al menos 10 letras.') ||
     ($('#tel').value.replace(/\D/g, '').length < 10 && 'Escribe tu WhatsApp a 10 dígitos.') ||
+    (!$('#nac').value && 'Escribe tu fecha de nacimiento.') ||
     ((!fotos.length || fotos.length > 3) && 'Elige de 1 a 3 fotos.') ||
     (!$('#ine').files[0] && 'Falta tu identificación.') ||
     (!$('#selfie').files[0] && 'Falta tu selfie.') ||
@@ -319,11 +325,12 @@ $('#form').onsubmit = async (e) => {
     const photos = [];
     for (const f of fotos) photos.push(await comprimir(f));
     const { profile } = await api('/apply', {
-      name: $('#nombre').value, bio: $('#bio').value, phone: $('#tel').value, days: Number($('#dias').value), photos,
+      name: $('#nombre').value, birth: $('#nac').value, bio: $('#bio').value, phone: $('#tel').value, days: Number($('#dias').value), photos,
       idDoc: await comprimir($('#ine').files[0], 1600), selfie: await comprimir($('#selfie').files[0]),
       adult: true, ownPhotos: true, showPhone: true, privacy: true, ref: invitacion,
     });
     $('#form').reset();
+    $('#vista').replaceChildren();
     pintarEstado(profile);
     scrollTo(0, 0);
   } catch (err) {
@@ -343,6 +350,9 @@ function ficha(p) {
   const sin = () => ({});
   const caja = el('div', { className: 'ficha' },
     el('b', { textContent: `${p.name} · ${ESTADOS[p.status] || p.status}` }),
+    el('p', {}, el('i', { className: p.flags.length ? 'luz r' : 'luz' }), p.flags.length ? p.flags.join('. ') : 'Revisión automática sin alertas'),
+    el('p', { textContent: p.age ? `Declara ${p.age} años (${p.birth}). Compáralo con su identificación.` : 'Sin fecha de nacimiento.' }),
+    el('p', { textContent: `Vistas ${p.stats.views} · Toques a WhatsApp ${p.stats.taps}` }),
     el('p', { textContent: p.bio }),
     el('p', { textContent: `${p.email} · WhatsApp ${p.phone} · ${p.days ? `${p.days} días` : 'Prueba $1'}` }),
     el('div', { className: 'tira' }, ...p.photos.map((src) => el('img', { src, alt: 'Foto del perfil' }))),
@@ -391,19 +401,83 @@ function ficha(p) {
   return caja;
 }
 
-function pintarCola({ profiles }) {
-  const orden = ['pausado', 'revision', 'aprobado', 'activo', 'vencido'];
-  profiles.sort((a, b) => orden.indexOf(a.status) - orden.indexOf(b.status));
-  $('#cola').replaceChildren(...(profiles.length ? profiles.map(ficha) : [el('p', { textContent: 'No hay perfiles todavía.' })]));
+let datos = null;
+let pestana = 'resumen';
+
+function resumen({ profiles, stats }) {
+  const de = (e) => profiles.filter((p) => p.status === e).length;
+  const semana = [...Array(7)].map((_, i) => {
+    const day = new Date(Date.now() - (6 - i) * 86_400_000).toISOString().slice(0, 10);
+    return { day, views: 0, taps: 0, ...stats.week.find((w) => w.day === day) };
+  });
+  const tope = Math.max(1, ...semana.map((d) => d.views));
+  const suma = (k) => semana.reduce((t, d) => t + Number(d[k]), 0);
+  return [
+    el('div', { className: 'cifras' }, ...[['Por revisar', de('revision')], ['Publicados', de('activo')], ['Esperan pago', de('aprobado')], ['Cobrado', `$${stats.money}`], ['Vistas, 7 días', suma('views')], ['WhatsApp, 7 días', suma('taps')]]
+      .map(([n, v]) => el('div', { className: 'cifra' }, el('b', { textContent: v }), n))),
+    el('h2', { textContent: 'Vistas por día' }),
+    el('div', { className: 'barras' }, ...semana.map((d) => {
+      const barra = el('i');
+      barra.style.height = `${(d.views / tope) * 80}%`;
+      return el('div', {}, el('span', { textContent: d.views }), barra, el('span', { textContent: d.day.slice(8) }));
+    })),
+    el('h2', { textContent: 'Últimos pagos' }),
+    ...(stats.payments.length ? stats.payments.map((y) => el('p', { className: 'dato', textContent: `${y.name || 'Perfil borrado'} · $${y.amount} · ${new Date(y.at).toLocaleDateString('es-MX')}` })) : [el('p', { textContent: 'Todavía no hay pagos.' })]),
+  ];
 }
+
+function ajustes({ links }) {
+  const campos = [[0, 'Prueba $1'], [7, '7 días $259'], [14, '14 días $399'], [28, '28 días $599']].map(([d, n]) => {
+    const input = el('input', { type: 'url', value: links[d] || '', placeholder: 'https://', ariaLabel: n });
+    return { d, input, fila: el('div', {}, el('label', {}, el('i', { className: links[d] ? 'luz' : 'luz r' }), `${n}: ${links[d] ? 'listo' : 'falta enlace'}`), input) };
+  });
+  return [
+    el('h2', { textContent: 'Enlaces de pago' }),
+    ...campos.map((c) => c.fila),
+    boton('Guardar enlaces', async () => {
+      try {
+        pintarCola(await api('/admin/links', { links: Object.fromEntries(campos.map((c) => [c.d, c.input.value])) }));
+        $('#msgDueno').textContent = 'Guardado.';
+      } catch (err) { $('#msgDueno').textContent = err.message; }
+    }, 'b p'),
+    boton('Compartir la página', () => compartir(`${location.origin}/men/`, $('#msgDueno'))),
+  ];
+}
+
+function pintarPestana() {
+  for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === pestana);
+  if (!datos) return;
+  const orden = ['pausado', 'revision', 'aprobado', 'activo', 'vencido'];
+  const lista = [...datos.profiles].sort((a, b) => orden.indexOf(a.status) - orden.indexOf(b.status));
+  let cosas;
+  if (pestana === 'resumen') cosas = resumen(datos);
+  else if (pestana === 'ajustes') cosas = ajustes(datos);
+  else {
+    const filtro = { revisar: (p) => p.status === 'revision' || p.status === 'aprobado', perfiles: () => true, reportes: (p) => p.reports.length }[pestana];
+    const vistos = lista.filter(filtro);
+    cosas = vistos.length ? vistos.map(ficha) : [el('p', { textContent: 'Nada por aquí.' })];
+  }
+  $('#cola').replaceChildren(...cosas);
+}
+
+function pintarCola(respuesta) {
+  datos = respuesta;
+  pintarPestana();
+}
+
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { pestana = b.dataset.t; pintarPestana(); };
 
 async function pintarDueno() {
   $('#msgDueno').textContent = 'Cargando…';
+  $('#entrarDueno').hidden = true;
   try {
     pintarCola(await api('/admin'));
     $('#msgDueno').textContent = '';
   } catch (err) {
-    $('#msgDueno').textContent = err.status === 401 ? 'Entra con tu cuenta de dueño en SpaceSuite y regresa aquí.' : err.message;
+    datos = null;
+    $('#cola').replaceChildren();
+    $('#entrarDueno').hidden = err.status !== 401;
+    $('#msgDueno').textContent = err.status === 401 ? 'Entra con tu cuenta de dueño y regresa aquí.' : err.message;
   }
 }
 

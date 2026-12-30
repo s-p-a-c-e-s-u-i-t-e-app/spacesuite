@@ -34,6 +34,11 @@ async function getDb(env: PagesEnv): Promise<D1Database | null> {
     'CREATE TABLE IF NOT EXISTS men_codes (code TEXT PRIMARY KEY, user_id TEXT NOT NULL UNIQUE, bonus INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_referrals (user_id TEXT PRIMARY KEY, phone_hash TEXT NOT NULL UNIQUE, code TEXT NOT NULL, rewarded_at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_paid (phone_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS men_checks (profile_id TEXT PRIMARY KEY, birth TEXT NOT NULL, flags TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS men_hashes (hash TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL, PRIMARY KEY (hash, user_id))',
+    'CREATE TABLE IF NOT EXISTS men_stats (profile_id TEXT NOT NULL, day TEXT NOT NULL, views INTEGER NOT NULL, taps INTEGER NOT NULL, PRIMARY KEY (profile_id, day))',
+    'CREATE TABLE IF NOT EXISTS men_payments (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, amount INTEGER NOT NULL, days INTEGER NOT NULL, at INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS men_links (days INTEGER PRIMARY KEY, url TEXT NOT NULL)',
   ]) await db.prepare(sql).run();
   return db;
 }
@@ -48,9 +53,26 @@ const photoIds = async (db: D1Database, id: string) =>
 
 const isLive = (p: Row | null) => Boolean(p) && p!.status === 'activo' && Number(p!.expires_at) > Date.now();
 
-function payLink(env: PagesEnv, days: number): string {
-  const url = String((env as any)[`CLIP_MEN_${days || 'PRUEBA'}`] || '').trim();
+// El enlace puesto en el panel manda; si no hay, la variable de Cloudflare
+async function payLink(env: PagesEnv, db: D1Database, days: number): Promise<string> {
+  const saved = await one(db, 'SELECT url FROM men_links WHERE days = ?', days);
+  const url = String(saved?.url || (env as any)[`CLIP_MEN_${days || 'PRUEBA'}`] || '').trim();
   return url.startsWith('https://') ? url : '';
+}
+
+function ageOf(birth: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return -1;
+  const d = new Date(`${birth}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== birth) return -1;
+  const now = new Date();
+  const passed = now.getUTCMonth() > d.getUTCMonth() || (now.getUTCMonth() === d.getUTCMonth() && now.getUTCDate() >= d.getUTCDate());
+  return now.getUTCFullYear() - d.getUTCFullYear() - (passed ? 0 : 1);
+}
+
+async function count(db: D1Database, id: string, column: 'views' | 'taps') {
+  const day = new Date().toISOString().slice(0, 10);
+  await run(db, 'INSERT OR IGNORE INTO men_stats (profile_id, day, views, taps) VALUES (?, ?, 0, 0)', id, day);
+  await run(db, `UPDATE men_stats SET ${column} = ${column} + 1 WHERE profile_id = ? AND day = ?`, id, day);
 }
 
 async function hashOf(text: string): Promise<string> {
@@ -161,7 +183,8 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
     waOk: Boolean(p.wa_ok),
     note: p.note,
     expiresAt: Number(p.expires_at),
-    payUrl: p.status === 'aprobado' ? payLink(env, Number(p.days)) : '',
+    payUrl: p.status === 'aprobado' ? await payLink(env, db, Number(p.days)) : '',
+    stats: await one(db, 'SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(taps), 0) AS taps FROM men_stats WHERE profile_id = ?', String(p.id)),
   };
 }
 
@@ -196,7 +219,18 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     if (tooMany(`c:${await ipKey(request)}`, 15)) return fail('Demasiados intentos. Espera unos minutos.', 429);
     const p = await one(db, 'SELECT phone, status, expires_at FROM men_profiles WHERE id = ?', String(b.id || ''));
     if (!isLive(p)) return fail('Este perfil ya no está disponible.', 404);
+    await count(db, String(b.id), 'taps');
     return jsonResponse({ ok: true, url: `https://wa.me/52${p!.phone}` });
+  }
+
+  if (method === 'POST' && path === 'view') {
+    const b = await readBody(request);
+    const id = String(b.id || '');
+    if (!tooMany(`v:${await ipKey(request)}:${id}`, 1)) {
+      const p = await one(db, 'SELECT status, expires_at FROM men_profiles WHERE id = ?', id);
+      if (isLive(p)) await count(db, id, 'views');
+    }
+    return jsonResponse({ ok: true });
   }
 
   if (method === 'POST' && path === 'report') {
@@ -254,6 +288,10 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     if (bio.length < 10 || bio.length > 160) return fail('Descripción: de 10 a 160 letras.');
     if (!/^\d{10}$/.test(phone)) return fail('WhatsApp: 10 dígitos, sin lada del país.');
     if (!MEN_PRICES[days]) return fail('Elige un tiempo.');
+    const birth = String(b.birth || '');
+    const age = ageOf(birth);
+    if (age < 0 || age > 90) return fail('Escribe tu fecha de nacimiento.');
+    if (age < 18) return fail('Solo mayores de 18.', 403);
     if (b.adult !== true || b.ownPhotos !== true || b.showPhone !== true || b.privacy !== true) return fail('Marca las cuatro casillas.');
     const old = await one(db, 'SELECT id, status FROM men_profiles WHERE user_id = ?', uid);
     if (old && old.status !== 'rechazado') return fail(old.status === 'retirado' ? 'Tu perfil fue retirado. Escríbenos.' : 'Ya tienes un perfil.', 409);
@@ -269,7 +307,19 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     const selfie = data.pop()!;
     const idDoc = data.pop()!;
 
+    // Revisión automática: avisa al dueño, pero nunca aprueba sola
+    const flags: string[] = [];
+    const prints = await Promise.all([idDoc, selfie, ...data].map(hashOf));
+    const kinds = ['identificación', 'selfie', ...data.map(() => 'foto')];
+    if (new Set(prints).size < prints.length) flags.push('Repitió la misma imagen en dos campos');
+    for (const [i, h] of prints.entries()) {
+      if (await one(db, 'SELECT user_id FROM men_hashes WHERE hash = ? AND user_id <> ?', h, uid)) flags.push(`Su ${kinds[i]} ya se usó en otra cuenta`);
+    }
+    if (await one(db, 'SELECT id FROM men_profiles WHERE phone = ? AND user_id <> ?', phone, uid)) flags.push('Su WhatsApp está en otra cuenta');
+    for (const [i, h] of prints.entries()) await run(db, 'INSERT OR IGNORE INTO men_hashes (hash, user_id, kind) VALUES (?, ?, ?)', h, uid, kinds[i]);
+
     const id = crypto.randomUUID();
+    await run(db, 'INSERT INTO men_checks (profile_id, birth, flags) VALUES (?, ?, ?)', id, birth, JSON.stringify(flags));
     if (old) {
       await dropFiles(db, String(old.id));
       await run(db, 'DELETE FROM men_profiles WHERE id = ?', String(old.id));
@@ -348,7 +398,16 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return row ? jsonResponse({ ok: true, image: `data:image/jpeg;base64,${row.data}` }) : fail('Ya se borró.', 404);
   }
 
-  if (method === 'POST' && path === 'admin') {
+  if (method === 'POST' && path === 'admin/links') {
+    const b = await readBody(request);
+    for (const days of Object.keys(MEN_PRICES).map(Number)) {
+      const url = String(b.links?.[days] || '').trim();
+      if (url && !/^https:\/\/[^\s]{4,300}$/.test(url)) return fail('Cada enlace debe empezar con https://');
+      if (url) await run(db, 'INSERT OR REPLACE INTO men_links (days, url) VALUES (?, ?)', days, url);
+      else await run(db, 'DELETE FROM men_links WHERE days = ?', days);
+    }
+    await addAuditEvent(env, 'admin', user.email, 'MEN enlaces de pago');
+  } else if (method === 'POST' && path === 'admin') {
     const b = await readBody(request);
     const id = String(b.id || '');
     const action = String(b.action || '');
@@ -371,6 +430,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       }
       const extra = Number(p.days) ? await reward(db, String(p.user_id), String(p.phone)) : 0;
       await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + ((Number(p.days) || 7) + extra) * DAY, id);
+      await run(db, 'INSERT INTO men_payments (id, profile_id, amount, days, at) VALUES (?, ?, ?, ?, ?)', crypto.randomUUID(), id, MEN_PRICES[Number(p.days)], Number(p.days), Date.now());
     } else if (action === 'remove') {
       await dropFiles(db, id);
       await run(db, "UPDATE men_profiles SET status = 'retirado', phone = '', bio = '' WHERE id = ?", id);
@@ -412,7 +472,26 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       expiresAt: Number(r.expires_at),
       photos: photos.map((f) => `data:image/jpeg;base64,${f.data}`),
       reports: (await many(db, 'SELECT reason FROM men_reports WHERE profile_id = ?', String(r.id))).map((x) => x.reason),
+      ...(await checksOf(db, String(r.id))),
+      stats: await one(db, 'SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(taps), 0) AS taps FROM men_stats WHERE profile_id = ?', String(r.id)),
     });
   }
-  return jsonResponse({ ok: true, profiles });
+  const since = new Date(Date.now() - 6 * DAY).toISOString().slice(0, 10);
+  const links: Record<number, string> = {};
+  for (const days of Object.keys(MEN_PRICES).map(Number)) links[days] = await payLink(env, db, days);
+  return jsonResponse({
+    ok: true,
+    profiles,
+    links,
+    stats: {
+      week: await many(db, 'SELECT day, SUM(views) AS views, SUM(taps) AS taps FROM men_stats WHERE day >= ? GROUP BY day ORDER BY day', since),
+      money: Number((await one(db, 'SELECT COALESCE(SUM(amount), 0) AS n FROM men_payments'))?.n || 0),
+      payments: await many(db, 'SELECT y.amount, y.days, y.at, p.name FROM men_payments y LEFT JOIN men_profiles p ON p.id = y.profile_id ORDER BY y.at DESC LIMIT 20'),
+    },
+  });
+}
+
+async function checksOf(db: D1Database, id: string) {
+  const c = await one(db, 'SELECT birth, flags FROM men_checks WHERE profile_id = ?', id);
+  return { age: c ? ageOf(String(c.birth)) : 0, birth: c?.birth || '', flags: c ? (JSON.parse(String(c.flags)) as string[]) : [] };
 }

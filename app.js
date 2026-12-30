@@ -1,3 +1,4 @@
+import { closeMenu } from './js/menu.js';
 import './js/sound-test.js';
 import { watchDock } from './js/dock-space.js';
 import { playSound } from './js/icons.js';
@@ -309,7 +310,7 @@ document.addEventListener(
 );
 window.addEventListener('popstate', () => {
   if (isGuard()) return;
-  const handled = currentCtrl?.handleBack?.();
+  const handled = closeMenu() || currentCtrl?.handleBack?.();
   // La dirección se calcula después: si salió de la sala, ya no debe llevar su código
   const url = activeRoom ? appUrl : window.location.origin + window.location.pathname;
   if (handled) window.history.pushState({ ssGuard: true }, '', url);

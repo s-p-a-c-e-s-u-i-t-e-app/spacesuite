@@ -1,8 +1,14 @@
 # CHECKPOINT spaceSUITE
 
-## 10.12 - SIN publicar (rama men-portal): portal MEN bloque 1
+## 10.13 - SIN publicar (rama men-portal): portal MEN
 - Cuentas de MEN aparte (POST /api/men/login, sesión `men_cuenta`); el panel del dueño sigue con SpaceSuite.
 - Menú Explorar/Mi cuenta/Ayuda, buscador, favoritos, compartir. Falta probar Google en celular real.
+- Registro pide fecha de nacimiento; semáforo automático (edad, repetidos). Panel con pestañas, estadísticas reales y enlaces de pago editables. Videos y reseñas: pendientes.
+
+## 10.12 (29 dic) - publicada en `main` con permiso del dueño ("PUBLICAR"): menú de la portada
+- Sobre `main` 2277e10 (10.11). Para volver atrás: `2277e10`.
+- `js/menu.js` (nuevo): 3 líneas arriba a la izquierda; se cierra con X, tocando fuera, deslizando o con atrás. `app.js`, `js/lobby.js`, textos en inglés, versión y sw v1012.
+- Probado en simulador; falta celular real.
 
 ## 10.11 (29 dic) - publicada en `main` con permiso del dueño ("Publica"): invitaciones en MEN
 - Invitado nuevo que paga 7 días o más: quien invitó +7 días (máx. 4 cada 30 días), invitado +3. La prueba de $1 no cuenta. Probado solo simulado. Volver atrás: `df797e1` (10.10).
