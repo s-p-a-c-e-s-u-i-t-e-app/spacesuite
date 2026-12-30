@@ -378,6 +378,8 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     const p = await one(db, 'SELECT id, status FROM men_profiles WHERE user_id = ?', uid);
     if (p) {
       await dropFiles(db, String(p.id));
+      await run(db, 'DELETE FROM men_checks WHERE profile_id = ?', String(p.id));
+      await run(db, 'DELETE FROM men_stats WHERE profile_id = ?', String(p.id));
       // Un perfil retirado conserva la marca para que no vuelva a entrar solo
       if (p.status === 'retirado') await run(db, "UPDATE men_profiles SET phone = '', bio = '' WHERE id = ?", String(p.id));
       else {
