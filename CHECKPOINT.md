@@ -1,5 +1,8 @@
 # CHECKPOINT spaceSUITE
 
+## Renovación semanal en MEN (29 dic) - SIN publicar, incluida en `orden-10.13`
+- Al vencer, el modelo puede activar $259 cada semana con un Link de Pago recurrente de Clip (`CLIP_MEN_AUTO`; sin la variable no aparece). El dueño confirma cada cobro en el panel y cancela en Clip cuando se le avisa. Probado solo simulado. Volver atrás: `2277e10` (10.11).
+
 ## 10.12 (29 dic) - publicada en `main` con permiso del dueño ("PUBLICAR"): menú de la portada
 - Sobre `main` 2277e10 (10.11). Para volver atrás: `2277e10`.
 - `js/menu.js` (nuevo): 3 líneas arriba a la izquierda; se cierra con X, tocando fuera, deslizando o con atrás. `app.js`, `js/lobby.js`, textos en inglés, versión y sw v1012.
