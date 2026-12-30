@@ -1,5 +1,13 @@
 # CHECKPOINT spaceSUITE
 
+## 10.13 (29 dic) - SIN publicar (rama `orden-10.13`): orden y limpieza
+- Sobre `main` 00cc7e5 (10.12). Volver atrás: `00cc7e5`.
+- Sala: un solo panel con pestañas de icono (Cuenta, Pantalla, Sala, Anfitrión, Chat, App); arriba queda solo el perfil; "Avisos" pasó a App; abajo "Sala" ahora es "Ajustes".
+- Inicio: sin repetidos (campana chica, nombre abre la cuenta, SUPER KEY en la fila, pie de iconos). Portada: Compartir y Cerrar sesión solo en el menú de 3 líneas.
+- Quitadas las hojas sin botón (`view`, `mod`), unida `limpieza-css` y la renovación semanal de MEN (aparece solo con `CLIP_MEN_AUTO`).
+- Probado solo simulado, con 1 persona. Falta celular real y 2 personas.
+- OJO: `men-portal` (otro chat) sigue aparte, sin publicar; unirla encima de esta.
+
 ## Renovación semanal en MEN (29 dic) - SIN publicar, incluida en `orden-10.13`
 - Al vencer, el modelo puede activar $259 cada semana con un Link de Pago recurrente de Clip (`CLIP_MEN_AUTO`; sin la variable no aparece). El dueño confirma cada cobro en el panel y cancela en Clip cuando se le avisa. Probado solo simulado. Volver atrás: `2277e10` (10.11).
 

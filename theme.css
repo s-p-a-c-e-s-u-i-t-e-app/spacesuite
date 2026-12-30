@@ -908,3 +908,40 @@ body #chatp .chat-settings { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
 body #chatp .chat-tools { grid-template-columns: repeat(5, 1fr); }
 body #room-root .sheet .cs-preview.skin-perla, body #modal .sheet .cs-preview.skin-perla { color: #0b101d !important; }
 @media (max-width: 360px) { body #chatp .cb .chat-more, body #chatp .cb .orb { width: 40px; height: 40px; } body #chatp .cb { gap: 4px; } body #chatp .cb .chat-side { width: 34px; } body #chatp .cb input#ci { padding: 0 12px !important; } }
+
+/* 10.13: un solo panel, iconos primero */
+body #modal .sheet .ss-zones, body #room-root .sheet .ss-zones { display: flex; gap: 2px; margin: 34px 0 10px; padding: 4px; border-radius: 18px; }
+body #modal .sheet .ss-zones button, body #room-root .sheet .ss-zones button { position: relative; flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 0; border-radius: 14px !important; font-size: 0.66rem; }
+body .sheet .ss-zones svg.ssi { width: 22px; height: 22px; margin: 0; fill: none !important; stroke: currentColor; }
+body .sheet .ss-zones svg.ssi * { fill: none !important; }
+body .sheet .ss-zones .bdg { position: absolute; top: 2px; right: 4px; }
+body .sheet .ss-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+body #modal .sheet .ss-tiles .ss-tile, body #room-root .sheet .ss-tiles .ss-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border: 1px solid transparent; border-radius: 16px !important; background: none; color: #fff; font: 400 0.72rem var(--sys); letter-spacing: 0 !important; text-transform: none; text-align: center; text-decoration: none; cursor: pointer; }
+body .sheet .ss-tiles .ss-tile svg.ssi { width: 26px; height: 26px; margin: 0; fill: none !important; stroke: currentColor; }
+body .sheet .ss-tiles .ss-tile svg.ssi * { fill: none !important; }
+body #modal .sheet .ss-tiles .ss-tile.on, body #room-root .sheet .ss-tiles .ss-tile.on { border-color: var(--azul-linea); background: rgba(31, 63, 209, 0.55); }
+.ss-yo { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 0 8px; }
+.ss-yo > div { flex: 1; min-width: 0; }
+body .sheet .ss-yo h2 { margin: 0; padding: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+body .sheet .ss-yo p { margin: 2px 0 0; font-size: 0.78rem; }
+body #room-root .sheet .ss-yo .ss-yo-foto, body #modal .sheet .ss-yo .ss-yo-foto { position: relative; flex: none; width: 60px; height: 60px; padding: 0; }
+.ss-yo-foto img, .ss-yo-foto .av { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.ss-yo-foto em { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #1f3fd1; display: flex; align-items: center; justify-content: center; }
+.ss-yo-foto em svg.ssi { width: 15px; height: 15px; margin: 0; }
+
+/* Inicio con cuenta */
+#tour .tr-body { position: relative; }
+#lobby-wrap .ss-campana { position: absolute; top: 10px; right: 10px; z-index: 3; width: 48px; height: 48px; padding: 0; justify-content: center; }
+body #tour .ss-perfil-nombre { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 10px; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.ss-perfil-nombre svg { width: 18px; height: 18px; opacity: 0.6; }
+body #tour .ss-entrar { flex: none; width: 100%; margin: 0 0 10px; padding: 12px; font-weight: 700; }
+.ss-pie { display: flex; flex: none; justify-content: space-around; margin: 14px 0 4px; }
+body #tour .ss-pie button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; min-height: 56px; border: 0; background: none; color: #fff; font: 300 0.72rem var(--sys); cursor: pointer; }
+.ss-pie svg { width: 24px; height: 24px; }
+body.ss-instalada #tour .ss-pie .ss-pwa-i { display: none; }
+body #modal .sheet .ss-zones button, body #room-root .sheet .ss-zones button, body #modal .sheet .ss-tiles .ss-tile, body #room-root .sheet .ss-tiles .ss-tile { text-transform: none !important; letter-spacing: 0 !important; }
+body #modal .sheet .ss-zones button[aria-current="true"], body #room-root .sheet .ss-zones button[aria-current="true"] { background: #1f3fd1 !important; color: #fff !important; }
+/* Tarjeta "Antes de entrar" centrada en pantallas angostas */
+#room-root .pre-bottom-card { box-sizing: border-box; width: 100%; min-width: 0; }
+#room-root .pre-actions, body #room-root #room-prejoin-slot .pre-actions .tr-b { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; }
+body #modal .sheet .ss-zones button span, body #room-root .sheet .ss-zones button span, body #modal .sheet .ss-tiles .ss-tile span, body #room-root .sheet .ss-tiles .ss-tile span { text-transform: none !important; letter-spacing: 0 !important; }

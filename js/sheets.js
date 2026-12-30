@@ -1269,10 +1269,39 @@ export class ChatHudController {
   }
 }
 
-// Tres zonas en el mismo panel, para no confundir sala, app y cuenta
-function zonesHtml(current) {
-  return `<nav class="ss-zones">${[['suite', 'Sala'], ['app', 'App'], ['acct', 'Cuenta']]
-    .map(([k, l]) => `<button type="button" data-zone="${k}" aria-current="${k === current}">${l}</button>`)
+// Un solo panel en la sala: una fila de pestañas con icono, sin subpestañas
+const TI = (d) => `<svg class="ssi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  yo: TI('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6 8-6s7.200 1.8 8 6"/>'),
+  pantalla: TI('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>'),
+  sala: TI('<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.6-3.800 3.200-5.500 6.500-5.500s5.900 1.700 6.5 5.500M16 4.800a3.500 3.500 0 0 1 0 6.500M18 15c2 .7 3.200 2.3 3.500 5"/>'),
+  anfitrion: TI('<path d="M12 3l8 3v5c0 5-3.5 8.500-8 10-4.500-1.500-8-5-8-10V6z"/>'),
+  chat: TI('<path d="M4 5h16v11H10l-6 4z"/>'),
+  app: TI('<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 17.500h2"/>'),
+  lapiz: TI('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
+  camara: TI('<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.2"/>'),
+  libre: TI('<circle cx="12" cy="12" r="8"/><path d="M8.5 12.500l2.500 2.500 4.500-5"/>'),
+  vuelvo: TI('<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>'),
+  pausa: TI('<circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/>'),
+  no: TI('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>'),
+  mano: TI('<path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V14c0 4-2.5 7-6.5 7-3 0-4.500-1.500-6-4l-2-3.500c-.8-1.500 1-2.5 2-1.300z"/>'),
+  salir: TI('<path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/>'),
+  panel: TI('<path d="M5 20V11M12 20V4M19 20v-6"/>'),
+  perfiles: TI('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 7-2 8 0"/>'),
+  persona: TI('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6 8-6s7.200 1.800 8 6"/>'),
+  reconectar: TI('<path d="M20 12a8 8 0 1 1-2.400-5.700M20 4v4h-4"/>'),
+  sonido: TI('<path d="M5 9h3l5-4v14l-5-4H5zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>'),
+  doc: TI('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>'),
+  candado: TI('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  correo: TI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
+};
+
+function zonesHtml(current, { isHost = false, waiting = 0 } = {}) {
+  const zonas = [['acct', '', 'Cuenta', I.yo], ['suite', 'av', 'Pantalla', I.pantalla], ['suite', 'room', 'Sala', I.sala]];
+  if (isHost) zonas.push(['suite', 'host', 'Anfitrión', I.anfitrion]);
+  zonas.push(['app', 'chat', 'Chat', I.chat], ['app', 'app', 'App', I.app]);
+  return `<nav class="ss-zones">${zonas
+    .map(([z, t, l, ico]) => `<button type="button" data-zone="${z}"${t ? ` data-ztab="${t}"` : ''} aria-current="${`${z}:${t}` === current}">${ico}<span>${l}</span>${t === 'host' && waiting ? `<i class="bdg">${waiting}</i>` : ''}</button>`)
     .join('')}</nav>`;
 }
 
@@ -1475,16 +1504,6 @@ export function renderRoomSheetHtml(sheet, ctx) {
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
         <h2 id="sh">Sala · ${peers.length}${self?.role === 'host' && roomCapacity < 100 ? `/${roomCapacity}` : ''}</h2>
         <div id="sf">
-          ${
-            isHost
-              ? `<div class="row">
-                  <span><b>Invitar</b><small>${
-                    isRoomFull ? `Sala llena` : 'Enlace o código'
-                  }</small></span>
-                  <button type="button" class="orb sm active-mint" ${isRoomFull ? 'disabled' : ''} data-act="open-invite" aria-label="Invitar">${iconInvite()}</button>
-                </div>`
-              : ''
-          }
           ${isHost ? '<div class="px-row"><button type="button" class="px" data-host="muteMic">Silenciar micros</button><button type="button" class="px" data-host="allowMic">Permitir micros</button></div>' : ''}
           ${orderedPeers
             .map((p) => {
@@ -1545,141 +1564,38 @@ export function renderRoomSheetHtml(sheet, ctx) {
     `;
   }
 
-  if (sheet === 'view') {
-    const { fitContain, screenSharing, viewMode = 'grid', facingMode = 'user', orientation = 'auto' } = ctx;
-    const canDisplay = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia);
-    return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Vista y Pantalla</h2>
-        <div id="sf">
-          <div class="cs-row" style="margin-bottom:10px">
-            <div class="cs-label"><b>Modo de sala</b></div>
-            <div class="cs-seg">
-              ${[
-                ['grid', 'Cuadrícula'],
-                ['focus', 'Destacado'],
-                ['cinema', 'Panorama'],
-              ]
-                .map(
-                  ([k, lbl]) =>
-                    `<button type="button" class="${viewMode === k ? 'on' : ''}" data-view-mode="${k}">${lbl}</button>`,
-                )
-                .join('')}
-            </div>
-          </div>
-          <div class="cs-row" style="margin-bottom:10px">
-            <div class="cs-label"><b>Orientación</b></div>
-            <div class="cs-seg">
-              ${[
-                ['auto', 'Auto'],
-                ['landscape', 'Horizontal'],
-                ['portrait', 'Vertical'],
-              ]
-                .map(
-                  ([k, lbl]) =>
-                    `<button type="button" class="${orientation === k ? 'on' : ''}" data-view-orient="${k}">${lbl}</button>`,
-                )
-                .join('')}
-            </div>
-          </div>
-          <div class="row">
-            <span><b>Ajuste de video</b><small>${fitContain ? 'Completo' : 'Llenar'}</small></span>
-            <button type="button" class="orb sm ${!fitContain ? 'active-mint' : ''}" aria-pressed="${!fitContain}" data-view="full">${iconFit()}</button>
-          </div>
-          <div class="row">
-            <span><b>Voltear cámara</b><small>${facingMode === 'environment' ? 'Trasera' : 'Frontal'}</small></span>
-            <button type="button" class="orb sm ${facingMode === 'environment' ? 'active-mint' : ''}" data-view="flip">${iconSwap()}</button>
-          </div>
-        </div>
-      </section>
-    `;
-  }
-
-  if (sheet === 'mod') {
-    const { meta, endRoomArmed } = ctx;
-    const locked = Boolean(meta?.locked);
-    const waitingRoom = Boolean(meta?.waitingRoom);
-    const hasEmitter = Boolean(meta?.emitterPeerId);
-    return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        <h2 id="sh">Administración</h2>
-        <div id="sf">
-          ${(ctx.waiting || [])
-            .map(
-              (w) => `<div class="row">
-                  <span><b>${esc(w.name)}</b><small>Quiere entrar</small></span>
-                  <button type="button" class="wait-btn p" data-admit="${esc(w.peerId)}">Admitir</button>
-                  <button type="button" class="wait-btn" data-reject="${esc(w.peerId)}">No</button>
-                </div>`,
-            )
-            .join('')}
-          ${
-            hasEmitter
-              ? `<div class="row">
-                  <span><b>Liberar escenario</b></span>
-                  <button type="button" class="orb sm active-mint" data-mod="releaseEmitter">${iconBroadcastPro(true)}</button>
-                </div>`
-              : ''
-          }
-          <div class="row">
-            <span><b>Bloquear sala</b><small>${locked ? 'Activa' : 'Abierta'}</small></span>
-            <button type="button" class="orb sm ${locked ? 'active-mint' : ''}" aria-pressed="${locked}" data-mod="lock">${iconLock(!locked)}</button>
-          </div>
-          <div class="row">
-            <span><b>Sala de espera</b><small>${waitingRoom ? 'Aprobación manual' : 'Entrada directa'}</small></span>
-            <button type="button" class="orb sm ${waitingRoom ? 'active-mint' : ''}" aria-pressed="${waitingRoom}" data-mod="waitingRoom">${iconShield()}</button>
-          </div>
-          <div class="row">
-            <span><b style="color:var(--danger)">Cerrar SUITE para todos</b></span>
-            <button type="button" class="orb sm rm ${endRoomArmed ? 'arm' : ''}" data-mod="endRoom">${iconLeave()}</button>
-          </div>
-        </div>
-      </section>
-    `;
-  }
-
   if (sheet === 'acct') {
-    const { self, user, nameInput, editingName, draftName, avatar } = ctx;
+    const { self, user, nameInput, editingName, draftName, avatar, waiting = [] } = ctx;
     const displayName = self?.name || nameInput || 'Invitado';
+    const estados = [['', 'Libre', I.libre, 'Disponible'], ['Vuelvo enseguida', 'Vuelvo', I.vuelvo], ['En pausa', 'Pausa', I.pausa], ['No disponible', 'Ocupado', I.no]];
     return `
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="Mi cuenta">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        ${zonesHtml('acct')}
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-          ${
-            avatar
-              ? `<img src="${esc(avatar)}" alt="${esc(displayName)}" width="48" height="48" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(79, 107, 224,0.45)" />`
-              : `<i class="av" style="width:48px;height:48px;font-size:1.25rem">${esc((displayName || 'S').charAt(0).toUpperCase())}</i>`
-          }
-          <div>
-            <h2 id="sh" style="margin:0;padding:0;font-size:1.15rem">${esc(displayName)}</h2>
-            <p id="sp" style="margin:2px 0 0;font-size:0.78rem">${esc(user?.plan || (self?.role === 'host' ? 'Anfitrión' : 'Invitado'))}</p>
-          </div>
+        ${zonesHtml('acct:', { isHost: self?.role === 'host', waiting: waiting.length })}
+        <div class="ss-yo">
+          <button type="button" class="orb ss-yo-foto" data-act="edit-avatar" aria-label="Foto de perfil">
+            ${avatar ? `<img src="${esc(avatar)}" alt="" />` : `<i class="av">${esc((displayName || 'S').charAt(0).toUpperCase())}</i>`}<em>${I.camara}</em>
+          </button>
+          <div><h2>${esc(displayName)}</h2><p>${esc(user?.plan || (self?.role === 'host' ? 'Anfitrión' : 'Invitado'))}</p></div>
+          <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : I.lapiz}</button>
         </div>
         <div id="sf">
-          ${user?.role === 'admin' ? '<button type="button" class="row ss-opt ss-owner" data-act="open-admin"><span><b>Panel del dueño</b><small>Salas, cuentas y reportes</small></span></button><a class="row ss-opt ss-owner" href="/men/#dueno" style="text-decoration:none;color:inherit"><span><b>Perfiles MEN</b><small>Aprobar, cobrar y quitar</small></span></a>' : ''}
-          <div class="row">
-            <span><b>Nombre</b><small>${esc(displayName)}</small></span>
-            <button type="button" class="orb sm" data-act="${editingName ? 'cancel-name' : 'edit-name'}" aria-label="Editar nombre">${editingName ? iconClose() : iconUsers()}</button>
-          </div>
           ${
             editingName
-              ? `<form id="room-name-form" style="display:flex;gap:8px;margin-top:4px;margin-bottom:8px">
+              ? `<form id="room-name-form" style="display:flex;gap:8px;margin-bottom:8px">
                   <input id="room-draft-name" type="text" maxlength="24" value="${esc(draftName)}" placeholder="Tu nombre" style="flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys);outline:none" />
                   <button type="submit" style="padding:0 14px;border-radius:12px;border:0;background:var(--green);color:var(--ink);font:600 0.88rem var(--sys);cursor:pointer">Guardar</button>
                 </form>`
               : ''
           }
-          ${avatar ? '<button type="button" class="row ss-opt" data-act="remove-avatar"><span><b>Quitar foto</b><small>Vuelves a la S</small></span></button>' : ''}
-          <h3 class="ss-group">Tu estado</h3>
-          <div class="px-row">${['Disponible', 'Vuelvo enseguida', 'En pausa', 'No disponible'].map((t) => `<button type="button" class="px ${(self?.status || 'Disponible') === t ? 'on' : ''}" data-status="${t === 'Disponible' ? '' : t}">${t}</button>`).join('')}</div>
-          <button type="button" class="row ss-opt" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}"><span><b>Pedir la palabra</b><small>${self?.handRaised ? 'Tu mano está arriba' : 'Levanta la mano'}</small></span><i class="ss-sw"></i></button>
-          ${user ? '<button type="button" class="row ss-opt" data-act="logout"><span><b>Cerrar sesión</b><small>Solo tu cuenta, sigues en la sala</small></span></button>' : ''}
-          <div class="row">
-            <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Sin foto'}</small></span>
-            <button type="button" class="orb sm ${avatar ? 'active-mint' : ''}" data-act="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
+          <div class="ss-tiles">
+            ${estados.map(([v, l, ico, full]) => `<button type="button" class="ss-tile ${(self?.status || '') === v ? 'on' : ''}" data-status="${v}" aria-label="${full || v}">${ico}<span>${l}</span></button>`).join('')}
+          </div>
+          <div class="ss-tiles">
+            <button type="button" class="ss-tile ${self?.handRaised ? 'on' : ''}" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}">${I.mano}<span>${self?.handRaised ? 'Bajar mano' : 'Pedir palabra'}</span></button>
+            ${avatar ? `<button type="button" class="ss-tile" data-act="remove-avatar">${I.camara}<span>Quitar foto</span></button>` : ''}
+            ${user?.role === 'admin' ? `<button type="button" class="ss-tile" data-act="open-admin">${I.panel}<span>Panel dueño</span></button><a class="ss-tile" href="/men/#dueno">${I.perfiles}<span>Perfiles MEN</span></a>` : ''}
+            ${user ? `<button type="button" class="ss-tile" data-act="logout">${I.salir}<span>Cerrar sesión</span></button>` : ''}
           </div>
         </div>
       </section>
@@ -1704,25 +1620,19 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="cs-row"><div class="cs-label"><b>${title}</b></div>
             <div class="cs-seg">${options.map(([k, l]) => `<button type="button" class="${current === k ? 'on' : ''}" ${attr}="${k}">${l}</button>`).join('')}</div>
           </div>`;
-    const link = (href, title, sub) => `<a class="row ss-opt" href="${href}" target="_blank" rel="noopener"><span><b>${title}</b><small>${sub}</small></span>${chev}</a>`;
-    const sheetHtml = (title, sub, tabs, tabAttr, tab, body) => `
-      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+    const tile = (label, ico, act, extra = '') => `<button type="button" class="ss-tile" data-act="${act}" ${extra}>${ico}<span>${label}</span></button>`;
+    const enlace = (href, label, ico) => `<a class="ss-tile" href="${href}" target="_blank" rel="noopener">${ico}<span>${label}</span></a>`;
+    const sheetHtml = (current, label, content) => `
+      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="${label}">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        ${zonesHtml(sheet)}
-        <h2 id="sh">${title}</h2>
-        <p id="sp">${sub}</p>
-        <div class="suite-tabs" role="tablist">
-          ${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" ${tabAttr}="${k}">${l}</button>`).join('')}
-        </div>
-        <div id="sf">${body}
+        ${zonesHtml(current, { isHost, waiting: waiting.length })}
+        <div id="sf">${content}
         </div>
       </section>
     `;
 
     if (sheet === 'suite') {
-      const tabs = [['av', 'Pantalla'], ['room', 'Sala']];
-      if (isHost) tabs.push(['host', waiting.length ? `Anfitrión (${waiting.length})` : 'Anfitrión']);
-      const tab = tabs.some(([k]) => k === ctx.suiteTab) ? ctx.suiteTab : 'av';
+      const tab = ctx.suiteTab === 'room' || (ctx.suiteTab === 'host' && isHost) ? ctx.suiteTab : 'av';
       const panels = {
         av: () =>
           seg('Orientación', 'data-view-orient', [['auto', 'Auto'], ['landscape', 'Horizontal'], ['portrait', 'Vertical']], orientation || 'auto') +
@@ -1734,11 +1644,11 @@ export function renderRoomSheetHtml(sheet, ctx) {
           toggle('Subtítulos', 'Lo que se dice, en texto', subtitlesActive, 'data-act="toggle-subtitles"'),
         room: () =>
           head(`Tu Suite · ${code || ''}`) +
-          row('Participantes', self?.role === 'host' && roomCapacity < 100 ? `${peers.length} de ${roomCapacity}` : `${peers.length}`, 'open-people') +
-          row('Copiar código', code || '', 'copy-code') +
-          head('Conexión') +
-          row('Reconectar cámara y micrófono', 'Si dejaron de verte u oírte', 'retry-media') +
-          row('Prueba de sonido', '', 'sound-test'),
+          '<div class="ss-tiles">' +
+          tile(`${peers.length}${isHost && roomCapacity < 100 ? ` de ${roomCapacity}` : ''} · Personas`, I.persona, 'open-people') +
+          tile('Reconectar', I.reconectar, 'retry-media', 'aria-label="Reconectar cámara y micrófono"') +
+          tile('Probar sonido', I.sonido, 'sound-test') +
+          '</div>',
         host: () =>
           (waiting.length > 1 ? '<div class="px-row"><button type="button" class="px" data-host="admitAll">Admitir a todos</button></div>' : '') +
           (waiting.length
@@ -1751,24 +1661,23 @@ export function renderRoomSheetHtml(sheet, ctx) {
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
       };
-      return sheetHtml('Esta sala', 'Solo cambia esta sala.', tabs, 'data-stab', tab, panels[tab]());
+      return sheetHtml(`suite:${tab}`, 'Ajustes de la sala', panels[tab]());
     }
 
-    const tabs = [['app', 'App'], ['chat', 'Chat']];
-    const tab = tabs.some(([k]) => k === ctx.appTab) ? ctx.appTab : 'app';
+    const tab = ctx.appTab === 'chat' ? 'chat' : 'app';
     const panels = {
       app: () =>
-        head('Avisos') +
-        toggle('Sonidos y avisos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
-        head('Aplicación') +
-        row('Actualizar app', `Versión ${APP_VERSION}`, 'app-update') +
-        head('Legal') +
-        link('/terminos.html', 'Términos', 'Reglas de uso, +18') +
-        link('/privacidad.html', 'Aviso de privacidad', 'Qué se guarda y qué no') +
-        link('mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE', 'Escríbenos', 'hola.spacesuite@protonmail.com'),
+        toggle('Sonidos', silentMode ? 'En silencio' : 'Activos', !silentMode, 'data-act="toggle-silent"') +
+        toggle('Avisos con la app cerrada', ctx.alerts ? 'Activados' : 'Apagados', ctx.alerts, 'data-act="toggle-bell"') +
+        '<div class="ss-tiles">' +
+        tile(`Actualizar v${APP_VERSION}`, I.reconectar, 'app-update') +
+        enlace('/terminos.html', 'Términos', I.doc) +
+        enlace('/privacidad.html', 'Privacidad', I.candado) +
+        enlace('mailto:hola.spacesuite@protonmail.com?subject=SPACE%20SUITE', 'Escríbenos', I.correo) +
+        '</div>',
       chat: () => `<div class="chat-settings" id="suite-chat">${chatSettingsHtml(chatSettings)}</div>`,
     };
-    return sheetHtml('La app', 'Se queda igual en cualquier sala.', tabs, 'data-atab', tab, panels[tab]());
+    return sheetHtml(`app:${tab}`, 'Ajustes de la app', panels[tab]());
   }
 
   if (sheet === 'tienda') {

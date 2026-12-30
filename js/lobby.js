@@ -2,24 +2,16 @@ import { loadPlans, newPlanView, planAction, plansHtml, priceTag } from './plans
 import { APP_VERSION, updateApp } from './update.js';
 import { alertsOn, toggleAlerts } from './push.js';
 import {
-  dob18,
   esc,
   iconBack,
   iconBell,
   iconCam,
   iconChart,
-  iconCheck,
   iconClose,
   iconDownload,
-  iconEye,
-  iconHeartbeat,
   iconInvite,
   iconLeave,
-  iconReaction,
-  iconShare,
-  iconShield,
   iconSuperKey,
-  iconUsers,
   playSpatialHeartbeatSound,
   playSound,
 } from './icons.js';
@@ -326,42 +318,30 @@ export class LobbyController {
       body = `
         <div class="tr-body">
           <p class="ss-marca"><svg viewBox="128 82 260 346" fill="#fff" aria-hidden="true"><path d="M240 87 L225 89 L220 91 L214 91 L193 98 L172 110 L154 127 L148 135 L140 151 L140 155 L138 158 L135 171 L134 194 L137 212 L142 227 L149 239 L160 251 L172 260 L190 269 L196 270 L211 276 L216 276 L235 282 L245 283 L257 287 L273 290 L294 300 L302 308 L306 316 L307 330 L305 338 L297 350 L283 359 L268 362 L246 362 L232 359 L223 355 L211 344 L206 335 L202 314 L199 310 L134 310 L130 316 L130 327 L134 349 L141 367 L151 382 L164 395 L172 401 L190 411 L215 419 L247 423 L268 423 L297 419 L317 413 L344 398 L359 384 L368 371 L373 361 L378 344 L380 332 L380 309 L376 288 L372 278 L359 259 L337 242 L323 235 L303 228 L299 228 L256 216 L247 215 L227 208 L216 200 L209 189 L208 175 L210 168 L215 160 L227 151 L246 146 L261 146 L280 151 L293 161 L299 172 L302 189 L305 193 L308 194 L368 194 L373 190 L374 180 L370 156 L363 139 L355 127 L336 109 L319 99 L296 91 L269 87Z"/></svg>SPACE SUITE</p>
-          <button type="button" class="ss-campana${alertsOn() ? ' on' : ''}" data-act="bell" aria-pressed="${alertsOn()}">
-            ${iconBell(!alertsOn())}<span>${alertsOn() ? 'Avisos activados' : 'Activar avisos'}</span>
+          <button type="button" class="ss-campana${alertsOn() ? ' on' : ''}" data-act="bell" aria-pressed="${alertsOn()}" aria-label="${alertsOn() ? 'Avisos activados' : 'Activar avisos'}">
+            ${iconBell(!alertsOn())}
           </button>
           <div class="ss-perfil">
-            <button type="button" class="ss-perfil-foto" data-sheet="avatar" aria-label="Poner o cambiar mi foto">
+            <button type="button" class="ss-perfil-foto" data-sheet="${avatar ? 'acct' : 'avatar'}" aria-label="${avatar ? 'Mi cuenta' : 'Poner mi foto'}">
               ${avatar ? `<img src="${esc(avatar)}" alt="" />` : '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/></svg>'}
               <i><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path fill-rule="evenodd" d="M9 4h6l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3.4zm3 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></i>
             </button>
-            <b>${esc(u.name)}</b>
+            <button type="button" class="ss-perfil-nombre" data-sheet="acct" aria-label="Mi cuenta"><b>${esc(u.name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             <small>${esc(u.plan)}</small>
-            <button type="button" class="ss-perfil-link" data-sheet="${avatar ? 'acct' : 'avatar'}">${avatar ? 'Te ves muy bien · ver mi perfil' : 'Pon tu foto, tu gente quiere verte'}</button>
           </div>
 
-          <div style="display:flex;gap:10px;margin-bottom:12px">
-            <button type="button" class="tr-b" data-act="enter-suite" style="flex:1;padding:12px;font-size:0.95rem;font-weight:700">Entrar a mi SUITE</button>
-            <button type="button" class="btn-superkey" data-act="open-superkey">
-              ${iconSuperKey()}
-              <span>SUPER KEY</span>
-            </button>
-          </div>
+          <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi SUITE</button>
 
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            <button type="button" class="lb-t" data-go="plans">${iconUsers()}<span>Tu llave</span></button>
+            <button type="button" class="lb-t" data-act="open-superkey">${iconSuperKey()}<span>SUPER KEY</span></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
           </div>
 
           <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">
             <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Clave ${esc(u.suitePass)} · toca para copiar</small>
           </button>
-          <div class="ss-app">
-            <button type="button" class="lb-t ss-pwa-i" data-pwa="install">${iconDownload()}<span>Instalar app</span></button>
-            <button type="button" class="lb-t" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Comparte la app</span></button>
-          </div>
-
           <div class="ss-duo">
           <button type="button" class="ss-panel" data-go="plans">
             <b>Tu llave abre la noche</b><small>Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.</small>
@@ -387,8 +367,12 @@ export class LobbyController {
           </div>
           </div>
 
-          <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
-          <button type="button" class="ss-ver" data-act="logout">Cerrar sesión</button>
+          <div class="ss-pie">
+            <button type="button" data-pwa="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.800 4M15.400 6.5l-6.800 4"/></svg><span>Compartir</span></button>
+            <button type="button" class="ss-pwa-i" data-pwa="install">${iconDownload()}<span>Instalar</span></button>
+            <button type="button" data-act="app-update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.400-5.700M20 4v4h-4"/></svg><span>v${APP_VERSION}</span></button>
+            <button type="button" data-act="logout">${iconLeave()}<span>Salir</span></button>
+          </div>
         </div>
       `;
     } else if (sc === 'code') {
@@ -515,13 +499,13 @@ export class LobbyController {
           <div id="sf">
             <div class="row">
               <span><b>Foto de perfil</b><small>${avatar ? 'Personalizada' : 'Subir o capturar'}</small></span>
-              <button type="button" class="orb sm" data-lsh="edit-avatar" aria-label="Foto de perfil">${iconCam()}</button>
+              <button type="button" class="orb sm" data-lsh="edit-avatar" aria-label="Foto de perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></button>
             </div>
             <div class="row">
               <span><b>Nombre</b><small>${this.editingName ? 'Mínimo 2 letras' : esc(u.name)}</small></span>
               <button type="button" class="orb sm" data-lsh="${this.editingName ? 'cancel-name' : 'edit-name'}" aria-label="${
                 this.editingName ? 'Cancelar' : 'Editar nombre'
-              }">${this.editingName ? iconClose() : iconUsers()}</button>
+              }">${this.editingName ? iconClose() : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>'}</button>
             </div>
             ${
               this.editingName
@@ -532,8 +516,6 @@ export class LobbyController {
                 : ''
             }
             <div class="row"><span><b>Sonidos y avisos</b><small>Alertas, volumen y pantalla</small></span><button type="button" class="orb sm" data-lsh="prefs">${iconBell()}</button></div>
-            <div class="row"><span><b>Compartir app</b></span><button type="button" class="orb sm" data-lsh="shareapp">${iconShare()}</button></div>
-            <div class="row"><span><b style="color:var(--danger)">Cerrar sesión</b></span><button type="button" class="orb sm rm" data-lsh="logout">${iconLeave()}</button></div>
           </div>
         </section>
       `;
@@ -569,10 +551,6 @@ export class LobbyController {
             <div class="row">
               <span><b>Vibración háptica</b><small>${this.prefs.vib ? 'Activa' : 'Apagada'}</small></span>
               <button type="button" class="orb sm ${this.prefs.vib ? 'active-mint' : ''}" data-pref="vib">${iconBell(!this.prefs.vib)}</button>
-            </div>
-            <div class="row">
-              <span><b>Notificaciones reales</b><small>${notifLabel}</small></span>
-              <button type="button" class="orb sm ${notifPerm === 'granted' ? 'active-mint' : ''}" data-act="req-notif" ${notifPerm === 'unsupported' ? 'disabled' : ''}>${iconBell(notifPerm === 'denied')}</button>
             </div>
             <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
               <b>Orientación de sala</b>
