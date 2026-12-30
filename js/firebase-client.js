@@ -78,3 +78,30 @@ export async function signOutFirebase() {
     // ignore sign-out errors
   }
 }
+
+// MEN•SUITE usa una sesión de Google aparte, que no toca la de SpaceSuite
+let menAuth = null;
+
+export async function preloadMenGoogle() {
+  if (menAuth) return;
+  await getFirebaseAuth();
+  if (menAuth) return;
+  const auth = sdk.getAuth(sdk.initializeApp(cachedConfig, 'men'));
+  await sdk.setPersistence(auth, sdk.inMemoryPersistence);
+  menAuth = auth;
+}
+
+export async function menGoogleToken() {
+  await preloadMenGoogle();
+  const provider = new sdk.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const result = await sdk.signInWithPopup(menAuth, provider);
+    const token = await result.user.getIdToken();
+    await sdk.signOut(menAuth);
+    return token;
+  } catch (error) {
+    if (String(error?.code || '') === 'auth/popup-blocked') throw new Error('Tu navegador bloqueó la ventana de Google.');
+    throw new Error('No se completó el acceso con Google.');
+  }
+}

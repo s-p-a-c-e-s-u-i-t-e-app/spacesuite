@@ -1,4 +1,5 @@
 // MEN: lista, perfiles, registro del modelo y revisión del dueño
+import { menGoogleToken, preloadMenGoogle } from './firebase-client.js';
 const $ = (s) => document.querySelector(s);
 const EJEMPLOS = [
   ['Diego', 'Tranquilo, de buena plática.'], ['Mateo', 'Relajado y directo.'], ['Adrián', 'Me gusta la charla de noche.'],
@@ -16,13 +17,22 @@ try {
   else invitacion = localStorage.getItem('men_ref') || '';
 } catch {}
 
-function token() {
-  try { return JSON.parse(localStorage.getItem('spacesuite_user_v2'))?.token || ''; } catch { return ''; }
+// Dos sesiones distintas: la de MEN (modelos) y la de SpaceSuite (solo el panel del dueño)
+function leer(clave) {
+  try { return JSON.parse(localStorage.getItem(clave)) || null; } catch { return null; }
 }
+let cuenta = leer('men_cuenta');
+function guardarCuenta(c) {
+  cuenta = c;
+  try { c ? localStorage.setItem('men_cuenta', JSON.stringify(c)) : localStorage.removeItem('men_cuenta'); } catch {}
+}
+let favoritos = new Set(leer('men_fav') || []);
+let soloFavoritos = false;
 
 async function api(path = '', body) {
   const headers = {};
-  if (token()) headers.Authorization = `Bearer ${token()}`;
+  const token = path.startsWith('/admin') ? leer('spacesuite_user_v2')?.token : cuenta?.token;
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers['Content-Type'] = 'application/json';
   let res;
   try {
@@ -71,20 +81,60 @@ async function comprimir(file, lado = 1280) {
 }
 
 // ---------- Lista y perfil ----------
+const clave = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 function pintarLista() {
-  const tarjeta = (href, src, nombre, ejemplo) =>
-    el('a', { href }, el('img', { src, alt: '', loading: 'lazy' }), ejemplo && el('span', { className: 'tag', textContent: 'Ejemplo' }), el('span', { textContent: nombre }));
-  $('#lista div').replaceChildren(
-    ...reales.map((p) => tarjeta(`#p-${p.id}`, `/api/men/photo/${p.photos[0]}`, p.name, false)),
-    ...EJEMPLOS.map(([nombre], i) => tarjeta(`#m${i + 1}`, `/assets/men/m${i + 1}.jpg`, nombre, true)),
-    el('a', { href: '#registro', className: 'tu' }, el('b', { textContent: 'Tu foto aquí' }), el('small', { textContent: 'Este espacio es para ti' })),
+  const busca = clave($('#buscar').value.trim());
+  const todos = [
+    ...reales.map((p) => ({ id: p.id, href: `#p-${p.id}`, src: `/api/men/photo/${p.photos[0]}`, nombre: p.name, bio: p.bio, ejemplo: false })),
+    ...EJEMPLOS.map(([nombre, bio], i) => ({ id: `m${i + 1}`, href: `#m${i + 1}`, src: `/assets/men/m${i + 1}.jpg`, nombre, bio, ejemplo: true })),
+  ];
+  const vistos = todos.filter((p) => (!soloFavoritos || favoritos.has(p.id)) && clave(`${p.nombre} ${p.bio}`).includes(busca));
+  $('#lista .rejilla').replaceChildren(
+    ...vistos.map((p) => el('a', { href: p.href }, el('img', { src: p.src, alt: '', loading: 'lazy' }),
+      p.ejemplo && el('span', { className: 'tag', textContent: 'Ejemplo' }),
+      favoritos.has(p.id) && el('span', { className: 'fav', textContent: '♥' }),
+      el('span', { textContent: p.nombre }))),
+    ...(busca || soloFavoritos ? [] : [el('a', { href: '#registro', className: 'tu' }, el('b', { textContent: 'Tu foto aquí' }), el('small', { textContent: 'Este espacio es para ti' }))]),
   );
+  $('#vacio').textContent = vistos.length ? '' : soloFavoritos ? 'Aún no tienes favoritos.' : 'No encontramos a nadie con esa búsqueda.';
 }
+
+$('#buscar').oninput = pintarLista;
+for (const [id, valor] of [['#todos', false], ['#favs', true]]) {
+  $(id).onclick = () => {
+    soloFavoritos = valor;
+    $('#todos').classList.toggle('on', !valor);
+    $('#favs').classList.toggle('on', valor);
+    pintarLista();
+  };
+}
+
+let enVista = '';
+function pintarCorazon() {
+  $('#guardar').textContent = favoritos.has(enVista) ? '♥ Guardado' : '♡ Guardar';
+}
+$('#guardar').onclick = () => {
+  favoritos.has(enVista) ? favoritos.delete(enVista) : favoritos.add(enVista);
+  try { localStorage.setItem('men_fav', JSON.stringify([...favoritos])); } catch {}
+  pintarCorazon();
+  pintarLista();
+};
+
+async function compartir(url, aviso) {
+  try {
+    if (navigator.share) await navigator.share({ title: 'MEN•SUITE +18', url });
+    else { await navigator.clipboard.writeText(url); aviso.textContent = 'Enlace copiado.'; }
+  } catch (err) { if (err.name !== 'AbortError') aviso.textContent = `Copia este enlace: ${url}`; }
+}
+$('#enlace').onclick = () => compartir(`${location.origin}/men/${location.hash}`, $('#msgPerfil'));
 
 function pintarPerfil(n, id) {
   const real = id ? reales.find((p) => p.id === id) : null;
   if (id && !real) { location.replace('#'); return; }
   actual = real;
+  enVista = real ? real.id : `m${n}`;
+  pintarCorazon();
   const fotos = real ? real.photos.map((f) => `/api/men/photo/${f}`) : [`/assets/men/m${n}.jpg`];
   const galeria = $('#fotos');
   galeria.replaceChildren(...fotos.map((src) => el('img', { src, alt: 'Foto del perfil', onclick: () => ampliar(src) })));
@@ -190,12 +240,7 @@ function pintarEstado(p) {
     const link = `${location.origin}/men/?ref=${p.invite.code}#registro`;
     texto('Invita a otro modelo: cuando pague 7 días o más, ganas 7 días y él 3. Hasta 4 premios cada 30 días.');
     if (p.invite.bonus) texto(`Tienes ${p.invite.bonus} días gratis para tu siguiente pago.`);
-    ficha.append(boton('Invitar', async () => {
-      try {
-        if (navigator.share) await navigator.share({ title: 'MEN•SUITE +18', url: link });
-        else { await navigator.clipboard.writeText(link); msg.textContent = 'Enlace copiado.'; }
-      } catch (err) { if (err.name !== 'AbortError') msg.textContent = `Copia este enlace: ${link}`; }
-    }));
+    ficha.append(boton('Invitar', () => compartir(link, msg)));
   }
 
   // La baja pide un segundo toque
@@ -211,23 +256,47 @@ function pintarEstado(p) {
 }
 
 let cargandoRegistro = false;
+function sinCuenta() {
+  $('#form').hidden = true;
+  $('#miEstado').replaceChildren();
+  $('#acceso').hidden = false;
+  $('#sesion').hidden = true;
+  preloadMenGoogle().catch(() => {});
+}
+
 async function pintarRegistro() {
   if (cargandoRegistro) return;
   cargandoRegistro = true;
-  const sinCuenta = () => {
-    $('#form').hidden = true;
-    $('#miEstado').replaceChildren(el('div', { className: 'ficha' },
-      el('p', { textContent: 'Para registrarte, primero entra con Google en SpaceSuite y regresa aquí.' }),
-      el('a', { className: 'b p', href: '/', textContent: 'Entrar con Google' })));
-  };
   try {
-    if (!token()) sinCuenta();
-    else if ($('#form').hidden) pintarEstado((await api('/me')).profile);
+    if (!cuenta) { sinCuenta(); return; }
+    $('#acceso').hidden = true;
+    $('#sesion').hidden = false;
+    $('#correo').textContent = cuenta.email;
+    if ($('#form').hidden) pintarEstado((await api('/me')).profile);
   } catch (err) {
-    if (err.status === 401) sinCuenta();
+    if (err.status === 401) { guardarCuenta(null); sinCuenta(); }
     else $('#msg').textContent = err.message;
   } finally { cargandoRegistro = false; }
 }
+
+$('#entrar').onclick = async () => {
+  const msg = $('#msg');
+  msg.textContent = '';
+  try {
+    const google = await menGoogleToken();
+    const res = await fetch('/api/men/login', { method: 'POST', headers: { Authorization: `Bearer ${google}` } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.token) throw new Error(data.error || 'No se pudo entrar.');
+    guardarCuenta({ token: data.token, email: data.email });
+    await pintarRegistro();
+  } catch (err) { msg.textContent = err.message; }
+};
+$('#salir').onclick = () => {
+  guardarCuenta(null);
+  $('#form').reset();
+  $('#msg').textContent = '';
+  sinCuenta();
+};
 
 $('#otro').onclick = pedirCodigo;
 $('#form').onsubmit = async (e) => {
@@ -334,7 +403,7 @@ async function pintarDueno() {
     pintarCola(await api('/admin'));
     $('#msgDueno').textContent = '';
   } catch (err) {
-    $('#msgDueno').textContent = err.status === 401 ? 'Entra con tu cuenta de Google en SpaceSuite y regresa aquí.' : err.message;
+    $('#msgDueno').textContent = err.status === 401 ? 'Entra con tu cuenta de dueño en SpaceSuite y regresa aquí.' : err.message;
   }
 }
 
@@ -346,8 +415,10 @@ function ver() {
   const h = location.hash;
   const n = Number((h.match(/^#m([1-9])$/) || [])[1]);
   const id = (h.match(/^#p-([0-9a-f-]{36})$/) || [])[1];
-  const vista = h === '#dueno' ? 'dueno' : !adulto ? 'puerta' : h === '#registro' ? 'registro' : n || id ? 'perfil' : 'lista';
-  for (const s of ['puerta', 'lista', 'perfil', 'registro', 'dueno']) $(`#${s}`).hidden = s !== vista;
+  const vista = h === '#dueno' ? 'dueno' : !adulto ? 'puerta' : h === '#registro' ? 'registro' : h === '#ayuda' ? 'ayuda' : n || id ? 'perfil' : 'lista';
+  for (const s of ['puerta', 'lista', 'perfil', 'registro', 'ayuda', 'dueno']) $(`#${s}`).hidden = s !== vista;
+  $('#menu').hidden = !['lista', 'registro', 'ayuda'].includes(vista);
+  for (const a of document.querySelectorAll('#menu nav a')) a.classList.toggle('on', a.dataset.v === vista);
   if (vista === 'perfil') pintarPerfil(n, id);
   if (vista === 'registro') pintarRegistro();
   if (vista === 'dueno') pintarDueno();

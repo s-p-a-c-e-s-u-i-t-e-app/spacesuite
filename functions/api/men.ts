@@ -3,7 +3,9 @@ import { requireAuth } from '../_shared/auth.ts';
 import { jsonResponse, type D1Database, type PagesContext, type PagesEnv } from '../_shared/cf.ts';
 import { isOwner } from '../_shared/share-slots.ts';
 import { cleanJpeg } from '../_shared/share-photos.ts';
-import { addAuditEvent } from '../_shared/store.ts';
+import { addAuditEvent, getAuthSecret } from '../_shared/store.ts';
+import { signTokenPayload, verifyTokenPayload } from '../_shared/crypto.ts';
+import { verifyGoogleToken } from './auth/firebase.ts';
 
 // 0 = prueba de lanzamiento: $1 por 7 días, una sola vez por cuenta y por número
 export const MEN_PRICES: Record<number, number> = { 0: 1, 7: 259, 14: 399, 28: 599 };
@@ -107,6 +109,30 @@ function tooMany(key: string, max: number): boolean {
   return h.n > max;
 }
 
+const bearer = (request: Request) => (request.headers.get('Authorization') || '').replace(/^Bearer /, '').trim();
+
+// Las cuentas de MEN son aparte: su sesión no sirve en SpaceSuite ni al revés
+async function menUser(env: PagesEnv, request: Request): Promise<{ id: string; email: string } | null> {
+  const p = await verifyTokenPayload<{ sub?: string; email?: string; scope?: string; exp?: number }>(bearer(request), await getAuthSecret(env));
+  if (!p?.sub || p.scope !== 'men' || !p.email || !p.exp || p.exp < Date.now()) return null;
+  return { id: p.sub, email: p.email };
+}
+
+async function menLogin(env: PagesEnv, db: D1Database, request: Request) {
+  const google = await verifyGoogleToken(bearer(request));
+  if (!google) return fail('No se pudo comprobar tu cuenta de Google.', 401);
+  const id = `men:${await hashOf(`user:${google.email}`)}`;
+  // Quien se registró antes de separar las cuentas conserva su perfil
+  const old = await one(db, "SELECT user_id FROM men_profiles WHERE email = ? AND user_id NOT LIKE 'men:%'", google.email);
+  if (old) {
+    for (const t of ['men_profiles', 'men_codes', 'men_referrals', 'men_trials', 'men_paid']) {
+      await run(db, `UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = ?`, id, String(old.user_id));
+    }
+  }
+  const token = await signTokenPayload({ sub: id, email: google.email, scope: 'men', exp: Date.now() + 14 * DAY }, await getAuthSecret(env));
+  return jsonResponse({ ok: true, token, email: google.email });
+}
+
 const ipKey = (request: Request) => hashOf(`men:${request.headers.get('CF-Connecting-IP') || 'local'}`);
 
 async function readBody(request: Request): Promise<Row> {
@@ -187,14 +213,27 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return jsonResponse({ ok: true });
   }
 
-  // ---------- Con cuenta ----------
-  const auth = await requireAuth(context);
-  if ('errorResponse' in auth) return auth.errorResponse;
-  const user = auth.user;
-  const uid = String(user.id);
-  const owner = user.role === 'admin' && isOwner(env, user.email);
+  if (method === 'POST' && path === 'login') {
+    if (tooMany(`l:${await ipKey(request)}`, 20)) return fail('Demasiados intentos. Espera unos minutos.', 429);
+    return menLogin(env, db, request);
+  }
 
-  if (method === 'GET' && path === 'me') return jsonResponse({ ok: true, profile: await mine(env, db, uid), owner });
+  // ---------- Con cuenta: la de MEN, o la de SpaceSuite solo para el dueño ----------
+  let user: { id: string; email: string };
+  let owner = false;
+  if (path.startsWith('admin')) {
+    const auth = await requireAuth(context);
+    if ('errorResponse' in auth) return auth.errorResponse;
+    user = { id: String(auth.user.id), email: auth.user.email };
+    owner = auth.user.role === 'admin' && isOwner(env, auth.user.email);
+  } else {
+    const men = await menUser(env, request);
+    if (!men) return fail('Entra a tu cuenta de MEN•SUITE.', 401);
+    user = men;
+  }
+  const uid = user.id;
+
+  if (method === 'GET' && path === 'me') return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
 
   // Código y gesto nuevos para la selfie
   if (method === 'POST' && path === 'task') {

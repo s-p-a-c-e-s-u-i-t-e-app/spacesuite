@@ -24,7 +24,7 @@ function decodePart(value: string): Record<string, any> {
   return JSON.parse(new TextDecoder().decode(fromBase64Url(value)));
 }
 
-async function verifyGoogleToken(token: string): Promise<{ email: string; name: string } | null> {
+export async function verifyGoogleToken(token: string): Promise<{ email: string; name: string } | null> {
   try {
     const [head, body, signature, extra] = token.split('.');
     if (!head || !body || !signature || extra !== undefined) return null;

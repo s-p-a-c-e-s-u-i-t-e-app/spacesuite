@@ -12,9 +12,9 @@ a,button{box-sizing:border-box;color:#fff;text-decoration:none;font:inherit}
 .logo{display:block;margin:0 auto}
 .b{display:block;min-width:240px;padding:14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:none;cursor:pointer}
 .b.p{background:#fff;border-color:#fff;color:#000}
-#lista div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-#lista div a{position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:14px}
-#lista div img{width:100%;height:100%;object-fit:cover}
+#lista .rejilla{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#lista .rejilla a{position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:14px}
+#lista .rejilla img{width:100%;height:100%;object-fit:cover}
 #lista span{position:absolute;inset:auto 0 0;padding:22px 8px 8px;background:linear-gradient(transparent,#000)}
 #perfil{padding:0 0 130px}
 .marco{position:relative}
@@ -32,7 +32,7 @@ dialog{box-sizing:border-box;width:100%;max-width:520px;margin:auto auto 0;borde
 dialog::backdrop{background:rgba(0,0,0,.7)}
 #visor{position:fixed;inset:0;z-index:5;background:#000;display:grid;place-items:center;cursor:zoom-out}#visor img{max-width:100%;max-height:100dvh}
 h2{margin:28px 0 8px;font-weight:500;font-size:1.1rem}
-#lista div a.tu{display:grid;place-content:center;gap:8px;padding:12px;border:1px dashed rgba(255,255,255,.35)}
+#lista .rejilla a.tu{display:grid;place-content:center;gap:8px;padding:12px;border:1px dashed rgba(255,255,255,.35)}
 .tu b{font-weight:500}.tu small{opacity:.75}
 ol,ul{margin:8px 0;padding-left:20px;text-align:left;line-height:1.5}li{margin:6px 0}
 .precios{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -51,15 +51,32 @@ label.si{display:flex;gap:10px;align-items:flex-start}label.si input{width:22px;
 .ficha{border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:12px;margin:12px 0;text-align:left;overflow-wrap:anywhere}
 .tira{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.tira img{width:100%;border-radius:10px;cursor:pointer}
 .tag{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.65);font-size:.7rem}
-#lista div a span.tag{inset:8px auto auto 8px;background:rgba(0,0,0,.65);padding:2px 8px}
+#lista .rejilla a span.tag{inset:8px auto auto 8px;background:rgba(0,0,0,.65);padding:2px 8px}
 .aviso{margin:12px 0;min-height:1.4em;color:#9fb0ff;opacity:1}
 a.link{text-decoration:underline}
+#menu{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#000;border-bottom:1px solid rgba(255,255,255,.1)}
+#menu img{display:block;width:36px;height:26px;object-fit:cover;object-position:top}
+#menu nav{display:flex;gap:4px}#menu nav a,.filtros button{padding:8px 13px;border-radius:999px;border:1px solid transparent;background:none;opacity:.7;cursor:pointer;font-size:.9rem}
+#menu nav a.on,.filtros button.on{opacity:1;border-color:rgba(255,255,255,.3)}
+.filtros{display:flex;gap:6px;justify-content:center;margin-top:8px}
+#lista .rejilla a span.fav{inset:8px 10px auto auto;padding:0;background:none;color:#E0A894;font-size:1.2rem}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:8px}.par .b{min-width:0;width:100%}
+.caja{border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px;margin:14px 0;text-align:left}.caja h2{margin-top:0}
+.caja .b{width:100%}
+details{border-top:1px solid rgba(255,255,255,.14);padding:12px 0;text-align:left}summary{cursor:pointer}
+footer{margin-top:28px;font-size:.8rem;opacity:.6;display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 </style></head><body>
 <section id="puerta"><h1><img class="logo" src="/assets/brand/men-logo.png" width="160" height="165" alt="MEN•SUITE"></h1><p>Contenido para mayores de 18 años.</p><button class="b p" id="si">Soy mayor de 18</button><a class="b" href="/">Salir</a></section>
-<section id="lista" hidden><h1><img class="logo" src="/assets/brand/men-logo.png" width="160" height="165" alt="MEN•SUITE"></h1><p>Aquí los hombres se presentan: su foto, su nombre y cómo contactarlos. Tú eliges a quién conocer.</p><p class="nota">Los marcados como ejemplo usan nombres ficticios e imágenes ilustrativas.</p><div></div><a class="b p" href="#registro">Quiero mi perfil</a><a class="b" href="/">Volver a SpaceSuite</a></section>
+<header id="menu" hidden><a href="#" aria-label="MEN•SUITE, inicio"><img src="/assets/brand/men-logo.png" alt=""></a><nav><a href="#" data-v="lista">Explorar</a><a href="#registro" data-v="registro">Mi cuenta</a><a href="#ayuda" data-v="ayuda">Ayuda</a></nav></header>
+<section id="lista" hidden><h1>MEN•SUITE</h1><p>Aquí los hombres se presentan: su foto, su nombre y cómo contactarlos. Tú eliges a quién conocer.</p><input id="buscar" type="search" placeholder="Buscar por nombre o descripción" aria-label="Buscar">
+<div class="filtros"><button type="button" id="todos" class="on">Todos</button><button type="button" id="favs">♥ Favoritos</button></div>
+<div class="rejilla"></div><p id="vacio" role="status"></p>
+<a class="b p" href="#registro">Publicar mi perfil</a>
+<p class="nota">Los marcados como ejemplo usan nombres ficticios e imágenes ilustrativas.</p>
+<footer><a href="#ayuda">Seguridad y ayuda</a><a href="/privacidad.html">Privacidad</a><a href="/terminos.html">Términos</a></footer></section>
 <section id="perfil" hidden>
 <div class="marco"><div id="fotos"></div><div id="puntos"></div><a id="volver" href="#">Volver</a><h1></h1></div>
-<div class="texto"><p class="nota" id="ejemplo">Perfil de ejemplo. Así se vería el tuyo.</p><p id="sobre"></p></div>
+<div class="texto"><p class="nota" id="ejemplo">Perfil de ejemplo. Así se vería el tuyo.</p><p id="sobre"></p><div class="par"><button type="button" class="b" id="guardar">♡ Guardar</button><button type="button" class="b" id="enlace">Compartir</button></div></div>
 <button class="menor" id="rep">Reportar perfil</button>
 <p class="aviso" id="msgPerfil" role="status"></p>
 <div class="barra"><a class="b p" id="demo" href="#registro">Este espacio es para ti</a><button class="b p" id="wa">Escribir por WhatsApp</button></div>
@@ -68,11 +85,17 @@ a.link{text-decoration:underline}
 <div id="visor" hidden><img alt="Foto ampliada"></div>
 </section>
 <section id="registro" hidden><h1>Este espacio es para ti</h1><p>Tu foto, tu nombre y tu WhatsApp, a la vista de quien entra a MEN.</p>
+<div id="acceso" class="caja" hidden><h2>Crea tu cuenta de modelo</h2>
+<p><b>Cuida tu privacidad.</b> Te recomendamos un correo nuevo solo para MEN•SUITE, con tu nombre artístico: <b>tunombre.mensuite@gmail.com</b>. No uses tu nombre real ni tu año de nacimiento.</p>
+<a class="b" href="https://accounts.google.com/signup" target="_blank" rel="noopener">Crear correo</a>
+<button type="button" class="b p" id="entrar">Ya lo tengo: entrar con Google</button>
+<p class="nota">Tu cuenta de MEN•SUITE es independiente de SPACE SUITE.</p></div>
+<p id="sesion" class="nota" hidden><span id="correo"></span> · <button type="button" class="menor" id="salir" style="display:inline;margin:0">Cerrar sesión</button></p>
 <div id="miEstado"></div>
 <form id="form" hidden novalidate>
 <label for="nombre">Nombre artístico</label><input id="nombre" maxlength="24" autocomplete="off">
 <label for="bio">Descripción corta</label><textarea id="bio" maxlength="160" rows="3"></textarea>
-<label for="tel">Tu WhatsApp (10 dígitos)</label><input id="tel" inputmode="tel" maxlength="20">
+<label for="tel">WhatsApp de contacto (10 dígitos, obligatorio)</label><input id="tel" inputmode="tel" maxlength="20"><p class="nota">Aquí te van a escribir y se verá en tu perfil. Si puedes, usa un número solo para MEN•SUITE y WhatsApp Business, que es gratis.</p>
 <label for="dias">Tiempo</label><select id="dias"><option value="0">Prueba: 1 semana, $1</option><option value="7">7 días, $259</option><option value="14">14 días, $399</option><option value="28">28 días, $599</option></select>
 <label for="f">Tus fotos (de 1 a 3)</label><input id="f" type="file" accept="image/*" multiple>
 <h2>Verificación privada</h2><p>Solo la ve el dueño de SpaceSuite y se borra al decidir.</p>
@@ -89,6 +112,13 @@ a.link{text-decoration:underline}
 <h2>Cuánto cuesta</h2><p><b>Lanzamiento:</b> tu primer anuncio 1 semana por $1, pagando con tarjeta. Una sola vez, sin cobros automáticos.</p><div class="precios"><span><b>$259</b>7 días</span><span><b>$399</b>14 días</span><span><b>$599</b>28 días</span></div>
 <h2>Reglas</h2><ul><li>Solo mayores de 18.</li><li>Solo fotos tuyas.</li><li>Sin desnudos y sin ofrecer servicios sexuales.</li><li>Puedes pedir la baja cuando quieras.</li></ul>
 <a class="b" href="mailto:hola.spacesuite@protonmail.com?subject=Mi%20perfil%20en%20MEN">Tengo una duda</a><a class="b" href="#">Ver perfiles</a></section>
+<section id="ayuda" hidden><h1>Seguridad y ayuda</h1>
+<div class="caja"><h2>Si vas a contactar</h2><ul><li>Nunca mandes dinero por adelantado.</li><li>No compartas documentos, contraseñas ni datos bancarios.</li><li>Si vas a conocer a alguien, que sea en un lugar público y avisa a una persona de confianza.</li><li>Si parece menor de edad, repórtalo: el perfil se oculta al momento.</li></ul></div>
+<div class="caja"><h2>Si eres modelo</h2><ul><li>Usa nombre artístico y un correo aparte.</li><li>No muestres en tus fotos tu casa, placas ni uniformes.</li><li>Bloquea en WhatsApp a quien te incomode.</li></ul></div>
+<details><summary>¿Quién ve mi identificación?</summary><p>Solo el dueño, para revisar tu edad. Se borra al decidir.</p></details>
+<details><summary>¿Se cobra solo cada semana?</summary><p>No. Pagas el tiempo que eliges y tú decides si renuevas.</p></details>
+<details><summary>¿Cómo me doy de baja?</summary><p>En Mi cuenta, con el botón Darme de baja.</p></details>
+<a class="b" href="mailto:hola.spacesuite@protonmail.com?subject=Ayuda%20MEN">Escribir a soporte</a></section>
 <section id="dueno" hidden><h1>Perfiles MEN</h1><p class="aviso" id="msgDueno" role="status"></p><div id="cola"></div><a class="b" href="/">Volver a SpaceSuite</a></section>
 <script type="module" src="/js/men.js"></script>
 </body></html>
