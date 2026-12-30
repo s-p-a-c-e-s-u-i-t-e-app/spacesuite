@@ -282,12 +282,12 @@ function sharePhotosHtml(photos = [], busy) {
 }
 
 export class AdminPanelController {
-  constructor(mountEl, { user, onClose, onToast }) {
+  constructor(mountEl, { user, onClose, onToast, tab = 'rooms' }) {
     this.mountEl = mountEl;
     this.user = user;
     this.onClose = onClose;
     this.onToast = onToast;
-    this.tab = 'rooms';
+    this.tab = tab;
     this.data = null;
     this.loading = true;
     this.error = null;
@@ -1275,7 +1275,8 @@ const I = {
   yo: TI('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6 8-6s7.200 1.8 8 6"/>'),
   pantalla: TI('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>'),
   sala: TI('<circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.6-3.800 3.200-5.500 6.500-5.500s5.900 1.700 6.5 5.500M16 4.800a3.500 3.500 0 0 1 0 6.500M18 15c2 .7 3.200 2.3 3.500 5"/>'),
-  anfitrion: TI('<path d="M12 3l8 3v5c0 5-3.5 8.500-8 10-4.500-1.500-8-5-8-10V6z"/>'),
+  anfitrion: TI('<path d="M4 18h16M4 15 3 7l5 4 4-6 4 6 5-4-1 8z"/>'),
+  admin: TI('<path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="m8.5 11.5 2.5 2.5 4.5-4.5"/>'),
   chat: TI('<path d="M4 5h16v11H10l-6 4z"/>'),
   app: TI('<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 17.500h2"/>'),
   lapiz: TI('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
@@ -1296,10 +1297,11 @@ const I = {
   correo: TI('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
 };
 
-function zonesHtml(current, { isHost = false, waiting = 0 } = {}) {
+function zonesHtml(current, { isHost = false, isAdmin = false, waiting = 0 } = {}) {
   const zonas = [['acct', '', 'Cuenta', I.yo], ['suite', 'av', 'Pantalla', I.pantalla], ['suite', 'room', 'Sala', I.sala]];
   if (isHost) zonas.push(['suite', 'host', 'Anfitrión', I.anfitrion]);
   zonas.push(['app', 'chat', 'Chat', I.chat], ['app', 'app', 'App', I.app]);
+  if (isAdmin) zonas.push(['adm', '', 'Admin', I.admin]);
   return `<nav class="ss-zones">${zonas
     .map(([z, t, l, ico]) => `<button type="button" data-zone="${z}"${t ? ` data-ztab="${t}"` : ''} aria-current="${`${z}:${t}` === current}">${ico}<span>${l}</span>${t === 'host' && waiting ? `<i class="bdg">${waiting}</i>` : ''}</button>`)
     .join('')}</nav>`;
@@ -1571,7 +1573,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="Mi cuenta">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        ${zonesHtml('acct:', { isHost: self?.role === 'host', waiting: waiting.length })}
+        ${zonesHtml('acct:', { isHost: self?.role === 'host', isAdmin: user?.role === 'admin', waiting: waiting.length })}
         <div class="ss-yo">
           <button type="button" class="orb ss-yo-foto" data-act="edit-avatar" aria-label="Foto de perfil">
             ${avatar ? `<img src="${esc(avatar)}" alt="" />` : `<i class="av">${esc((displayName || 'S').charAt(0).toUpperCase())}</i>`}<em>${I.camara}</em>
@@ -1594,10 +1596,23 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="ss-tiles">
             <button type="button" class="ss-tile ${self?.handRaised ? 'on' : ''}" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}">${I.mano}<span>${self?.handRaised ? 'Bajar mano' : 'Pedir palabra'}</span></button>
             ${avatar ? `<button type="button" class="ss-tile" data-act="remove-avatar">${I.camara}<span>Quitar foto</span></button>` : ''}
-            ${user?.role === 'admin' ? `<button type="button" class="ss-tile" data-act="open-admin">${I.panel}<span>Panel dueño</span></button><a class="ss-tile" href="/men/#dueno">${I.perfiles}<span>Perfiles MEN</span></a>` : ''}
             ${user ? `<button type="button" class="ss-tile" data-act="logout">${I.salir}<span>Cerrar sesión</span></button>` : ''}
           </div>
         </div>
+      </section>
+    `;
+  }
+
+  if (sheet === 'adm' && ctx.user?.role === 'admin') {
+    const go = [['rooms', 'Salas', I.sala], ['users', 'Cuentas', I.persona], ['reports', 'Reportes', I.no], ['audit', 'Registro', I.doc], ['brand', 'Marca', I.camara]];
+    return `
+      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="Administración">
+        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
+        ${zonesHtml('adm:', { isHost: ctx.self?.role === 'host', isAdmin: true, waiting: (ctx.waiting || []).length })}
+        <div id="sf"><div class="ss-tiles">
+          ${go.map(([k, l, ico]) => `<button type="button" class="ss-tile" data-act="open-admin" data-adm-go="${k}">${ico}<span>${l}</span></button>`).join('')}
+          <a class="ss-tile" href="/men/#dueno">${I.perfiles}<span>Perfiles MEN</span></a>
+        </div></div>
       </section>
     `;
   }
@@ -1625,7 +1640,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
     const sheetHtml = (current, label, content) => `
       <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="${label}">
         <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        ${zonesHtml(current, { isHost, waiting: waiting.length })}
+        ${zonesHtml(current, { isHost, isAdmin, waiting: waiting.length })}
         <div id="sf">${content}
         </div>
       </section>

@@ -6,7 +6,7 @@ import {
   iconBack,
   iconBell,
   iconCam,
-  iconChart,
+  iconShield,
   iconClose,
   iconDownload,
   iconInvite,
@@ -336,7 +336,7 @@ export class LobbyController {
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
             <button type="button" class="lb-t" data-act="open-superkey">${iconSuperKey()}<span>SUPER KEY</span></button>
-            ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconChart()}<span>Admin</span></button>` : ''}
+            ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconShield()}<span>Admin</span></button>` : ''}
           </div>
 
           <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">

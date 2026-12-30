@@ -1,5 +1,8 @@
 # CHECKPOINT spaceSUITE
 
+## 10.16 Admin y barra (con permiso del dueño "Publica"). Volver atrás: 5346f51
+- Pestaña Admin con escudo (solo admin), corona para anfitrión, sin botón Ajustes abajo (se entra por la foto), vistas en pastilla y reacciones aparte. Falta celular. Subir versión al publicar.
+
 ## 10.15 (29 dic) - publicada en `main` con permiso del dueño ("Publica"): une `orden-10.13` con la 10.14
 - Falta probar sala y panel nuevo en celular con 2 personas. Falta CLIP_MEN_7 en Cloudflare (no salía en la captura de las 23:35).
 - Volver atrás: `e127ad2` (10.14).

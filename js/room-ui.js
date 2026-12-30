@@ -1743,26 +1743,27 @@ export class RoomController {
     const fill = (inner) => `<svg viewBox="0 0 24 24" fill="#fff" stroke="none" aria-hidden="true">${inner}</svg>`;
     const viewBtn = (mode, label, icon) => `<button type="button" class="ss-view ${this.viewMode === mode ? 'on' : ''}" data-view-mode="${mode}" aria-pressed="${this.viewMode === mode}">${icon}<span>${label}</span></button>`;
     const views = fanItems || this.chatOpen || this.studioOpen || this.sheet || this.peekPeer ? '' : `<div class="ss-views">
+        <div class="ss-seg">
         ${viewBtn('grid', 'Cuadrícula', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
         ${viewBtn('focus', 'Destacado', fill('<rect x="3" y="3" width="18" height="12" rx="2"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="17" width="5" height="4" rx="1"/><rect x="16" y="17" width="5" height="4" rx="1"/>'))}
         ${viewBtn('cinema', 'Panorama', fill('<rect x="2" y="7" width="20" height="10" rx="2"/><rect x="2" y="3" width="20" height="2" rx="1"/><rect x="2" y="19" width="20" height="2" rx="1"/>'))}
-        <button type="button" class="ss-view" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
+        </div>
+        <button type="button" class="ss-view ss-rx" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
       </div>`;
     const avatar = getStoredAvatar('');
     const iconProfile = avatar
       ? `<img class="ss-me" src="${esc(avatar)}" alt="" />`
       : fill('<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c.6-4.6 4.2-7 8.5-7s7.9 2.4 8.5 7z"/>');
-    const iconSliders = thin('<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/>');
 
     let urgent = '';
     if (st.self.role === 'host' && !this.chatOpen && !this.studioOpen && !this.sheet && !this.peekPeer && !fanItems) {
       const admit = st.waiting.length > 0;
       const ub = (key, label, note, on, icon, off) => `<button type="button" class="ss-urg-b ${on ? 'on' : ''}" data-urg="${key}" aria-pressed="${Boolean(on)}" ${off ? 'disabled' : ''}>${icon}<span><b>${label}</b><small>${note}</small></span></button>`;
       const active = [st.meta?.pause ? 'En pausa' : '', st.meta?.audioOff ? 'En silencio' : ''].filter(Boolean).join(' · ');
-      const shield = thin('<path d="M12 3 5 6v5c0 5 3.5 8 7 10 3.500-2 7-5 7-10V6z"/>');
+      const crown = thin('<path d="M4 18h16M4 15 3 7l5 4 4-6 4 6 5-4-1 8z"/>');
       // Un solo botón chico; las tres órdenes salen al tocarlo
       urgent = `<div class="ss-urg">
-        <button type="button" class="ss-urg-key ${this.urgOpen || active ? 'on' : ''}" data-urg="menu" aria-label="Controles de anfitrión" aria-expanded="${Boolean(this.urgOpen)}">${shield}${active ? `<span>${active}</span>` : ''}</button>
+        <button type="button" class="ss-urg-key ${this.urgOpen || active ? 'on' : ''}" data-urg="menu" aria-label="Controles de anfitrión" aria-expanded="${Boolean(this.urgOpen)}">${crown}${active ? `<span>${active}</span>` : ''}</button>
         ${admit ? `<button type="button" class="ss-urg-key on" data-urg="admit"><span>Admitir (${st.waiting.length})</span></button>` : ''}
         ${this.urgOpen ? `
         ${ub('wait', this.waitArmed ? 'Toca otra vez' : 'Sala de espera', 'Saca a todos a esperar', this.waitArmed, fill('<path d="M6 2h12v3l-4.5 7L18 19v3H6v-3l4.5-7L6 5z"/>'), st.peers.length < 2)}
@@ -1784,7 +1785,7 @@ export class RoomController {
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>
         <div class="ss-hud-actions">
-          <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}</button>
+          <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}</button>
         </div>
       </div>
 
@@ -1807,9 +1808,6 @@ export class RoomController {
         </button>
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
-        </button>
-        <button type="button" class="orb" id="tMenu" aria-label="Ajustes de la sala">
-          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Ajustes</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
@@ -1924,6 +1922,7 @@ export class RoomController {
       } else if (this.sheet === 'admin' && this.user && this.user.role === 'admin') {
         this.adminCtrl = new AdminPanelController(this.sheetSlot, {
           user: this.user,
+          tab: this.adminTab,
           onClose: () => this._setSheet(null),
           onToast: (m) => this.showToast(m),
         });
@@ -2606,7 +2605,7 @@ export class RoomController {
         this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[vm]}`);
         return this._renderAll();
       }
-      if (e.target.closest('[data-dock], #tChat, #tMenu, #tPe')) this.fan = null;
+      if (e.target.closest('[data-dock], #tChat, #tPe')) this.fan = null;
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
@@ -2618,10 +2617,6 @@ export class RoomController {
         this._renderChat();
         this._renderUiAndDock();
         return;
-      }
-      if (e.target.closest('#tMenu')) {
-        if (this.engine.state.waiting.length > 0 && this.engine.state.self?.role === 'host') this.suiteTab = 'host';
-        return this._setSheet('suite');
       }
 
       const dockBtn = e.target.closest('[data-dock]');
@@ -2944,7 +2939,10 @@ export class RoomController {
       if (act === 'open-acct') return this._setSheet('acct');
       if (act === 'edit-avatar') return this._setSheet('avatar');
       if (act === 'open-mod') return this._setSheet('mod');
-      if (act === 'open-admin') return this._setSheet('admin');
+      if (act === 'open-admin') {
+        this.adminTab = e.target.closest('[data-adm-go]')?.getAttribute('data-adm-go') || 'rooms';
+        return this._setSheet('admin');
+      }
       if (act === 'retry-media') {
         this.engine.retryMedia();
         return this._setSheet(null);
