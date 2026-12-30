@@ -1,6 +1,7 @@
 # CHECKPOINT spaceSUITE
 
-## 10.15 - SIN publicar (rama une-10.15): une `orden-10.13` con la 10.14
+## 10.15 (29 dic) - publicada en `main` con permiso del dueño ("Publica"): une `orden-10.13` con la 10.14
+- Falta probar sala y panel nuevo en celular con 2 personas. Falta CLIP_MEN_7 en Cloudflare (no salía en la captura de las 23:35).
 - Volver atrás: `e127ad2` (10.14).
 
 ## 10.14 (29 dic) - publicada con permiso del dueño ("Corrige"): imagen al compartir MEN
@@ -50,7 +51,7 @@
 - Responsable y domicilio ya en el aviso de privacidad (29 dic). Pendiente: que un abogado revise el consentimiento de datos sensibles. Crear CLIP_MEN_7, CLIP_MEN_14, CLIP_MEN_28. Precios confirmados en 10.8.
 
 ## RELEVO VIGENTE (28 dic) - leer esto primero; lo de "HISTÓRICO" ya no manda
-- En producción: 10.14 (`main`). Volver atrás: `69cc55c` (10.13).
+- En producción: 10.15 (`main`). Volver atrás: `e127ad2` (10.14).
 - 10.6: chat con cámara (foto, video, Cápsula con 8 filtros), galería dentro de "+", estilos Cobalto, Cristal, Perla y Línea (panel > App > Chat). Hasta 16 MB, pasan por la sala sin guardarse. Inicio ajustado a pantallas cortas. Probado solo en simulador; falta celular real, sobre todo iPhone.
 - 10.4: en el inicio con cuenta, panel de planes (precios de lanzamiento) y panel MEN con 9 modelos (fotos IA del dueño, marcadas como ilustrativas), cada uno con su perfil en /men/. Se mueven solo al tocar. Falta probar en celular, poner nombres y cambiar el modelo 9 (se parece al 7). Antes del 29 ene 2027: enlaces Clip nuevos en CLIP_ONE_REG, CLIP_X_REG, CLIP_DELUXE_REG.
 - 10.5: perfiles de ejemplo con nombres ficticios, sección "Este espacio es para ti" y registro por correo. Precios propuestos 7/14/28 días: $99/$169/$279, por confirmar. Sigue: registro dentro de la app con verificación real (identificación y selfie, aprueba el dueño) y botón de WhatsApp del modelo.
