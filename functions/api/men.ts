@@ -39,6 +39,8 @@ async function getDb(env: PagesEnv): Promise<D1Database | null> {
     'CREATE TABLE IF NOT EXISTS men_stats (profile_id TEXT NOT NULL, day TEXT NOT NULL, views INTEGER NOT NULL, taps INTEGER NOT NULL, PRIMARY KEY (profile_id, day))',
     'CREATE TABLE IF NOT EXISTS men_payments (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, amount INTEGER NOT NULL, days INTEGER NOT NULL, at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS men_links (days INTEGER PRIMARY KEY, url TEXT NOT NULL)',
+    // Renovación semanal con el link recurrente de Clip. stop = 1: falta cancelar el cobro en Clip
+    'CREATE TABLE IF NOT EXISTS men_auto (user_id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL, stop INTEGER NOT NULL)',
   ]) await db.prepare(sql).run();
   return db;
 }
@@ -115,6 +117,13 @@ async function reward(db: D1Database, userId: string, phone: string): Promise<nu
   return extra;
 }
 
+const autoLink = (env: PagesEnv) => {
+  const url = String((env as any).CLIP_MEN_AUTO || '').trim();
+  return url.startsWith('https://') ? url : '';
+};
+const autoOf = (db: D1Database, userId: string) => one(db, 'SELECT stop FROM men_auto WHERE user_id = ?', userId);
+const stopAuto = (db: D1Database, userId: string) => run(db, 'UPDATE men_auto SET stop = 1 WHERE user_id = ?', userId);
+
 async function dropFiles(db: D1Database, id: string) {
   await run(db, 'DELETE FROM men_docs WHERE profile_id = ?', id);
   await run(db, 'DELETE FROM men_photos WHERE profile_id = ?', id);
@@ -147,7 +156,7 @@ async function menLogin(env: PagesEnv, db: D1Database, request: Request) {
   // Quien se registró antes de separar las cuentas conserva su perfil
   const old = await one(db, "SELECT user_id FROM men_profiles WHERE email = ? AND user_id NOT LIKE 'men:%'", google.email);
   if (old) {
-    for (const t of ['men_profiles', 'men_codes', 'men_referrals', 'men_trials', 'men_paid']) {
+    for (const t of ['men_profiles', 'men_codes', 'men_referrals', 'men_trials', 'men_paid', 'men_auto']) {
       await run(db, `UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = ?`, id, String(old.user_id));
     }
   }
@@ -173,7 +182,12 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
   const expired = p.status === 'activo' && !isLive(p);
   // El código para invitar solo existe cuando el perfil ya pasó la revisión
   const invite = p.status === 'aprobado' || p.status === 'activo' ? await codeOf(db, userId) : null;
+  const mark = await autoOf(db, userId);
+  const auto = Boolean(mark) && !mark!.stop;
   return {
+    auto,
+    autoOffer: !mark && expired && Boolean(autoLink(env)),
+    autoStopping: Boolean(mark?.stop),
     invite: invite ? { code: invite.code, bonus: Number(invite.bonus) } : null,
     id: p.id,
     name: p.name,
@@ -183,7 +197,7 @@ async function mine(env: PagesEnv, db: D1Database, userId: string) {
     waOk: Boolean(p.wa_ok),
     note: p.note,
     expiresAt: Number(p.expires_at),
-    payUrl: p.status === 'aprobado' ? await payLink(env, db, Number(p.days)) : '',
+    payUrl: p.status === 'aprobado' ? (auto ? autoLink(env) : await payLink(env, db, Number(p.days))) : '',
     stats: await one(db, 'SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(taps), 0) AS taps FROM men_stats WHERE profile_id = ?', String(p.id)),
   };
 }
@@ -363,6 +377,20 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
   }
 
+  // El modelo activa o cancela su renovación semanal
+  if (method === 'POST' && path === 'auto') {
+    const b = await readBody(request);
+    const p = await one(db, 'SELECT id, name, status, expires_at FROM men_profiles WHERE user_id = ?', uid);
+    if (b.off === true) await stopAuto(db, uid);
+    else {
+      if (!autoLink(env) || !p || p.status !== 'activo' || isLive(p) || (await autoOf(db, uid))) return fail('No se puede activar ahora.', 409);
+      if (b.accept !== true) return fail('Acepta el cobro semanal.');
+      await run(db, 'INSERT INTO men_auto (user_id, email, name, stop) VALUES (?, ?, ?, 0)', uid, user.email, String(p.name));
+      await run(db, "UPDATE men_profiles SET days = 7, status = 'aprobado' WHERE id = ?", String(p.id));
+    }
+    return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
+  }
+
   // Cambiar el tiempo antes de pagar, o renovar uno vencido
   if (method === 'POST' && path === 'renew') {
     const b = await readBody(request);
@@ -370,6 +398,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     const p = await one(db, 'SELECT id, status, expires_at, phone FROM men_profiles WHERE user_id = ?', uid);
     if (!MEN_PRICES[days] || !p || !(p.status === 'aprobado' || (p.status === 'activo' && !isLive(p)))) return fail('No se puede cambiar ahora.', 409);
     if (days === 0 && (await trialUsed(db, uid, String(p.phone)))) return fail('La prueba de $1 es solo una vez.', 409);
+    await stopAuto(db, uid);
     await run(db, "UPDATE men_profiles SET days = ?, status = 'aprobado' WHERE id = ?", days, String(p.id));
     return jsonResponse({ ok: true, profile: await mine(env, db, uid) });
   }
@@ -377,6 +406,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   if (method === 'POST' && path === 'leave') {
     const p = await one(db, 'SELECT id, status FROM men_profiles WHERE user_id = ?', uid);
     if (p) {
+      await stopAuto(db, uid);
       await dropFiles(db, String(p.id));
       await run(db, 'DELETE FROM men_checks WHERE profile_id = ?', String(p.id));
       await run(db, 'DELETE FROM men_stats WHERE profile_id = ?', String(p.id));
@@ -413,9 +443,20 @@ export async function onRequest(context: PagesContext): Promise<Response> {
     const b = await readBody(request);
     const id = String(b.id || '');
     const action = String(b.action || '');
-    const p = await one(db, 'SELECT * FROM men_profiles WHERE id = ?', id);
+    const p = action === 'cancelled' ? { name: id } : await one(db, 'SELECT * FROM men_profiles WHERE id = ?', id);
     if (!p) return fail('Ese perfil ya no existe.', 404);
-    if (action === 'approve') {
+    if (action === 'cancelled') {
+      // Aquí id es la cuenta: el perfil puede haberse borrado ya
+      await run(db, 'DELETE FROM men_auto WHERE user_id = ? AND stop = 1', id);
+    } else if (action === 'charge') {
+      const mark = await autoOf(db, String(p.user_id));
+      if (p.status !== 'activo' || !mark || mark.stop) return fail('No tiene renovación activa.', 409);
+      // El mismo aviso no suma dos veces
+      if (Number(b.expiresAt) !== Number(p.expires_at)) return fail('Ya se sumó. Actualiza la lista.', 409);
+      const extra = await reward(db, String(p.user_id), String(p.phone));
+      await run(db, 'UPDATE men_profiles SET expires_at = ? WHERE id = ?', Math.max(Date.now(), Number(p.expires_at)) + (7 + extra) * DAY, id);
+      await run(db, 'INSERT INTO men_payments (id, profile_id, amount, days, at) VALUES (?, ?, ?, ?, ?)', crypto.randomUUID(), id, MEN_PRICES[7], 7, Date.now());
+    } else if (action === 'approve') {
       if (p.status !== 'revision') return fail('No está en revisión.', 409);
       if (!p.wa_ok) return fail('Falta comprobar su WhatsApp.', 409);
       if (b.checked !== true) return fail('Confirma que revisaste edad y rostro.');
@@ -434,6 +475,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       await run(db, "UPDATE men_profiles SET status = 'activo', expires_at = ? WHERE id = ?", Date.now() + ((Number(p.days) || 7) + extra) * DAY, id);
       await run(db, 'INSERT INTO men_payments (id, profile_id, amount, days, at) VALUES (?, ?, ?, ?, ?)', crypto.randomUUID(), id, MEN_PRICES[Number(p.days)], Number(p.days), Date.now());
     } else if (action === 'remove') {
+      await stopAuto(db, String(p.user_id));
       await dropFiles(db, id);
       await run(db, "UPDATE men_profiles SET status = 'retirado', phone = '', bio = '' WHERE id = ?", id);
     } else if (action === 'restore') {
@@ -466,6 +508,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       email: r.email,
       phone: r.phone,
       days: Number(r.days),
+      auto: (await autoOf(db, String(r.user_id)))?.stop === 0,
       invited: Number(r.days) > 0 && Boolean(await pendingRef(db, String(r.user_id))),
       status: r.status === 'activo' && !isLive(r) ? 'vencido' : r.status,
       waOk: Boolean(r.wa_ok),
@@ -481,9 +524,11 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const since = new Date(Date.now() - 6 * DAY).toISOString().slice(0, 10);
   const links: Record<number, string> = {};
   for (const days of Object.keys(MEN_PRICES).map(Number)) links[days] = await payLink(env, db, days);
+  const toCancel = await many(db, 'SELECT user_id, email, name FROM men_auto WHERE stop = 1');
   return jsonResponse({
     ok: true,
     profiles,
+    toCancel,
     links,
     stats: {
       week: await many(db, 'SELECT day, SUM(views) AS views, SUM(taps) AS taps FROM men_stats WHERE day >= ? GROUP BY day ORDER BY day', since),

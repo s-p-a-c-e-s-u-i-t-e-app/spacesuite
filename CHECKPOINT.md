@@ -1,5 +1,8 @@
 # CHECKPOINT spaceSUITE
 
+## 10.15 - SIN publicar (rama une-10.15): une `orden-10.13` con la 10.14
+- Volver atrás: `e127ad2` (10.14).
+
 ## 10.14 (29 dic) - publicada con permiso del dueño ("Corrige"): imagen al compartir MEN
 - La dirección real es https://spacesuite.spacesuite.workers.dev (no pages.dev). Volver atrás: `69cc55c` (10.13).
 
@@ -8,6 +11,15 @@
 - Cuentas de MEN aparte (POST /api/men/login, sesión `men_cuenta`); el panel del dueño sigue con SpaceSuite.
 - Menú Explorar/Mi cuenta/Ayuda, buscador, favoritos, compartir. Falta probar Google en celular real.
 - Registro pide fecha de nacimiento; semáforo automático (edad, repetidos). Panel con pestañas, estadísticas reales y enlaces de pago editables. Videos y reseñas: pendientes.
+## Orden y limpieza (rama `orden-10.13`), incluido en 10.15
+- Sobre `main` 00cc7e5 (10.12). Volver atrás: `00cc7e5`.
+- Sala: un solo panel con pestañas de icono (Cuenta, Pantalla, Sala, Anfitrión, Chat, App); arriba queda solo el perfil; "Avisos" pasó a App; abajo "Sala" ahora es "Ajustes".
+- Inicio: sin repetidos (campana chica, nombre abre la cuenta, SUPER KEY en la fila, pie de iconos). Portada: Compartir y Cerrar sesión solo en el menú de 3 líneas.
+- Quitadas las hojas sin botón (`view`, `mod`), unida `limpieza-css` y la renovación semanal de MEN (aparece solo con `CLIP_MEN_AUTO`).
+- Probado solo simulado, con 1 persona. Falta celular real y 2 personas.
+
+## Renovación semanal en MEN (29 dic) - incluida en 10.15
+- Al vencer, el modelo puede activar $259 cada semana con un Link de Pago recurrente de Clip (`CLIP_MEN_AUTO`; sin la variable no aparece). El dueño confirma cada cobro en el panel y cancela en Clip cuando se le avisa. Probado solo simulado. Volver atrás: `2277e10` (10.11).
 
 ## 10.12 (29 dic) - publicada en `main` con permiso del dueño ("PUBLICAR"): menú de la portada
 - Sobre `main` 2277e10 (10.11). Para volver atrás: `2277e10`.

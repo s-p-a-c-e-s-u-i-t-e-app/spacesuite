@@ -1,5 +1,17 @@
 // Textos en inglés: "español|english", uno por línea. {} es una parte que cambia.
 const T = `
+Vuelvo|Back soon
+Ocupado|Busy
+Pedir palabra|Raise hand
+Panel dueño|Owner panel
+Reconectar|Reconnect
+Probar sonido|Test sound
+Sonidos|Sounds
+Avisos con la app cerrada|Alerts when app is closed
+Instalar|Install
+Apagados|Off
+Activados|On
+Personas|People
 Videollamada|Video call
 Unirme con código|Join with code
 Iniciar sesión / Crear cuenta|Sign in / Create account

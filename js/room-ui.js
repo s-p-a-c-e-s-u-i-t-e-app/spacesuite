@@ -1784,8 +1784,6 @@ export class RoomController {
           <span id="clock">${formatDuration(this.elapsedSec)}</span>
         </button>
         <div class="ss-hud-actions">
-          <button type="button" class="orb sm${alertsOn() ? ' active-mint' : ''}" id="tBell" aria-label="Avisos" title="Avisos" aria-pressed="${alertsOn()}">${iconBell(!alertsOn())}</button>
-          <button type="button" class="orb sm" id="tApp" aria-label="Ajustes" title="Ajustes">${thin('<circle cx="12" cy="12" r="3"/><path d="M10.3 2.8h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.6.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5L3.600 19l1.5-2.2-.7-1.6-2.6-.5v-3.4l2.6-.5.7-1.6L3.600 7 6 4.600l2.2 1.5 1.6-.7z"/>')}</button>
           <button type="button" class="orb sm" id="tProfile" aria-label="Mi perfil" title="Mi perfil">${iconProfile}</button>
         </div>
       </div>
@@ -1811,7 +1809,7 @@ export class RoomController {
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
         <button type="button" class="orb" id="tMenu" aria-label="Ajustes de la sala">
-          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Sala</span>
+          ${iconSliders}${isHost && st.waiting.length > 0 ? `<i class="bdg">${st.waiting.length}</i>` : ''}<span class="lb">Ajustes</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
@@ -1881,9 +1879,9 @@ export class RoomController {
     } else if (this.sheet === 'mod') {
       sheetSig += `|${st.waiting.map((w) => w.peerId).join(',')}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId || ''}|${this.endRoomArmed}`;
     } else if (this.sheet === 'app') {
-      sheetSig += `|${this.appTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.user?.role}|${this.user?.email}`;
+      sheetSig += `|${this.appTab}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${alertsOn()}|${st.waiting.length}|${this.user?.role}|${this.user?.email}`;
     } else if (this.sheet === 'acct') {
-      sheetSig += `|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${st.self?.micHeld}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
+      sheetSig += `|${st.self?.status}|${st.waiting.length}|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${st.self?.micHeld}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
       sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}${p.micHeld}${p.camAsked}`).join()}`;
       sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
@@ -1946,6 +1944,7 @@ export class RoomController {
         });
       } else if (this.sheet) {
         this.sheetSlot.innerHTML = renderRoomSheetHtml(this.sheet, {
+          alerts: alertsOn(),
           peers: st.peers,
           self: st.self,
           roomCapacity: st.roomCapacity,
@@ -2585,11 +2584,6 @@ export class RoomController {
         this.urgOpen = false;
         this._renderAll();
       }
-      if (e.target.closest('#tBell')) return this._toggleBell();
-      if (e.target.closest('#tApp')) {
-        this.fan = null;
-        return this._setSheet('app');
-      }
       if (e.target.closest('#tProfile')) {
         this.fan = null;
         return this._setSheet('acct');
@@ -2938,8 +2932,15 @@ export class RoomController {
         this.showToast(this.silentMode ? 'Modo silencio' : 'Sonidos y avisos activados');
         return this._renderAll();
       }
-      const zone = e.target.closest('[data-zone]')?.getAttribute('data-zone');
-      if (zone) return this._setSheet(zone);
+      const zBtn = e.target.closest('[data-zone]');
+      if (zBtn) {
+        const zone = zBtn.getAttribute('data-zone');
+        if (zone === 'suite') this.suiteTab = zBtn.getAttribute('data-ztab');
+        if (zone === 'app') this.appTab = zBtn.getAttribute('data-ztab');
+        this._setSheet(zone);
+        return this._renderAll();
+      }
+      if (act === 'toggle-bell') return this._toggleBell();
       if (act === 'open-acct') return this._setSheet('acct');
       if (act === 'edit-avatar') return this._setSheet('avatar');
       if (act === 'open-mod') return this._setSheet('mod');
