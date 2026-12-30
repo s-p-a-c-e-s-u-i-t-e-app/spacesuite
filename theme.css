@@ -956,3 +956,36 @@ body #room-root #ui .ss-seg .ss-view.on { background: #1f3fd1; }
 body #room-root #ui .ss-seg .ss-view.on span { display: inline; color: #fff; font-weight: 500; font-size: .72rem; }
 body #room-root #ui .ss-rx { min-width: 48px; opacity: .9; }
 body #room-root #ui .ss-rx span { display: none; }
+
+/* Panel Administrador con el orden del panel de MEN: cinco pestañas con icono y cifras */
+:root body .sheet.admin-sheet { background: #000 !important; font-family: "Jost", var(--sys); font-weight: 200; text-align: center; }
+:root body .sheet.admin-sheet h2 { margin: 8px 0; font-weight: 200; letter-spacing: .12em; font-size: 1.4rem; }
+:root body .sheet.admin-sheet .admin-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 10px 0; flex: none; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 56px; margin: 0; padding: 8px 0; background: none !important; border: 1px solid transparent !important; border-radius: 14px; color: #fff !important; font-size: .72rem; opacity: .65; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab.on { opacity: 1; border-color: #E0A894 !important; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab svg { width: 22px; height: 22px; }
+:root body .sheet.admin-sheet .admin-tabs .bdg { position: absolute; top: 2px; right: 6px; }
+body .sheet.admin-sheet .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body .sheet.admin-sheet .kpi-card { margin: 0; padding: 12px; text-align: left; border: 1px solid rgba(255,255,255,.16); border-radius: 16px; background: none; color: #fff; font: inherit; }
+body .sheet.admin-sheet .kpi-card small { display: block; }
+body .sheet.admin-sheet .kpi-card b { display: block; font-size: 1.7rem; font-weight: 300; }
+body .sheet.admin-sheet .adm-subs { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+:root body .sheet.admin-sheet .adm-sub { width: auto; min-height: 40px; padding: 0 18px; border-radius: 999px; background: none; border: 1px solid transparent; color: #fff; font: inherit; opacity: .7; }
+:root body .sheet.admin-sheet .adm-sub.on { opacity: 1; border-color: rgba(255,255,255,.3); }
+body .sheet.admin-sheet .adm-pill { display: block; box-sizing: border-box; width: 100%; flex: none; margin: 8px 0 0; padding: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: none; color: #fff; font: inherit; text-decoration: none; text-align: center; }
+body .sheet.admin-sheet #sf { flex: 1 1 auto; min-height: 0; }
+:root body .sheet.admin-sheet .kpi-card { border-radius: 16px !important; text-transform: none; letter-spacing: 0; }
+:root body .sheet.admin-sheet .adm-pill { text-transform: none; letter-spacing: 0; }
+body .sheet.admin-sheet .adm-user { gap: 4px; flex: none; overflow-wrap: anywhere; }
+body .sheet.admin-sheet .adm-user .adm-pass { color: #E0A894; }
+body .sheet.admin-sheet .adm-btns { display: flex; gap: 6px; }
+body .sheet.admin-sheet .adm-btns:empty { display: none; }
+:root body .sheet.admin-sheet .adm-btns button { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: none; color: #fff; font: inherit; }
+:root body .sheet.admin-sheet .adm-btns button:active { background: #fff; color: #000; }
+:root body .sheet.admin-sheet, :root body .sheet.admin-sheet :is(button, a, span, small, b) { text-transform: none !important; letter-spacing: 0 !important; }
+:root body .sheet.admin-sheet h2 { letter-spacing: .12em !important; }
+:root body .sheet.admin-sheet { width: min(100vw, 520px); height: 94dvh; max-height: 94dvh; padding: 18px 14px 14px; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab { border-radius: 14px !important; }
+body .sheet.admin-sheet .adm-foot { display: flex; gap: 6px; flex: none; }
+body .sheet.admin-sheet .adm-foot .adm-pill { flex: 1; min-width: 0; padding: 12px 4px; font-size: .85rem; }
+:root body .sheet.admin-sheet #sf button.kpi-card, :root body .sheet.admin-sheet #sf .kpi-card { border-radius: 16px !important; min-height: 0; }

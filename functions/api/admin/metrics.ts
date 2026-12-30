@@ -1,6 +1,7 @@
 import { requireAuth } from '../../_shared/auth.ts';
 import { jsonResponse, type PagesContext } from '../../_shared/cf.ts';
 import { getAdminSnapshot } from '../../_shared/store.ts';
+import { activePasses } from '../../_shared/suites.ts';
 
 export async function onRequestGet(context: PagesContext): Promise<Response> {
   const auth = await requireAuth(context);
@@ -10,5 +11,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   }
 
   const snapshot = await getAdminSnapshot(context.env);
-  return jsonResponse({ ok: true, ...snapshot });
+  const passes = await activePasses(context.env);
+  const users = snapshot.users.map((u) => ({ ...u, passUntil: passes.get(u.id)?.until || 0, passPeers: passes.get(u.id)?.peers || 0 }));
+  return jsonResponse({ ok: true, ...snapshot, users });
 }

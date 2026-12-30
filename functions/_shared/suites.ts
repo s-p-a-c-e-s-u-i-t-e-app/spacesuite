@@ -59,3 +59,14 @@ export async function givePass(env: any, userId: string, days: number): Promise<
     .run();
   return until;
 }
+
+// Pases vigentes, para mostrarlos en el panel de administración
+export async function activePasses(env: any): Promise<Map<string, { until: number; peers: number }>> {
+  try {
+    await env.DB.prepare(TABLE).run();
+    const { results } = await env.DB.prepare('SELECT * FROM suite_passes WHERE expires_at > ?').bind(Date.now()).all();
+    return new Map((results || []).map((r: any) => [r.user_id, { until: Number(r.expires_at), peers: Number(r.peers ?? PASS_PEERS) }]));
+  } catch {
+    return new Map();
+  }
+}

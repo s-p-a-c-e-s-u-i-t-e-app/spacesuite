@@ -282,7 +282,7 @@ function sharePhotosHtml(photos = [], busy) {
 }
 
 export class AdminPanelController {
-  constructor(mountEl, { user, onClose, onToast, tab = 'rooms' }) {
+  constructor(mountEl, { user, onClose, onToast, tab = 'summary' }) {
     this.mountEl = mountEl;
     this.user = user;
     this.onClose = onClose;
@@ -472,6 +472,7 @@ export class AdminPanelController {
       });
       const json = await res.json();
       this.onToast(res.ok ? (days ? 'Pase activado' : 'Pase quitado') : json.error || 'No se pudo');
+      if (res.ok) await this.fetchMetrics();
     } catch {
       this.onToast('Error de conexión');
     }
@@ -523,19 +524,13 @@ export class AdminPanelController {
     this.mountEl.innerHTML = `
       <section class="sheet admin-sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
         <button type="button" class="orb sm x" data-adm="close" aria-label="Cerrar">${iconClose()}</button>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-          <img src="/assets/icon-512.png?v=7" alt="spaceSUITE" width="32" height="32" style="border-radius:9px;object-fit:cover;border:1px solid rgba(79, 107, 224,0.3)" />
-          <div>
-            <h2 id="sh" style="margin:0;font-size:1.15rem">Admin</h2>
-            <p id="sp" style="margin:1px 0 0;font-size:0.75rem">Tiempo real</p>
-          </div>
-        </div>
-        <div id="admin-kpis"></div>
+        <h2 id="sh">Administrador</h2>
         <div class="admin-tabs" role="tablist" id="admin-tabs"></div>
         <div id="sf"></div>
-        <div class="row2" style="margin-bottom:0">
-          <button type="button" data-adm="refresh">Actualizar</button>
-          <button type="button" data-adm="close">Cerrar</button>
+        <div class="adm-foot">
+          <button type="button" class="adm-pill" data-adm="refresh">Actualizar</button>
+          <a class="adm-pill" href="/men/#dueno">Perfiles MEN</a>
+          <button type="button" class="adm-pill" data-adm="close">Volver</button>
         </div>
       </section>
     `;
@@ -544,30 +539,26 @@ export class AdminPanelController {
 
   _renderContent() {
     if (!this._mounted) return;
-    const kpiEl = this.mountEl.querySelector('#admin-kpis');
     const tabsEl = this.mountEl.querySelector('#admin-tabs');
     const bodyEl = this.mountEl.querySelector('#sf');
-    if (!kpiEl || !tabsEl || !bodyEl) return;
+    if (!tabsEl || !bodyEl) return;
+    // Mientras se escribe no se redibuja: el refresco cada 6 s quitaba el campo de las manos
+    if (bodyEl.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) return;
+    const out = document.createElement('div');
 
     const d = this.data;
-    kpiEl.innerHTML = d
-      ? `<div class="kpi-grid">
-          <div class="kpi-card"><small>Salas</small><b>${d.summary.activeRooms}</b></div>
-          <div class="kpi-card"><small>En línea</small><b>${d.summary.totalParticipants}</b></div>
-          <div class="kpi-card"><small>Cuentas</small><b>${d.summary.verifiedUsers}/${d.summary.registeredUsers}</b></div>
-          <div class="kpi-card"><small>Uptime</small><b>${formatUptime(d.summary.uptimeSec)}</b></div>
-        </div>`
-      : '';
+    const news = (this.reports || []).filter((r) => r.status === 'new').length;
+    const inSettings = this.tab === 'audit' || this.tab === 'brand';
+    const svg = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const tab = (key, label, icon, on, badge = 0) => `<button type="button" aria-pressed="${on}" class="admin-tab ${on ? 'on' : ''}" data-adm-tab="${key}">${svg(icon)}<span>${label}</span>${badge ? `<i class="bdg">${badge}</i>` : ''}</button>`;
+    const tabs =
+      tab('summary', 'Resumen', '<path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/>', this.tab === 'summary') +
+      tab('rooms', 'Salas', '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', this.tab === 'rooms') +
+      tab('users', 'Cuentas', '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-7 12-7 12 0m1-15a3 3 0 0 1 0 6m2 3c2 1 3 3 3 6"/>', this.tab === 'users') +
+      tab('reports', 'Reportes', '<path d="M12 3 2 21h20zM12 10v4m0 3v.01"/>', this.tab === 'reports', news) +
+      tab('audit', 'Ajustes', '<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', inSettings);
+    if (tabs !== this._lastTabs) tabsEl.innerHTML = this._lastTabs = tabs;
 
-    tabsEl.innerHTML = `
-      <button type="button" class="admin-tab ${this.tab === 'rooms' ? 'on' : ''}" data-adm-tab="rooms">Salas (${d?.rooms?.length ?? 0})</button>
-      <button type="button" class="admin-tab ${this.tab === 'users' ? 'on' : ''}" data-adm-tab="users">Cuentas (${d?.users?.length ?? 0})</button>
-      <button type="button" class="admin-tab ${this.tab === 'reports' ? 'on' : ''}" data-adm-tab="reports">Reportes (${(this.reports || []).filter((r) => r.status === 'new').length})</button>
-      <button type="button" class="admin-tab ${this.tab === 'audit' ? 'on' : ''}" data-adm-tab="audit">Registro</button>
-      <button type="button" class="admin-tab ${this.tab === 'brand' ? 'on' : ''}" data-adm-tab="brand">Marca</button>
-    `;
-
-    const prevScroll = bodyEl.scrollTop;
     const dis = this.busyKey !== null ? 'disabled' : '';
 
     if (this.tab === 'brand') {
@@ -609,7 +600,7 @@ export class AdminPanelController {
           file: 'spacesuite-x-1200x675.jpg',
         },
       ];
-      bodyEl.innerHTML = brandAssets
+      out.innerHTML = brandAssets
         .map(
           (a) => `
           <div class="admin-card" style="display:flex;align-items:center;gap:12px">
@@ -624,17 +615,26 @@ export class AdminPanelController {
         .join('');
       // Solo llega la lista al dueño; los demás administradores no ven esta parte
       if (this.photos) {
-        bodyEl.innerHTML =
+        out.innerHTML =
           '<button type="button" class="sc-open" data-adm="covers"><b>Portadas al compartir</b><small>Imagen y título para cada botón</small></button>' +
           sharePhotosHtml(this.photos, this.busyKey === 'photo') +
-          bodyEl.innerHTML;
+          out.innerHTML;
       }
     } else if (this.loading) {
-      bodyEl.innerHTML = `<p>Cargando…</p>`;
+      out.innerHTML = `<p>Cargando…</p>`;
     } else if (this.error) {
-      bodyEl.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
+      out.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
+    } else if (d && this.tab === 'summary') {
+      const fig = (label, value, go) => `<${go ? `button type="button" data-adm-tab="${go}"` : 'div'} class="kpi-card"><small>${label}</small><b>${value}</b></${go ? 'button' : 'div'}>`;
+      out.innerHTML = `<div class="kpi-grid">
+        ${fig('Salas activas', d.summary.activeRooms, 'rooms')}
+        ${fig('En línea', d.summary.totalParticipants, 'rooms')}
+        ${fig('Cuentas verificadas', `${d.summary.verifiedUsers}/${d.summary.registeredUsers}`, 'users')}
+        ${fig('Reportes nuevos', news, 'reports')}
+        ${fig('Tiempo encendido', formatUptime(d.summary.uptimeSec))}
+      </div>`;
     } else if (d && this.tab === 'rooms') {
-      bodyEl.innerHTML =
+      out.innerHTML =
         d.rooms.length === 0
           ? `<div class="admin-empty">Sin salas activas.</div>`
           : d.rooms
@@ -675,29 +675,30 @@ export class AdminPanelController {
           </form>`
         : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Nueva cuenta</span></button>`;
 
-      bodyEl.innerHTML =
+      out.innerHTML =
         createHtml +
         d.users
           .map((u) => {
             const isSelf = u.email.toLowerCase() === (this.user.email || '').toLowerCase();
+            const left = u.passUntil > Date.now() ? Math.ceil((u.passUntil - Date.now()) / 86_400_000) : 0;
+            const pass = left ? `${u.passPeers >= 20 ? 'Deluxe' : u.passPeers >= 10 ? 'X' : 'One'} · ${left} ${left === 1 ? 'día' : 'días'}` : 'Sin pase';
+            const give = (days, label) => `<button type="button" data-pass="${days}" data-email="${esc(u.email)}" ${this.busyKey ? 'disabled' : ''}>${label}</button>`;
             return `
-              <div class="row">
-                <i class="av">${esc((u.name || 'U').charAt(0).toUpperCase())}</i>
-                <span>
-                  <b>${esc(u.name)} <span class="admin-badge ${u.role === 'admin' ? 'ok' : ''}">${u.role === 'admin' ? 'Admin' : 'User'}</span></b>
-                  <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
-                </span>
-                <select data-user-pass="${esc(u.email)}" aria-label="Pase" style="max-width:76px">
-                  <option value="">Pase</option><option value="1">One</option><option value="7">X</option><option value="30">Deluxe</option><option value="0">Quitar</option>
-                </select>
-                ${!u.verified ? `<button type="button" class="orb sm" ${dis} data-user-verify="${esc(u.email)}" title="Verificar">${iconCheck()}</button>` : ''}
-                ${!isSelf ? `<button type="button" class="orb sm adm-toggle ${u.role === 'admin' ? 'active-mint is-on' : ''}" aria-pressed="${u.role === 'admin'}" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}" title="${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}">${iconUsers()}<span>${u.role === 'admin' ? 'ON' : ''}</span></button>` : ''}
+              <div class="admin-card adm-user">
+                <b>${esc(u.name)}${u.role === 'admin' ? ' <span class="admin-badge ok">Admin</span>' : ''}</b>
+                <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
+                <small class="adm-pass">${pass}</small>
+                <div class="adm-btns">${give(1, 'One')}${give(7, 'X')}${give(30, 'Deluxe')}${left ? give(0, 'Quitar') : ''}</div>
+                <div class="adm-btns">
+                  ${!u.verified ? `<button type="button" ${dis} data-user-verify="${esc(u.email)}">Verificar</button>` : ''}
+                  ${!isSelf ? `<button type="button" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}</button>` : ''}
+                </div>
               </div>`;
           })
           .join('');
     } else if (d && this.tab === 'reports') {
       const list = this.reports || [];
-      bodyEl.innerHTML =
+      out.innerHTML =
         list.length === 0
           ? `<div class="admin-empty">Sin reportes.</div>`
           : list
@@ -722,7 +723,7 @@ export class AdminPanelController {
               })
               .join('');
     } else if (d && this.tab === 'audit') {
-      bodyEl.innerHTML =
+      out.innerHTML =
         d.audit.length === 0
           ? `<div class="admin-empty">Sin eventos.</div>`
           : d.audit
@@ -737,7 +738,17 @@ export class AdminPanelController {
               )
               .join('');
     }
-    bodyEl.scrollTop = prevScroll;
+    if (inSettings) {
+      const sub = (key, label) => `<button type="button" class="adm-sub ${this.tab === key ? 'on' : ''}" data-adm-tab="${key}">${label}</button>`;
+      out.innerHTML = `<div class="adm-subs">${sub('audit', 'Registro')}${sub('brand', 'Marca')}</div>` + out.innerHTML;
+    }
+    // Solo se cambia la pantalla si hay algo nuevo, para no comerse los toques
+    if (out.innerHTML !== this._lastBody) {
+      const prevScroll = bodyEl.scrollTop;
+      this._lastBody = out.innerHTML;
+      bodyEl.innerHTML = this._lastBody;
+      bodyEl.scrollTop = prevScroll;
+    }
   }
 
   _bindEvents() {
@@ -746,12 +757,6 @@ export class AdminPanelController {
       if (field) this.createForm[field] = e.target.value;
     });
     this.mountEl.addEventListener('change', (e) => {
-      const passFor = e.target.getAttribute?.('data-user-pass');
-      if (passFor) {
-        if (e.target.value !== '') this.handlePass(passFor, Number(e.target.value));
-        e.target.value = '';
-        return;
-      }
       const field = e.target.getAttribute?.('data-adm-field');
       if (field) this.createForm[field] = e.target.value;
     });
@@ -787,6 +792,11 @@ export class AdminPanelController {
         this.tab = tabBtn.getAttribute('data-adm-tab');
         if (this.tab === 'brand') this.photoRequest();
         this._renderContent();
+        return;
+      }
+      const passBtn = e.target.closest('[data-pass]');
+      if (passBtn) {
+        this.handlePass(passBtn.dataset.email, Number(passBtn.dataset.pass));
         return;
       }
       const repBtn = e.target.closest('[data-report-act]');

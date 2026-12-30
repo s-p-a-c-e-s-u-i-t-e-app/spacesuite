@@ -2940,7 +2940,7 @@ export class RoomController {
       if (act === 'edit-avatar') return this._setSheet('avatar');
       if (act === 'open-mod') return this._setSheet('mod');
       if (act === 'open-admin') {
-        this.adminTab = e.target.closest('[data-adm-go]')?.getAttribute('data-adm-go') || 'rooms';
+        this.adminTab = e.target.closest('[data-adm-go]')?.getAttribute('data-adm-go') || 'summary';
         return this._setSheet('admin');
       }
       if (act === 'retry-media') {
