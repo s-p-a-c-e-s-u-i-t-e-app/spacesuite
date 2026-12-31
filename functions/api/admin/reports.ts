@@ -31,7 +31,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   return jsonResponse({ ok: true });
 }
 
-async function removeFromRooms(env: any, clientId: string, userId: string | null): Promise<void> {
+export async function removeFromRooms(env: any, clientId: string, userId: string | null): Promise<void> {
   const db = env.DB || env.D1;
   if (!env.ROOM_DO || !db) return;
   let codes: string[] = [];

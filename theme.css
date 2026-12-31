@@ -989,3 +989,18 @@ body .sheet.admin-sheet .adm-btns:empty { display: none; }
 body .sheet.admin-sheet .adm-foot { display: flex; gap: 6px; flex: none; }
 body .sheet.admin-sheet .adm-foot .adm-pill { flex: 1; min-width: 0; padding: 12px 4px; font-size: .85rem; }
 :root body .sheet.admin-sheet #sf button.kpi-card, :root body .sheet.admin-sheet #sf .kpi-card { border-radius: 16px !important; min-height: 0; }
+
+/* Control del panel: insignias de plan, buscador y botones con nombre */
+body .sheet.admin-sheet .adm-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+body .sheet.admin-sheet .adm-plan { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: .75rem; }
+body .sheet.admin-sheet .adm-plan svg { width: 10px; height: 10px; }
+body .sheet.admin-sheet .adm-plan.is-one { border-color: #60A5FA; color: #60A5FA; }
+body .sheet.admin-sheet .adm-plan.is-x { border-color: #E0A894; color: #E0A894; }
+body .sheet.admin-sheet .adm-plan.is-deluxe { border-color: #F5D27A; color: #F5D27A; }
+body .sheet.admin-sheet .adm-search { box-sizing: border-box; width: 100%; flex: none; margin: 8px 0; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: #000; color: #fff; font: inherit; font-size: 16px; }
+body .sheet.admin-sheet .adm-subs { flex-wrap: wrap; }
+body .sheet.admin-sheet .adm-h { margin-top: 8px; opacity: .7; }
+body .sheet.admin-sheet .adm-btns { flex-wrap: wrap; }
+:root body .sheet.admin-sheet .adm-btns a { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); color: #fff; text-decoration: none; font-size: .8rem; }
+:root body .sheet.admin-sheet .adm-btns button.adm-danger { border-color: #DC2626; color: #FCA5A5; }
+body .sheet.admin-sheet [hidden] { display: none !important; }

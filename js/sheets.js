@@ -1,4 +1,5 @@
 import { qrSvg } from './qr.js';
+import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv } from './admin-control.js';
 import { openShareCovers } from './share-covers.js';
 import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 import { APP_VERSION } from './update.js';
@@ -292,6 +293,11 @@ export class AdminPanelController {
     this.loading = true;
     this.error = null;
     this.busyKey = null;
+    this.control = null;
+    this.userFilter = 'all';
+    this.roomView = 'live';
+    this.openUser = null;
+    this.query = '';
     this.createOpen = false;
     this.createForm = { name: '', email: '', password: '', role: 'admin' };
     this._mounted = true;
@@ -319,7 +325,7 @@ export class AdminPanelController {
         headers: { Authorization: `Bearer ${this.user.token}` },
       });
       const json = await res.json();
-      if (res.ok) await this.fetchReports();
+      if (res.ok) await Promise.all([this.fetchReports(), this.fetchControl()]);
       if (!this._mounted) return;
       if (!res.ok) {
         this.error = json.error || 'No se pudieron cargar las métricas.';
@@ -462,7 +468,7 @@ export class AdminPanelController {
 
   async handlePass(email, days) {
     if (!this.user?.token) return;
-    const what = days ? `Dar pase de ${days} día(s) a ${email}?` : `Quitar el pase a ${email}?`;
+    const what = days ? `Dar plan de ${days} día(s) a ${email}? Se suma a lo que ya tenga.` : `Quitar el PLAN a ${email}? La cuenta no se borra.`;
     if (!window.confirm(what)) return;
     try {
       const res = await fetch('/api/admin/users/pass', {
@@ -471,7 +477,7 @@ export class AdminPanelController {
         body: JSON.stringify({ email, days }),
       });
       const json = await res.json();
-      this.onToast(res.ok ? (days ? 'Pase activado' : 'Pase quitado') : json.error || 'No se pudo');
+      this.onToast(res.ok ? (days ? 'Plan activado' : 'Plan quitado') : json.error || 'No se pudo');
       if (res.ok) await this.fetchMetrics();
     } catch {
       this.onToast('Error de conexión');
@@ -625,38 +631,9 @@ export class AdminPanelController {
     } else if (this.error) {
       out.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
     } else if (d && this.tab === 'summary') {
-      const fig = (label, value, go) => `<${go ? `button type="button" data-adm-tab="${go}"` : 'div'} class="kpi-card"><small>${label}</small><b>${value}</b></${go ? 'button' : 'div'}>`;
-      out.innerHTML = `<div class="kpi-grid">
-        ${fig('Salas activas', d.summary.activeRooms, 'rooms')}
-        ${fig('En línea', d.summary.totalParticipants, 'rooms')}
-        ${fig('Cuentas verificadas', `${d.summary.verifiedUsers}/${d.summary.registeredUsers}`, 'users')}
-        ${fig('Reportes nuevos', news, 'reports')}
-        ${fig('Tiempo encendido', formatUptime(d.summary.uptimeSec))}
-      </div>`;
+      out.innerHTML = summaryHtml(d, this.control, news, formatUptime(d.summary.uptimeSec));
     } else if (d && this.tab === 'rooms') {
-      out.innerHTML =
-        d.rooms.length === 0
-          ? `<div class="admin-empty">Sin salas activas.</div>`
-          : d.rooms
-              .map(
-                (r) => `
-              <div class="admin-card">
-                <div class="admin-card-head">
-                  <div>
-                    <b>${esc(r.code)}</b>
-                    <small>${esc(r.hostName)} · ${r.participants} activos${r.waiting > 0 ? ` · ${r.waiting} espera` : ''}</small>
-                  </div>
-                  <span class="admin-badge ${r.locked ? 'warn' : 'ok'}">${r.locked ? 'Cerrada' : 'Activa'}</span>
-                </div>
-                <div class="admin-actions">
-                  <button type="button" class="orb sm adm-toggle ${r.locked ? 'active-mint is-on' : ''}" aria-pressed="${Boolean(r.locked)}" ${dis} data-room-act="lock" data-code="${esc(r.code)}" data-val="${!r.locked}" title="${r.locked ? 'Desbloquear' : 'Bloquear'}">${iconLock(!r.locked)}<span>${r.locked ? 'ON' : 'OFF'}</span></button>
-                  <button type="button" class="orb sm adm-toggle ${r.waitingRoom ? 'active-mint is-on' : ''}" aria-pressed="${Boolean(r.waitingRoom)}" ${dis} data-room-act="waitingRoom" data-code="${esc(r.code)}" data-val="${!r.waitingRoom}" title="Sala de espera">${iconShield()}<span>${r.waitingRoom ? 'Espera ON' : 'Espera'}</span></button>
-                  <button type="button" class="orb sm" ${dis} data-room-act="muteAll" data-code="${esc(r.code)}" title="Silenciar">${iconMuteAll()}</button>
-                  <button type="button" class="orb sm rm" ${dis} data-room-act="endRoom" data-code="${esc(r.code)}" title="Cerrar sala">${iconLeave()}</button>
-                </div>
-              </div>`,
-              )
-              .join('');
+      out.innerHTML = roomsHtml(d.rooms, this.control, this.roomView, dis);
     } else if (d && this.tab === 'users') {
       const cf = this.createForm;
       const createHtml = this.createOpen
@@ -675,27 +652,7 @@ export class AdminPanelController {
           </form>`
         : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Nueva cuenta</span></button>`;
 
-      out.innerHTML =
-        createHtml +
-        d.users
-          .map((u) => {
-            const isSelf = u.email.toLowerCase() === (this.user.email || '').toLowerCase();
-            const left = u.passUntil > Date.now() ? Math.ceil((u.passUntil - Date.now()) / 86_400_000) : 0;
-            const pass = left ? `${u.passPeers >= 20 ? 'Deluxe' : u.passPeers >= 10 ? 'X' : 'One'} · ${left} ${left === 1 ? 'día' : 'días'}` : 'Sin pase';
-            const give = (days, label) => `<button type="button" data-pass="${days}" data-email="${esc(u.email)}" ${this.busyKey ? 'disabled' : ''}>${label}</button>`;
-            return `
-              <div class="admin-card adm-user">
-                <b>${esc(u.name)}${u.role === 'admin' ? ' <span class="admin-badge ok">Admin</span>' : ''}</b>
-                <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
-                <small class="adm-pass">${pass}</small>
-                <div class="adm-btns">${give(1, 'One')}${give(7, 'X')}${give(30, 'Deluxe')}${left ? give(0, 'Quitar') : ''}</div>
-                <div class="adm-btns">
-                  ${!u.verified ? `<button type="button" ${dis} data-user-verify="${esc(u.email)}">Verificar</button>` : ''}
-                  ${!isSelf ? `<button type="button" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Quitar Admin' : 'Hacer Admin'}</button>` : ''}
-                </div>
-              </div>`;
-          })
-          .join('');
+      out.innerHTML = createHtml + usersHtml(d.users, this.control, { me: this.user.email, filter: this.userFilter, open: this.openUser, dis });
     } else if (d && this.tab === 'reports') {
       const list = this.reports || [];
       out.innerHTML =
@@ -749,10 +706,47 @@ export class AdminPanelController {
       bodyEl.innerHTML = this._lastBody;
       bodyEl.scrollTop = prevScroll;
     }
+    applySearch(bodyEl, this.query);
+  }
+
+  async fetchControl() {
+    try {
+      const today = new Date().setHours(0, 0, 0, 0);
+      const res = await fetch(`/api/admin/control?today=${today}`, { headers: { Authorization: `Bearer ${this.user.token}` } });
+      if (res.ok) this.control = await res.json();
+    } catch {
+      // se reintenta en la siguiente actualización
+    }
+  }
+
+  async handleAccount(email, action) {
+    const ask = {
+      block: `Bloquear a ${email}? No podrá entrar a ninguna sala. Se puede desbloquear.`,
+      unblock: `Desbloquear a ${email}?`,
+      delete: `ELIMINAR la cuenta ${email}? Se borra la cuenta y su plan. No se puede deshacer.`,
+    }[action];
+    if (!window.confirm(ask)) return;
+    try {
+      const res = await fetch('/api/admin/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
+        body: JSON.stringify({ email, action }),
+      });
+      const json = await res.json();
+      this.onToast(res.ok ? { block: 'Cuenta bloqueada', unblock: 'Cuenta desbloqueada', delete: 'Cuenta eliminada' }[action] : json.error || 'No se pudo');
+      if (res.ok) await this.fetchMetrics();
+    } catch {
+      this.onToast('Error de conexión');
+    }
   }
 
   _bindEvents() {
     this.mountEl.addEventListener('input', (e) => {
+      if (e.target.hasAttribute?.('data-adm-search')) {
+        this.query = e.target.value;
+        applySearch(this.mountEl, this.query);
+        return;
+      }
       const field = e.target.getAttribute?.('data-adm-field');
       if (field) this.createForm[field] = e.target.value;
     });
@@ -787,6 +781,20 @@ export class AdminPanelController {
         }
         return;
       }
+      const ctl = e.target.closest('[data-ctl]');
+      if (ctl) {
+        const { ctl: what, value, email } = ctl.dataset;
+        if (what === 'filter') this.userFilter = value;
+        else if (what === 'view') this.roomView = value;
+        else if (what === 'open') this.openUser = this.openUser === email ? null : email;
+        else if (what === 'account') return void this.handleAccount(email, value);
+        else if (what === 'copy') {
+          navigator.clipboard?.writeText(email).then(() => this.onToast('Correo copiado'), () => this.onToast('No se pudo copiar'));
+        } else if (what === 'csv') downloadCsv(value, this.data, this.control);
+        document.activeElement?.blur?.();
+        this._renderContent();
+        return;
+      }
       const tabBtn = e.target.closest('[data-adm-tab]');
       if (tabBtn) {
         this.tab = tabBtn.getAttribute('data-adm-tab');
@@ -808,6 +816,8 @@ export class AdminPanelController {
       if (roomBtn) {
         const action = roomBtn.getAttribute('data-room-act');
         const code = roomBtn.getAttribute('data-code');
+        if (action === 'endRoom' && !window.confirm(`Terminar la sala ${code}? Saca a todos.`)) return;
+        if (action === 'muteAll' && !window.confirm(`Silenciar a todos en ${code}?`)) return;
         const rawVal = roomBtn.getAttribute('data-val');
         const val = rawVal === 'true' ? true : rawVal === 'false' ? false : undefined;
         this.handleRoomAction(code, action, val);

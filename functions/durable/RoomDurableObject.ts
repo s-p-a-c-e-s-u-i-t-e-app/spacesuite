@@ -10,6 +10,7 @@ import {
   type RoomMeta,
   type WaitingGuest,
 } from '../_shared/cf.ts';
+import { trackRoom, type OpenLog } from '../_shared/room-log.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
 import { alertsAllowed, cleanSub, sendPush, type PushNote, type PushSub } from '../_shared/push.ts';
@@ -42,6 +43,8 @@ interface StoredRoomSnapshot {
   // Inicio de la reunión (para los 20 min de Suite One) y si ya se avisó
   meetingAt?: number;
   warned?: boolean;
+  // Anotación abierta en el historial de salas
+  log?: OpenLog | null;
   ended: boolean;
 }
 
@@ -434,6 +437,7 @@ export class RoomDurableObject {
 
   private async saveState(): Promise<void> {
     if (!this.state) return;
+    await trackRoom(this.env, this.state);
     await this.ctx.storage.put('room', this.state);
     await this.publishLive();
   }
