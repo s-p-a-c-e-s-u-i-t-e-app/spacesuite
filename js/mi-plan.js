@@ -25,7 +25,7 @@ export function openPlan(u) {
   box.setAttribute('aria-modal', 'true');
   box.innerHTML = `<div><h2>Tu plan está activo</h2><h3>${nameOf(u.pass.peers)}</h3>
     <dl><dt>Cuenta</dt><dd data-mail></dd><dt>Te quedan</dt><dd>${leftOf(u.pass.until)}</dd>
-    <dt>Vence</dt><dd>${new Date(u.pass.until).toLocaleString('es-MX', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</dd>
+    <dt>Vence</dt><dd>${new Date(u.pass.until).toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}</dd>
     <dt>Tu sala admite</dt><dd>hasta ${Number(u.pass.peers)} personas</dd></dl>
     <h4>Cómo actualizar la app</h4>
     <ol><li>Toca Actualizar app.</li><li>Si no ves cambios, cierra la app por completo y ábrela otra vez.</li><li>Entra con Google usando el correo de arriba.</li></ol>

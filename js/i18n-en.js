@@ -829,5 +829,23 @@ Se cortó el envío. Intenta otra vez.|The upload was cut off. Try again.
 Sin señal. Intenta otra vez.|No signal. Try again.
 Enviaste mucho seguido. Espera un minuto.|You sent too much at once. Wait a minute.
 Privado a {}|Private to {}
+{} activa · {} días|{} active · {} days
+{} activa · {} horas|{} active · {} hours
+{} activa · menos de 1 hora|{} active · less than 1 hour
+Tu plan está activo|Your plan is active
+Te quedan|Time left
+Vence|Expires
+Tu sala admite|Your room holds
+hasta {} personas|up to {} people
+{} días|{} days
+{} horas|{} hours
+menos de 1 hora|less than 1 hour
+Cómo actualizar la app|How to update the app
+Toca Actualizar app.|Tap Update app.
+Si no ves cambios, cierra la app por completo y ábrela otra vez.|If you don't see changes, close the app completely and open it again.
+Entra con Google usando el correo de arriba.|Sign in with Google using the email above.
+Actualizar app · v{}|Update app · v{}
+Pedir ayuda|Get help
+Esta cuenta recibió un plan hace menos de 10 minutos. ¿Sumar OTRO de todos modos?|This account got a plan less than 10 minutes ago. Add ANOTHER one anyway?
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));
