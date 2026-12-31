@@ -1,6 +1,6 @@
 # CHECKPOINT spaceSUITE
 
-## 10.18 (30 dic) - rama `panel-control`, SIN publicar (falta que el dueño diga "publica"). Volver atrás: `db9d856` (10.17)
+## 10.18 (30 dic) - publicada en `main` con permiso del dueño ("Publica"). Volver atrás: `db9d856` (10.17)
 - Historial de salas (tabla room_log, cuenta/personas/máximo; cuenta desde que se publica), insignias de plan, buscador y filtros, botones con nombre, correos, bloquear/eliminar cuenta, descarga CSV. Aviso de privacidad actualizado. Probado local y en simulador; falta celular real.
 
 ## 10.17 (30 dic) - publicada en `main` con permiso del dueño ("Publica"): panel Administrador nuevo
