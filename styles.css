@@ -5772,3 +5772,16 @@ body:has(.open) .ss-update-banner {
 #lobby-wrap .ss-ver { display: block; width: auto; margin: 10px auto 0; border: 0; background: transparent; opacity: .6; }
 #room-root .sheet .row .wait-btn.p { border-color: #2563eb !important; background: #1d4ed8 !important; }
 .plan-touch-card.featured { padding-top: 36px !important; }
+
+/* Mi plan y aviso de actualización bien visible */
+.ss-miplan { width: 100%; min-height: 50px; margin: 0 0 10px; border-radius: 14px; border: 2px solid #2563eb; background: #0b1120; color: #fff; font-weight: 800; cursor: pointer; }
+#ss-miplan { position: fixed; inset: 0; z-index: 2147483001; display: flex; overflow-y: auto; padding: 16px; background: rgba(0, 0, 0, 0.85); }
+#ss-miplan > div { width: min(100%, 420px); margin: auto; padding: 22px 18px; box-sizing: border-box; border: 2px solid #2563eb; border-radius: 22px; background: #0b101c; color: #fff; }
+#ss-miplan h2, #ss-miplan h3 { margin: 0 0 8px; text-align: center; }
+#ss-miplan h3 { color: #e3ad97; font-size: 1.6rem; }
+#ss-miplan dl { display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: 0.9rem; }
+#ss-miplan dt { color: #94a3b8; }
+#ss-miplan dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+#ss-miplan button, #ss-miplan a { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 10px; padding: 14px; border-radius: 999px; border: 1px solid #475569; background: transparent; color: #fff; font: inherit; text-align: center; text-decoration: none; cursor: pointer; }
+#ss-miplan .p { border-color: #1d4ed8; background: #1d4ed8; font-weight: 800; }
+body button.ss-update-banner { min-height: 58px; font-size: 1rem; background: #1d4ed8 !important; border: 2px solid #fff !important; }

@@ -48,6 +48,37 @@ export async function isAdminUser(env: any, userId: string | null | undefined): 
   }
 }
 
+const GRANTS = 'CREATE TABLE IF NOT EXISTS suite_grants (user_id TEXT PRIMARY KEY, at INTEGER NOT NULL)';
+export const REPEAT_MS = 10 * 60_000;
+
+// Anota la activación y dice si ya hubo otra hace muy poco. Es una sola escritura:
+// dos toques seguidos no pasan los dos. "again" = el admin confirmó que sí quiere sumar.
+export async function claimGrant(env: any, userId: string, again = false): Promise<boolean> {
+  await env.DB.prepare(GRANTS).run();
+  const now = Date.now();
+  const res = await env.DB.prepare(
+    'INSERT INTO suite_grants (user_id, at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET at = excluded.at WHERE suite_grants.at < ?',
+  )
+    .bind(userId, now, again ? now + 1 : now - REPEAT_MS)
+    .run();
+  return Number(res?.meta?.changes ?? 0) > 0;
+}
+
+export async function releaseGrant(env: any, userId: string): Promise<void> {
+  await env.DB.prepare(GRANTS).run();
+  await env.DB.prepare('DELETE FROM suite_grants WHERE user_id = ?').bind(userId).run();
+}
+
+// Pase vigente de una cuenta, para "Mi plan". Si la base falla no se muestra nada.
+export async function myPass(env: any, userId: string): Promise<{ until: number; peers: number } | null> {
+  try {
+    const p = await readPass(env, userId);
+    return Number(p?.expires_at || 0) > Date.now() ? { until: Number(p.expires_at), peers: Number(p.peers) } : null;
+  } catch {
+    return null;
+  }
+}
+
 // Da días de pase (se suman al vigente y se conserva la Suite mayor); 0 días lo quita
 export async function givePass(env: any, userId: string, days: number): Promise<number> {
   const pass = await readPass(env, userId);

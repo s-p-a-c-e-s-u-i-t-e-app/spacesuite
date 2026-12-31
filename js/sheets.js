@@ -466,17 +466,21 @@ export class AdminPanelController {
     }
   }
 
-  async handlePass(email, days) {
+  async handlePass(email, days, again = false) {
     if (!this.user?.token) return;
     const what = days ? `Dar plan de ${days} día(s) a ${email}? Se suma a lo que ya tenga.` : `Quitar el PLAN a ${email}? La cuenta no se borra.`;
-    if (!window.confirm(what)) return;
+    if (!again && !window.confirm(what)) return;
     try {
       const res = await fetch('/api/admin/users/pass', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
-        body: JSON.stringify({ email, days }),
+        body: JSON.stringify({ email, days, again }),
       });
       const json = await res.json();
+      if (json.duplicate) {
+        if (window.confirm(`${json.error} ¿Sumar OTRO de todos modos?`)) await this.handlePass(email, days, true);
+        return;
+      }
       this.onToast(res.ok ? (days ? 'Plan activado' : 'Plan quitado') : json.error || 'No se pudo');
       if (res.ok) await this.fetchMetrics();
     } catch {

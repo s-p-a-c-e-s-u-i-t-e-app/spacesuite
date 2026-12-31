@@ -40,6 +40,8 @@ import {
 import { preloadGoogle, signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
 import { confirmLogout } from './confirm-logout.js';
 
+import { planButton, openPlan, closePlan, announcePlan } from './mi-plan.js';
+
 export class LobbyController {
   constructor(mountEl, { user, deferredPrompt, onUserChange, onEnterRoom }) {
     this.mountEl = mountEl;
@@ -118,6 +120,7 @@ export class LobbyController {
             this.form.joinName = refreshed.name;
             this.onUserChange(refreshed);
             if (this.screen === 'home') this._renderTour();
+            announcePlan(refreshed);
           }
         }
       })
@@ -201,6 +204,10 @@ export class LobbyController {
   }
 
   handleBack() {
+    if (document.getElementById('ss-miplan')) {
+      closePlan();
+      return true;
+    }
     const confirm = document.querySelector('.ss-confirm [data-no]');
     if (confirm) {
       confirm.click();
@@ -330,6 +337,7 @@ export class LobbyController {
             <small>${esc(u.plan)}</small>
           </div>
 
+          ${planButton(u)}
           <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi SUITE</button>
 
           <div class="lb-tiles">
@@ -648,7 +656,8 @@ export class LobbyController {
       const actBtn = e.target.closest('[data-act]');
       if (!actBtn) return;
       const act = actBtn.getAttribute('data-act');
-      if (act === 'app-update') updateApp();
+      if (act === 'mi-plan') openPlan(this.user);
+      else if (act === 'app-update') updateApp();
       else if (act === 'refresh') this._handleLobbyRefresh();
       else if (act === 'install') this._handleInstall();
       else if (act === 'enter-suite') this._handleEnterSuite();
@@ -820,6 +829,8 @@ export class LobbyController {
     try {
       const user = await signInWithGooglePopup();
       saveSuiteUser(user);
+      // Trae el plan recién al entrar
+      queueMicrotask(() => this._validateSession());
       this.user = user;
       this.form.joinName = user.name;
       this.onUserChange(user);
@@ -856,6 +867,7 @@ export class LobbyController {
   }
 
   destroy() {
+    closePlan();
     this._destroyed = true;
     window.removeEventListener('spacesuite:menu', this._onMenu);
     window.removeEventListener('spacesuite:pwa', this._onPwaChange);

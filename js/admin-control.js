@@ -81,7 +81,7 @@ const MAILS = {
   Bienvenida: (u) => `Hola, ${u.name}: te damos la bienvenida a SpaceSuite. Entra con Google usando este correo.`,
   'Pago recibido': (u) => `Hola, ${u.name}: recibimos tu pago. Gracias.`,
   'Plan activo': (u, p) =>
-    `Hola, ${u.name}: tu plan ${p.name} está activo por ${plural(p.days, 'día', 'días')}. Cierra la app, vuelve a abrirla y entra con Google usando este correo.`,
+    `Hola, ${u.name}: tu plan ${p.name} está activo por ${plural(p.days, 'día', 'días')}.\n\n1. Abre ${location.origin}\n2. Toca "Actualizar app". Si no ves cambios, cierra la app por completo y ábrela otra vez.\n3. Entra con Google usando este correo: ${u.email}\n4. Toca tu plan en el inicio para ver cuánto te queda.`,
 };
 
 export function usersHtml(users, c, { me, filter, open, dis }) {
