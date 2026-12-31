@@ -1,5 +1,8 @@
 # CHECKPOINT spaceSUITE
 
+## 10.17 (30 dic) - publicada en `main` con permiso del dueño ("Publica"): panel Administrador nuevo
+- Cinco pestañas (Resumen, Salas, Cuentas, Reportes, Ajustes); Cuentas muestra pase y días, con botones One/X/Deluxe/Quitar. Probado con datos de ejemplo en simulador; falta celular real. Volver atrás: `932f849` (10.16).
+
 ## 10.16 Admin y barra (con permiso del dueño "Publica"). Volver atrás: 5346f51
 - Pestaña Admin con escudo (solo admin), corona para anfitrión, sin botón Ajustes abajo (se entra por la foto), vistas en pastilla y reacciones aparte. Falta celular. Subir versión al publicar.
 
