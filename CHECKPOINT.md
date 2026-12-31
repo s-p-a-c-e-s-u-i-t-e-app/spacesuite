@@ -1,5 +1,41 @@
 # CHECKPOINT spaceSUITE
 
+## LEER PRIMERO: resumen al 31 dic 2026
+En otro chat, empezar por esta sección. Lo de abajo es el historial.
+
+**Estado:** versión 10.21 en `main` (código `02fc233`), Cloudflare terminó bien. App aparte de NEXO.
+Web: https://spacesuite.spacesuite.workers.dev · HTML/JS sin framework, Worker (`workers/app.ts`), Durable Object, D1, Cloudflare Calls.
+
+**Hecho el 30 y 31 dic**
+- 10.19: "Mi plan", candado de 10 min contra plan doble, correo "Plan activo" con pasos, aviso de versión más visible.
+- 10.20: esos textos en inglés (el correo sigue solo en español).
+- 10.21: el aviso de plan solo se abre sobre el inicio.
+
+**Comprobado (sin celular):** `npm run lint`; versiones y enlaces entre archivos; candado y suma de días con base de prueba; "Mi plan" en navegador simulado.
+
+**Sin comprobar:** web real y `/version.json`; celular; salas, video, chat; cuentas con Google; cobro; panel Administrador; MEN.
+
+**Pendiente**
+- Hacer la prueba de 2 celulares (abajo).
+- Confirmar el plan de Aaron.
+- Antes del 29 ene 2027: crear en Cloudflare `CLIP_ONE_REG` ($109), `CLIP_X_REG` ($159), `CLIP_DELUXE_REG` ($229). `CLIP_ONE`, `CLIP_X`, `CLIP_DELUXE` no se tocan.
+- MEN: ver sus notas abajo (enlaces Clip y acceso con Google).
+- Por decidir: un pase One comprado con Deluxe vigente da un día de Deluxe (hoy es a propósito).
+
+**Volver atrás:** `7731855` (10.20), `3d292ec` (10.19), `1971676` (10.18).
+
+**Reglas:** directo, sin jerga. Publicar solo si el dueño lo dice. Decir claro lo que no se pudo comprobar.
+
+### Prueba de 2 celulares (5 minutos)
+A = tu celular. B = otro, con otra cuenta de Google.
+1. En ambos: "Actualizar app" y ver 10.21.
+2. A entra y crea la sala. B entra con el enlace. A lo admite si se lo pide.
+3. Cámara y micrófono: que se vean y se oigan los dos.
+4. Chat: un mensaje y una foto en cada sentido.
+5. B bloquea la pantalla 30 segundos y vuelve: que regresen video y audio.
+6. Panel: dar plan One a la cuenta B (si no es principal ni tiene plan). En B debe salir "Mi plan" al volver al inicio.
+7. Dar el plan otra vez: debe pedir confirmación; cancelar. Luego quitarle el plan de prueba.
+
 ## 10.18 (30 dic) - publicada en `main` con permiso del dueño ("Publica"). Volver atrás: `db9d856` (10.17)
 - Historial de salas (tabla room_log, cuenta/personas/máximo; cuenta desde que se publica), insignias de plan, buscador y filtros, botones con nombre, correos, bloquear/eliminar cuenta, descarga CSV. Aviso de privacidad actualizado. Probado local y en simulador; falta celular real.
 
