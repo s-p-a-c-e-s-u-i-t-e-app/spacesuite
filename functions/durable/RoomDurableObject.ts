@@ -130,6 +130,7 @@ export class RoomDurableObject {
       hasPass: Boolean(room.meta.pass),
       startedAt: room.meta.startedAt,
       hostName: room.peers.find((p) => p.peerId === room.meta.hostId)?.name || 'Sin anfitrión',
+      people: room.peers.map((p) => ({ name: p.name, role: p.role, account: Boolean(room.accounts?.[p.clientId]) })),
     };
     const sig = empty ? '' : JSON.stringify(summary);
     if (sig === this.liveSig) return;

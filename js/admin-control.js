@@ -69,6 +69,13 @@ export function roomsHtml(rooms, c, view, dis) {
         (r) => `<div class="admin-card adm-user">
           <b>Sala ${esc(r.code)}</b>
           <small>${esc(r.hostName)} · ${r.participants} dentro${r.waiting > 0 ? ` · ${r.waiting} esperando` : ''}</small>
+          ${
+            (r.people || []).length
+              ? `<ul class="adm-people" style="margin:6px 0 0;padding-left:18px;font-size:0.9rem">${r.people
+                  .map((p) => `<li>${esc(p.name || 'Sin nombre')}${p.role === 'host' ? ' · anfitrión' : ''}${p.account ? ' · cuenta' : ' · invitado'}</li>`)
+                  .join('')}</ul>`
+              : ''
+          }
           <div class="adm-btns">${act(r, 'lock', r.locked ? 'Quitar candado' : 'Poner candado', !r.locked)}${act(r, 'waitingRoom', r.waitingRoom ? 'Quitar sala de espera' : 'Activar sala de espera', !r.waitingRoom)}</div>
           <div class="adm-btns">${act(r, 'muteAll', 'Silenciar a todos')}${act(r, 'endRoom', 'Terminar la sala')}</div>
         </div>`,
