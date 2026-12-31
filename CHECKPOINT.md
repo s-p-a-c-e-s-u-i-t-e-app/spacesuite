@@ -405,6 +405,7 @@ Volver al commit `b5bb8db` (antes de la ronda 4) o `b63780c` (antes de la ronda 
 - 10.19: "Mi plan" (vigencia y cómo actualizar), candado de 10 min contra plan duplicado, correo "Plan activo" con pasos y aviso de versión más visible. Para volver atrás: `1971676`.
   - PUBLICADA el 30 dic 2026 (`edaf86e`); Cloudflare terminó bien. Falta abrir /version.json (debe decir 10.19) y probar en celular.
 - 10.20 (31 dic): textos de "Mi plan" y del candado en inglés. Sin probar en celular. Para volver atrás: `3d292ec`.
+- 10.21 (31 dic): el aviso "Tu plan está activo" ya no se abre si la persona salió del inicio mientras cargaba. Probado en navegador simulado. Para volver atrás: `7731855`.
 
 ## Pendiente
 - Probar en 2 celulares el video protegido.

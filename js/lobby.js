@@ -120,7 +120,8 @@ export class LobbyController {
             this.form.joinName = refreshed.name;
             this.onUserChange(refreshed);
             if (this.screen === 'home') this._renderTour();
-            announcePlan(refreshed);
+            // Solo sobre el inicio; si ya salió, se muestra la próxima vez
+            if (!this._destroyed && this.screen === 'home') announcePlan(refreshed);
           }
         }
       })
