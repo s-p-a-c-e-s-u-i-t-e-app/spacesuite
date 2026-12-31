@@ -63,10 +63,10 @@ export async function usageReport(env: PagesEnv) {
   const byUser = new Map<string, any>();
   let monthGb = 0;
   for (const r of rows.results as any[]) {
-    const end = Number(r.left_at) || now;
+    // Sesión cerrada: cuenta completa. Sesión que nunca se cerró: máximo 4 horas
+    const end = Number(r.left_at) || Math.min(now, Number(r.joined_at) + MAX_SESSION_MS);
     const inMonth = Math.max(0, Math.min(end, now) - Math.max(Number(r.joined_at), monthStart));
-    const capped = Math.min(inMonth, MAX_SESSION_MS);
-    const gb = gbFor(capped, Number(r.peers_at_join));
+    const gb = gbFor(inMonth, Number(r.peers_at_join));
     monthGb += gb;
     const key = String(r.user_id);
     const item = byUser.get(key) || {

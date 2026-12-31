@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.23 (31 dic, el dueño dijo "Publicar"): consumo en el panel de Administrador.** Tarjeta "Consumo del mes (estimado)" en Resumen: GB del mes contra 1,000 GB gratis (semáforo), tabla por plan y por cuenta. Cada sala guarda por cuenta la hora de entrada y salida (tabla `usage_sessions`); sesión sin cerrar cuenta máximo 4 h; estimado con 300 kbps por persona vista. **No hay ubicación de nadie**: el aviso dice que solo se comparte cuando se toca "Enviar mi ubicación". Probado con simulación de la base (SQLite en memoria) y lint; falta celular y revisar la tarjeta con la cuenta admin. Volver atrás: `0391431` (10.22).
+
 **10.22 (31 dic, el dueño dijo "Publica"): paneles.** Pestañas del perfil en dos filas, ícono de cámara visible, filtros de Cuentas completos, anfitrión y SUPER KEY ya no se abren juntos, color solo con significado (verde, ámbar, rojo). Probado en simulador; falta celular. Volver atrás: `2719ad4` (10.21). La sección de abajo describe el estado hasta 10.21.
 
 **Estado:** versión 10.21 en `main` (código `02fc233`), Cloudflare terminó bien. App aparte de NEXO.
