@@ -383,6 +383,11 @@ export class RoomController {
       ask: () => this._setSheet('superkey'),
       moderate: () => this._setSheet('people'),
       toast: (text) => this.showToast(text),
+      opened: () => {
+        if (!this.urgOpen) return;
+        this.urgOpen = false;
+        this._renderAll();
+      },
     });
 
     this.chatHud = new ChatHudController(this.mountEl.querySelector('#room-chat-slot'), {
@@ -1820,7 +1825,11 @@ export class RoomController {
   _urgent(key) {
     const st = this.engine.state;
     if (key === 'admit') return this.engine.hostAction('admitAll');
-    if (key === 'menu') this.urgOpen = !this.urgOpen;
+    if (key === 'menu') {
+      this.urgOpen = !this.urgOpen;
+      // Un panel a la vez: al abrir anfitrión se cierra SUPER KEY
+      if (this.urgOpen && this.skBubble?.view) this.skBubble.close();
+    }
     else if (key === 'pause' || key === 'audio') {
       this.urgOpen = false;
       const action = key === 'pause' ? 'pause' : 'audioOff';

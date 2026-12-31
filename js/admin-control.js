@@ -21,25 +21,25 @@ const chips = (kind, current, list) =>
 export function summaryHtml(d, c, news, uptime) {
   const t = c?.totals;
   const plans = d.users.filter((u) => planOf(u).days).length;
-  const fig = (label, value, go) =>
-    `<${go ? `button type="button" data-adm-tab="${go}"` : 'div'} class="kpi-card"><small>${label}</small><b>${value}</b></${go ? 'button' : 'div'}>`;
+  const fig = (label, value, go, tone) =>
+    `<${go ? `button type="button" data-adm-tab="${go}"` : 'div'} class="kpi-card${tone && value > 0 ? ` is-${tone}` : ''}"><small>${label}</small><b>${value}</b></${go ? 'button' : 'div'}>`;
   return `<div class="kpi-grid">
-    ${fig('Salas activas ahora', d.summary.activeRooms, 'rooms')}
-    ${fig('Personas en línea', d.summary.totalParticipants, 'rooms')}
+    ${fig('Salas activas ahora', d.summary.activeRooms, 'rooms', 'ok')}
+    ${fig('Personas en línea', d.summary.totalParticipants, 'rooms', 'ok')}
     ${fig('Salas abiertas hoy', t ? t.today : '…', 'rooms')}
     ${fig('Salas en 7 días', t ? t.week : '…', 'rooms')}
     ${fig('Salas en total', t ? t.rooms : '…', 'rooms')}
     ${fig('Asistencias en total', t ? t.people : '…', 'rooms')}
     ${fig('Cuentas con plan', plans, 'users')}
     ${fig('Cuentas', d.summary.registeredUsers, 'users')}
-    ${fig('Reportes nuevos', news, 'reports')}
+    ${fig('Reportes nuevos', news, 'reports', 'bad')}
     ${fig('Tiempo encendido', uptime)}
   </div>
   <div class="adm-btns"><button type="button" data-ctl="csv" data-value="cuentas">Descargar cuentas</button><button type="button" data-ctl="csv" data-value="salas">Descargar salas</button></div>`;
 }
 
 export function roomsHtml(rooms, c, view, dis) {
-  const head = chips('view', view, [['live', `En vivo (${rooms.length})`], ['past', 'Historial']]);
+  const head = chips('view', view, [['live', `${rooms.length ? '<i class="adm-dot"></i>' : ''}En vivo (${rooms.length})`], ['past', 'Historial']]);
   if (view === 'past') {
     const list = c?.history || [];
     if (!list.length) return `${head}<div class="admin-empty">Aún no hay salas anotadas. El historial empieza con esta versión.</div>`;
@@ -53,7 +53,7 @@ export function roomsHtml(rooms, c, view, dis) {
             <small>Cuenta: ${r.email ? `${esc(r.account)} · ${esc(r.email)}` : 'no identificada'}</small>
             <small>Anfitrión: ${esc(r.host)}</small>
             <small class="adm-pass">${plural(r.people, 'persona entró', 'personas entraron')} · máximo ${r.peak} a la vez</small>
-            <small>${esc(when(r.startedAt))} · ${mins ? `duró ${mins} min` : 'abierta'}</small>
+            <small>${esc(when(r.startedAt))} · ${mins ? `duró ${mins} min` : '<span class="adm-ok">abierta</span>'}</small>
           </div>`;
         })
         .join('')

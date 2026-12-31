@@ -1037,3 +1037,26 @@ body .sheet.admin-sheet .adm-subs { flex-wrap: nowrap; justify-content: safe cen
 :root body .sheet.admin-sheet .adm-search { border-color: rgba(255,255,255,.55); }
 :root body .sheet.admin-sheet .kpi-card small { color: #9CA3AF !important; }
 :root body .sheet.admin-sheet .kpi-card b { color: #fff; font-weight: 600; }
+
+/* Paneles: siete pestañas en dos filas, cámara visible y filtros completos */
+.ss-zones:has(> :nth-child(7)) { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body .sheet .ss-yo-foto em svg.ssi { fill: none !important; stroke: #fff; }
+body .sheet .ss-yo-foto em svg.ssi * { fill: none !important; }
+body .sheet.admin-sheet .adm-subs { flex-wrap: wrap; justify-content: center; overflow: visible; }
+:root body .sheet.admin-sheet .adm-sub { padding: 0 12px; }
+
+/* Color solo con significado: verde activo o disponible, ámbar en espera, rojo quita, sale o alerta */
+.ss-zones, .ss-tiles, .sheet, #skb { --si: #22C55E; --ojo: #F59E0B; --no: #EF4444; }
+body .sheet .ss-tiles .ss-tile[data-status=""] svg { color: var(--si) !important; }
+body .sheet .ss-tiles .ss-tile:is([data-status="Vuelvo enseguida"], [data-status="En pausa"]) svg { color: var(--ojo) !important; }
+body .sheet .ss-tiles .ss-tile[data-status="No disponible"] svg { color: var(--no) !important; }
+body #modal .sheet .ss-tiles .ss-tile[data-act="logout"], body #room-root .sheet .ss-tiles .ss-tile[data-act="logout"] { color: var(--no) !important; }
+body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !important; }
+#skb .skb-tile[data-v="moderate"], #skb .skb-tile[data-v="moderate"] * { color: #EF4444 !important; }
+:root body .sheet.admin-sheet .adm-btns button[data-room-act="endRoom"] { border-color: #DC2626 !important; background: rgba(185,28,28,.25) !important; }
+:root body .sheet.admin-sheet .adm-btns button:is([data-user-verify], [data-value="unblock"]) { border-color: #22C55E !important; }
+:root body .sheet.admin-sheet .kpi-card.is-ok b { color: #22C55E !important; }
+:root body .sheet.admin-sheet .kpi-card.is-bad b { color: #EF4444 !important; }
+:root body .sheet.admin-sheet .admin-tabs .bdg { background: #DC2626; color: #fff !important; min-width: 16px; border-radius: 999px; font-style: normal; }
+:root body .sheet.admin-sheet .adm-ok { color: #22C55E !important; }
+.adm-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #22C55E; }

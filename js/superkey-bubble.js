@@ -36,8 +36,8 @@ function savePhrases(list) {
 }
 
 export class SuperKeyBubble {
-  constructor(root, { send, show, ask, moderate, toast }) {
-    this.api = { send, show, ask, moderate, toast };
+  constructor(root, { send, show, ask, moderate, toast, opened }) {
+    this.api = { send, show, ask, moderate, toast, opened };
     this.state = null;
     this.view = null;
     this.lastMsgId = null;
@@ -138,6 +138,7 @@ export class SuperKeyBubble {
     this.panel.hidden = false;
     this.orb.setAttribute('aria-expanded', 'true');
     this._render();
+    this.api.opened?.();
   }
 
   close() {
