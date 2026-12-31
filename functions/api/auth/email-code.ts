@@ -13,7 +13,10 @@ import {
 import { hashPassword } from '../../_shared/crypto.ts';
 
 const TTL = 10 * 60_000;
+// Límites de envío en 24 horas
 const DAILY_CAP = 200;
+const EMAIL_CAP = 5;
+const IP_CAP = 10;
 const fail = (error: string, status: number) => jsonResponse({ ok: false, error }, status);
 const randomPassword = () => `${crypto.randomUUID()}${crypto.randomUUID()}`;
 
@@ -42,8 +45,15 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
   const code = String(body.code || '').trim();
 
   if (!code) {
-    const day = await db.prepare('SELECT COUNT(*) AS n FROM email_codes WHERE sent > ?').bind(now - 86_400_000).first<{ n: number }>();
-    if (Number(day?.n) >= DAILY_CAP) return fail('Por hoy no se pueden enviar más códigos. Entra con Google.', 429);
+    // Registro de cada envío, para contar por correo, por IP y en total
+    await db.prepare('CREATE TABLE IF NOT EXISTS email_sends (email TEXT, ip TEXT, sent INTEGER)').run();
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const n = await db
+      .prepare('SELECT COUNT(*) AS total, SUM(email = ?) AS correo, SUM(ip = ?) AS ip FROM email_sends WHERE sent > ?')
+      .bind(email, ip, now - 86_400_000)
+      .first<{ total: number; correo: number; ip: number }>();
+    if (Number(n?.total) >= DAILY_CAP) return fail('Por hoy no se pueden enviar más códigos. Entra con Google.', 429);
+    if (Number(n?.correo) >= EMAIL_CAP || Number(n?.ip) >= IP_CAP) return fail('Pediste demasiados códigos. Entra con Google.', 429);
 
     const fresh = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
     // Un envío por minuto para cada correo
@@ -54,6 +64,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       .bind(email, await hmac(AUTH_SECRET, `${email}:${fresh}`), now + TTL, now, now - 60_000)
       .first();
     if (!saved) return fail('Espera un minuto antes de pedir otro código.', 429);
+    await db.prepare('INSERT INTO email_sends VALUES (?, ?, ?)').bind(email, ip, now).run();
 
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -74,7 +85,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     .bind(email, now)
     .first<{ hash: string }>();
   if (!row || row.hash !== (await hmac(AUTH_SECRET, `${email}:${code}`))) return fail('Código incorrecto o vencido.', 401);
-  // Se usa una sola vez (la fila se queda para respetar los límites de envío)
+  // Se usa una sola vez (la fila se queda para respetar el envío por minuto)
   const used = await db.prepare('UPDATE email_codes SET expires = 0 WHERE email = ? AND expires > 0 RETURNING email').bind(email).first();
   if (!used) return fail('Código incorrecto o vencido.', 401);
 
