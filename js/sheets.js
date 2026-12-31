@@ -294,7 +294,18 @@ function usageHtml(u) {
     .slice(0, 15)
     .map((x) => `<tr><td>${esc(x.name || x.email)}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${x.minutesMonth} min</td><td>${x.gbMonth.toFixed(2)} GB</td></tr>`)
     .join('');
+  const presence = (u.presence || [])
+    .map((x) => `<tr><td>${esc(x.name || 'Sin nombre')}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${esc(x.roomCode)}</td><td>${Math.max(0, Math.round((Date.now() - x.joinedAt) / 60000))} min</td></tr>`)
+    .join('');
+  const zones = (u.zones?.zones || [])
+    .map((z) => `<tr><td>${esc(z.estado)}</td><td>${esc(z.municipio)}</td><td>${z.accounts}</td></tr>`)
+    .join('');
   return `<section class="adm-usage">
+    <h3>En línea ahora</h3>
+    <table><thead><tr><th>Cuenta</th><th>Plan</th><th>Sala</th><th>Lleva</th></tr></thead><tbody>${presence || '<tr><td colspan="4">Nadie en sala ahora</td></tr>'}</tbody></table>
+    <h4>Mapa por zona (cuentas que la eligieron)</h4>
+    <table><thead><tr><th>Estado</th><th>Municipio</th><th>Cuentas</th></tr></thead><tbody>${zones || '<tr><td colspan="3">Aún no hay zonas con 3 o más cuentas</td></tr>'}</tbody></table>
+    ${u.zones?.hidden ? `<p class="adm-note">${u.zones.hidden} cuenta(s) en zonas con menos de 3 no se muestran.</p>` : ''}
     <h3>Consumo del mes (estimado)</h3>
     <p><b>${u.month.gb.toFixed(1)} GB</b> de ${u.month.freeGb} GB gratis (${u.month.percent}%)</p>
     <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:${pct}%;height:100%;background:${color}"></div></div>

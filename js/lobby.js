@@ -524,6 +524,17 @@ export class LobbyController {
                   </form>`
                 : ''
             }
+            <form id="lobby-zone-form" style="display:grid;gap:8px;margin:8px 0">
+              <b>Mi zona (opcional)</b>
+              <small>Tu estado y municipio. Solo se muestran en el mapa si lo activas. Nunca se guarda tu ubicación exacta.</small>
+              <input id="lobby-zone-estado" type="text" maxlength="40" placeholder="Estado" value="${esc(this.zoneDraft?.estado || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
+              <input id="lobby-zone-municipio" type="text" maxlength="40" placeholder="Municipio o alcaldía" value="${esc(this.zoneDraft?.municipio || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
+              <label style="display:flex;gap:8px;align-items:center"><input id="lobby-zone-visible" type="checkbox" ${this.zoneDraft?.visible ? 'checked' : ''} /> Mostrarme en el mapa por zona</label>
+              <div style="display:flex;gap:8px">
+                <button type="submit" style="flex:1;padding:10px;border-radius:12px;border:0;background:var(--green);color:var(--ink);font:600 0.88rem var(--sys);cursor:pointer">Guardar zona</button>
+                <button type="button" data-zone-clear style="padding:10px 14px;border-radius:12px;border:1px solid var(--ln);background:none;color:var(--moon);font:500 0.88rem var(--sys);cursor:pointer">Borrar</button>
+              </div>
+            </form>
             <div class="row"><span><b>Sonidos y avisos</b><small>Alertas, volumen y pantalla</small></span><button type="button" class="orb sm" data-lsh="prefs">${iconBell()}</button></div>
           </div>
         </section>
@@ -531,6 +542,7 @@ export class LobbyController {
       if (this.editingName) {
         this.sheetSlot.querySelector('#lobby-draft-name')?.focus();
       }
+      if (this.user?.token && this.zoneDraft === undefined) this._loadZone();
       return;
     }
 
@@ -779,7 +791,42 @@ export class LobbyController {
       }
     });
 
+    this.sheetSlot.addEventListener('click', async (e) => {
+      if (!e.target.matches('[data-zone-clear]') || !this.user?.token) return;
+      try {
+        await fetch('/api/auth/zone', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` }, body: JSON.stringify({ clear: true }) });
+      } catch {
+        // se reintenta al guardar
+      }
+      this.zoneDraft = { estado: '', municipio: '', visible: false };
+      this._renderSheet();
+      this.showToast('Zona borrada');
+    });
+
     this.sheetSlot.addEventListener('submit', async (e) => {
+      if (e.target.id === 'lobby-zone-form' && this.user?.token) {
+        e.preventDefault();
+        const estado = this.sheetSlot.querySelector('#lobby-zone-estado')?.value.trim() || '';
+        const municipio = this.sheetSlot.querySelector('#lobby-zone-municipio')?.value.trim() || '';
+        const visible = Boolean(this.sheetSlot.querySelector('#lobby-zone-visible')?.checked);
+        if (estado.length < 2) {
+          this.showToast('Escribe tu estado');
+          return;
+        }
+        try {
+          const res = await fetch('/api/auth/zone', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` },
+            body: JSON.stringify({ estado, municipio, visible }),
+          });
+          if (!res.ok) throw new Error('no guardó');
+          this.zoneDraft = { estado, municipio, visible };
+          this.showToast('Zona guardada');
+        } catch {
+          this.showToast('No se pudo guardar la zona');
+        }
+        return;
+      }
       if (e.target.id !== 'lobby-name-form' || !this.user) return;
       e.preventDefault();
       const trimmed = this.draftName.trim().slice(0, 24);
@@ -810,6 +857,20 @@ export class LobbyController {
       this._renderTour();
       this.showToast('Listo: ahora eres ' + updated.name);
     });
+  }
+
+  async _loadZone() {
+    this.zoneDraft = null;
+    try {
+      const res = await fetch('/api/auth/zone', { headers: { Authorization: `Bearer ${this.user.token}` } });
+      if (res.ok) {
+        const json = await res.json();
+        this.zoneDraft = json.zone || null;
+        this._renderSheet();
+      }
+    } catch {
+      // queda vacío; se puede escribir igual
+    }
   }
 
   async _logout() {

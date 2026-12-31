@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.24 (sin publicar, rama `presencia-mapa`): en línea ahora y mapa por zona.** Panel Admin: lista de cuentas en sala ahora (sesiones abiertas de la 10.23); mapa por zona = conteo de cuentas que eligieron estado y municipio, nunca con menos de 3. Cuenta: "Mi zona (opcional)", apagada por defecto, con "Borrar". Tabla `user_zones` aparte de `users`. NO hay ubicación del teléfono ni IP. Probado con base simulada y lint; falta celular y revisión de abogado antes de MEN (MEN no tiene zona). Para publicar: decir "Publicar". Volver atrás: `55ef66f` (10.23).
+
 **10.23 (31 dic, el dueño dijo "Publicar"): consumo en el panel de Administrador.** Tarjeta "Consumo del mes (estimado)" en Resumen: GB del mes contra 1,000 GB gratis (semáforo), tabla por plan y por cuenta. Cada sala guarda por cuenta la hora de entrada y salida (tabla `usage_sessions`); sesión sin cerrar cuenta máximo 4 h; estimado con 300 kbps por persona vista. **No hay ubicación de nadie**: el aviso dice que solo se comparte cuando se toca "Enviar mi ubicación". Probado con simulación de la base (SQLite en memoria) y lint; falta celular y revisar la tarjeta con la cuenta admin. Volver atrás: `0391431` (10.22).
 
 **10.22 (31 dic, el dueño dijo "Publica"): paneles.** Pestañas del perfil en dos filas, ícono de cámara visible, filtros de Cuentas completos, anfitrión y SUPER KEY ya no se abren juntos, color solo con significado (verde, ámbar, rojo). Probado en simulador; falta celular. Volver atrás: `2719ad4` (10.21). La sección de abajo describe el estado hasta 10.21.
