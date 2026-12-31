@@ -11,6 +11,7 @@ import {
   type WaitingGuest,
 } from '../_shared/cf.ts';
 import { trackRoom, type OpenLog } from '../_shared/room-log.ts';
+import { closeUsage, openUsage } from '../_shared/usage.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
 import { alertsAllowed, cleanSub, sendPush, type PushNote, type PushSub } from '../_shared/push.ts';
@@ -858,7 +859,11 @@ export class RoomDurableObject {
 
       const idx = room.peers.findIndex((p) => p.peerId === peerId);
       if (idx >= 0) room.peers[idx] = peerInfo;
-      else room.peers.push(peerInfo);
+      else {
+        room.peers.push(peerInfo);
+        const account = room.accounts?.[clientId];
+        if (account) await openUsage(this.env, account, room.meta.code, peerId, room.peers.length - 1);
+      }
 
       this.setMeta(ws, { peerId, status: 'active', seen: Date.now() });
       await this.scheduleSweep();
@@ -1385,6 +1390,8 @@ export class RoomDurableObject {
       info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
       room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== info.clientId);
       room.peers.push(info);
+      const admittedAccount = room.accounts?.[info.clientId];
+      if (admittedAccount) await openUsage(this.env, admittedAccount, room.meta.code, targetPeerId, room.peers.length - 1);
       if (socks) {
         for (const s of socks) {
           this.setMeta(s, { peerId: targetPeerId, status: 'active', seen: Date.now() });
@@ -1456,6 +1463,7 @@ export class RoomDurableObject {
         room.meta.hostId = null;
       }
     }
+    if (wasPeer) await closeUsage(this.env, room.meta.code, peerId);
     if (wasPeer || wasWaiting) {
       if (room.peers.length === 0) this.forgetMeeting(room);
       await this.saveState();

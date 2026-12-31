@@ -282,6 +282,30 @@ function sharePhotosHtml(photos = [], busy) {
     </div>`;
 }
 
+// Consumo del mes contra los 1,000 GB gratis, por plan y por cuenta (estimado)
+function usageHtml(u) {
+  if (!u || !u.month) return '';
+  const pct = Math.min(100, u.month.percent);
+  const color = u.month.percent < 60 ? 'var(--green)' : u.month.percent < 90 ? '#e0a526' : 'var(--danger)';
+  const plans = (u.plans || [])
+    .map((p) => `<tr><td>${esc(p.plan)}</td><td>${p.accounts}</td><td>${p.gb.toFixed(2)} GB</td></tr>`)
+    .join('');
+  const users = (u.users || [])
+    .slice(0, 15)
+    .map((x) => `<tr><td>${esc(x.name || x.email)}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${x.minutesMonth} min</td><td>${x.gbMonth.toFixed(2)} GB</td></tr>`)
+    .join('');
+  return `<section class="adm-usage">
+    <h3>Consumo del mes (estimado)</h3>
+    <p><b>${u.month.gb.toFixed(1)} GB</b> de ${u.month.freeGb} GB gratis (${u.month.percent}%)</p>
+    <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><div style="width:${pct}%;height:100%;background:${color}"></div></div>
+    <h4>Por plan</h4>
+    <table><thead><tr><th>Plan</th><th>Cuentas</th><th>Consumo</th></tr></thead><tbody>${plans || '<tr><td colspan="3">Sin datos</td></tr>'}</tbody></table>
+    <h4>Cuentas con más consumo</h4>
+    <table><thead><tr><th>Cuenta</th><th>Plan</th><th>Tiempo</th><th>Consumo</th></tr></thead><tbody>${users || '<tr><td colspan="4">Sin datos</td></tr>'}</tbody></table>
+    <p class="adm-note">Estimado con 300 kbps por persona vista. La cifra exacta está en el panel de Cloudflare.</p>
+  </section>`;
+}
+
 export class AdminPanelController {
   constructor(mountEl, { user, onClose, onToast, tab = 'summary' }) {
     this.mountEl = mountEl;
@@ -294,6 +318,7 @@ export class AdminPanelController {
     this.error = null;
     this.busyKey = null;
     this.control = null;
+    this.usage = null;
     this.userFilter = 'all';
     this.roomView = 'live';
     this.openUser = null;
@@ -325,7 +350,7 @@ export class AdminPanelController {
         headers: { Authorization: `Bearer ${this.user.token}` },
       });
       const json = await res.json();
-      if (res.ok) await Promise.all([this.fetchReports(), this.fetchControl()]);
+      if (res.ok) await Promise.all([this.fetchReports(), this.fetchControl(), this.fetchUsage()]);
       if (!this._mounted) return;
       if (!res.ok) {
         this.error = json.error || 'No se pudieron cargar las métricas.';
@@ -635,7 +660,7 @@ export class AdminPanelController {
     } else if (this.error) {
       out.innerHTML = `<p style="color:var(--danger)">${esc(this.error)}</p>`;
     } else if (d && this.tab === 'summary') {
-      out.innerHTML = summaryHtml(d, this.control, news, formatUptime(d.summary.uptimeSec));
+      out.innerHTML = usageHtml(this.usage) + summaryHtml(d, this.control, news, formatUptime(d.summary.uptimeSec));
     } else if (d && this.tab === 'rooms') {
       out.innerHTML = roomsHtml(d.rooms, this.control, this.roomView, dis);
     } else if (d && this.tab === 'users') {
@@ -712,6 +737,15 @@ export class AdminPanelController {
       bodyEl.scrollTop = prevScroll;
     }
     applySearch(bodyEl, this.query);
+  }
+
+  async fetchUsage() {
+    try {
+      const res = await fetch('/api/admin/usage', { headers: { Authorization: `Bearer ${this.user.token}` } });
+      if (res.ok) this.usage = await res.json();
+    } catch {
+      // se reintenta en la siguiente actualización
+    }
   }
 
   async fetchControl() {
