@@ -653,6 +653,7 @@ export class AdminPanelController {
         : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Nueva cuenta</span></button>`;
 
       out.innerHTML = createHtml + usersHtml(d.users, this.control, { me: this.user.email, filter: this.userFilter, open: this.openUser, dis });
+      if (this.openUser) out.querySelector('.adm-create-toggle')?.remove();
     } else if (d && this.tab === 'reports') {
       const list = this.reports || [];
       out.innerHTML =

@@ -112,32 +112,37 @@ export function usersHtml(users, c, { me, filter, open, dis }) {
         const isOpen = open === u.email;
         const manage = !isOpen
           ? ''
-          : `<small class="adm-h">Dar plan (se suma a lo que ya tiene)</small>
+          : `<div class="adm-h">1 · Dar plan<small>Se suma a lo que ya tiene</small></div>
             <div class="adm-btns">${give(1, 'One<br>1 día')}${give(7, 'X<br>7 días')}${give(30, 'Deluxe<br>30 días')}</div>
-            ${p.days ? `<div class="adm-btns">${give(0, 'Quitar plan')}</div>` : ''}
-            <small class="adm-h">Mensajes</small>
+            ${p.days ? `<div class="adm-btns">${give(0, 'Quitar plan').replace('<button', '<button class="adm-danger"')}</div>` : ''}
+            <div class="adm-h">2 · Enviar mensaje<small>Abre tu correo con el texto listo</small></div>
             <div class="adm-btns"><button type="button" data-ctl="copy" ${data}>Copiar correo</button></div>
             <div class="adm-btns">${Object.keys(MAILS)
               .filter((k) => k !== 'Plan activo' || p.days)
               .map((k) => `<a href="mailto:${esc(u.email)}?subject=${encodeURIComponent(`SpaceSuite · ${k}`)}&body=${encodeURIComponent(MAILS[k](u, p))}">${k}</a>`)
               .join('')}</div>
-            <small class="adm-h">Cuenta</small>
+            <div class="adm-h">3 · Cuenta<small>Los botones rojos quitan acceso o borran</small></div>
             <div class="adm-btns">
               ${!u.verified ? `<button type="button" ${dis} data-user-verify="${esc(u.email)}">Verificar</button>` : ''}
               ${!self ? `<button type="button" ${dis} data-user-role="${esc(u.email)}" data-next-role="${u.role === 'admin' ? 'user' : 'admin'}">${u.role === 'admin' ? 'Quitar permiso de admin' : 'Hacer administrador'}</button>` : ''}
             </div>
             ${
               !self && u.role !== 'admin'
-                ? `<div class="adm-btns">${blocked.has(u.id) ? acc('unblock', 'Desbloquear') : acc('block', 'Bloquear cuenta')}${acc('delete', 'Eliminar cuenta', 'adm-danger')}</div>`
+                ? `<div class="adm-btns">${blocked.has(u.id) ? acc('unblock', 'Desbloquear') : acc('block', 'Bloquear cuenta', 'adm-danger')}${acc('delete', 'Eliminar cuenta', 'adm-danger')}</div>`
                 : ''
             }`;
-        return `<div class="admin-card adm-user" data-find="${esc(`${u.name} ${u.email} ${u.suiteCode}`.toLowerCase())}">
-          <b>${esc(u.name)}</b>
-          <div class="adm-tags">${badge(p) || '<span class="adm-plan">Sin plan</span>'}${u.role === 'admin' ? '<span class="admin-badge ok">Admin</span>' : ''}${blocked.has(u.id) ? '<span class="admin-badge warn">Bloqueada</span>' : ''}</div>
-          <small>${esc(u.email)} · ${esc(u.suiteCode)}</small>
-          <small>Alta: ${esc(when(u.createdAt))} · Último acceso: ${esc(when(u.lastLoginAt))}</small>
-          <small>${s ? `${plural(s.rooms, 'sala abierta', 'salas abiertas')} · ${plural(s.people, 'asistencia', 'asistencias')} · última ${esc(when(s.last))}` : 'Sin salas anotadas'}</small>
-          <div class="adm-btns"><button type="button" data-ctl="open" ${data}>${isOpen ? 'Cerrar opciones' : 'Administrar'}</button></div>
+        const row = (label, value) => `<div class="adm-row"><span>${label}</span><b>${value}</b></div>`;
+        return `<div class="admin-card adm-user ${isOpen ? 'is-open' : ''}" data-find="${esc(`${u.name} ${u.email} ${u.suiteCode}`.toLowerCase())}">
+          <div class="adm-who"><b>${esc(u.name)}</b>${badge(p) || '<span class="adm-plan">Sin plan</span>'}</div>
+          <small class="adm-mail">${esc(u.email)}</small>
+          ${u.role === 'admin' || blocked.has(u.id) ? `<div class="adm-tags">${u.role === 'admin' ? '<span class="admin-badge ok">Admin</span>' : ''}${blocked.has(u.id) ? '<span class="admin-badge warn">Bloqueada</span>' : ''}</div>` : ''}
+          ${row('Salas abiertas', s ? s.rooms : 0)}
+          ${
+            isOpen
+              ? row('Asistencias', s ? s.people : 0) + row('Última sala', s ? esc(when(s.last)) : '—') + row('Código', esc(u.suiteCode)) + row('Alta', esc(when(u.createdAt))) + row('Último acceso', esc(when(u.lastLoginAt)))
+              : ''
+          }
+          <div class="adm-btns"><button type="button" class="${isOpen ? '' : 'adm-main'}" data-ctl="open" ${data}>${isOpen ? 'Cerrar opciones ▲' : 'Administrar ▼'}</button></div>
           ${manage}
         </div>`;
       })

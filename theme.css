@@ -1004,3 +1004,36 @@ body .sheet.admin-sheet .adm-btns { flex-wrap: wrap; }
 :root body .sheet.admin-sheet .adm-btns a { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); color: #fff; text-decoration: none; font-size: .8rem; }
 :root body .sheet.admin-sheet .adm-btns button.adm-danger { border-color: #DC2626; color: #FCA5A5; }
 body .sheet.admin-sheet [hidden] { display: none !important; }
+
+/* Contraste del panel: blanco para leer, gris para etiquetas, azul para la acción principal, rojo para lo que quita */
+:root body .sheet.admin-sheet .adm-user { text-align: left; gap: 8px; padding: 16px; border: 1px solid rgba(255,255,255,.28) !important; background: #0B101D !important; }
+:root body .sheet.admin-sheet .adm-user.is-open { border: 2px solid #2563EB !important; }
+body .sheet.admin-sheet .adm-user > b, body .sheet.admin-sheet .adm-who > b { color: #fff; font-size: 1.1rem; font-weight: 600; }
+body .sheet.admin-sheet .adm-who { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+:root body .sheet.admin-sheet .adm-user small, :root body .sheet.admin-sheet .adm-user small.adm-pass { color: #E5E7EB !important; font-weight: 300; font-size: .85rem; opacity: 1; }
+body .sheet.admin-sheet .adm-tags { justify-content: flex-start; }
+body .sheet.admin-sheet .adm-row { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(255,255,255,.12); padding-top: 6px; font-size: .85rem; }
+body .sheet.admin-sheet .adm-row span { color: #9CA3AF; }
+body .sheet.admin-sheet .adm-row b { color: #fff; font-weight: 500; text-align: right; }
+body .sheet.admin-sheet .adm-plan { flex: none; font-weight: 600; color: #9CA3AF; }
+body .sheet.admin-sheet .adm-plan.is-one { background: #60A5FA; border-color: #60A5FA; color: #000; }
+body .sheet.admin-sheet .adm-plan.is-x { background: #E0A894; border-color: #E0A894; color: #000; }
+body .sheet.admin-sheet .adm-plan.is-deluxe { background: #F5D27A; border-color: #F5D27A; color: #000; }
+:root body .sheet.admin-sheet .adm-plan[class*="is-"] span, :root body .sheet.admin-sheet .adm-plan[class*="is-"] { color: #000 !important; text-shadow: none !important; }
+body .sheet.admin-sheet .adm-h { margin-top: 10px; padding-left: 10px; border-left: 3px solid #2563EB; color: #fff; font-weight: 600; font-size: .95rem; opacity: 1; }
+:root body .sheet.admin-sheet .adm-h small { display: block; color: #9CA3AF !important; font-size: .75rem; }
+:root body .sheet.admin-sheet .adm-btns button, :root body .sheet.admin-sheet .adm-btns a { border-color: rgba(255,255,255,.55); font-weight: 400; }
+:root body .sheet.admin-sheet .adm-btns button.adm-main { background: #1D4ED8 !important; border-color: #1D4ED8 !important; font-weight: 600; }
+:root body .sheet.admin-sheet .adm-btns button.adm-danger { border-color: #DC2626 !important; background: rgba(185,28,28,.25) !important; color: #fff !important; }
+:root body .sheet.admin-sheet .adm-btns button[data-pass="1"] { border-color: #60A5FA !important; }
+:root body .sheet.admin-sheet .adm-btns button[data-pass="7"] { border-color: #E0A894 !important; }
+:root body .sheet.admin-sheet .adm-btns button[data-pass="30"] { border-color: #F5D27A !important; }
+:root body .sheet.admin-sheet .adm-sub { opacity: 1; border-color: rgba(255,255,255,.3); }
+:root body .sheet.admin-sheet button.adm-sub.on { background: #fff !important; border-color: #fff !important; color: #000 !important; font-weight: 600; text-shadow: none !important; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab { opacity: .8; }
+:root body .sheet.admin-sheet .admin-tabs button.admin-tab.on { opacity: 1; background: #1D4ED8 !important; border-color: #1D4ED8 !important; font-weight: 600; }
+body .sheet.admin-sheet .adm-subs { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; flex: none; }
+:root body .sheet.admin-sheet .adm-sub { flex: none; }
+:root body .sheet.admin-sheet .adm-search { border-color: rgba(255,255,255,.55); }
+:root body .sheet.admin-sheet .kpi-card small { color: #9CA3AF !important; }
+:root body .sheet.admin-sheet .kpi-card b { color: #fff; font-weight: 600; }
