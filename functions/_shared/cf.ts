@@ -203,6 +203,9 @@ export interface RoomMeta {
   cap?: number;
   code: string;
   pass?: string;
+  // Clave temporal de invitación (anfitrión con plan); caduca a las 8 h. No se envía a los invitados.
+  guestPass?: string;
+  guestPassExpiresAt?: number;
   locked: boolean;
   waitingRoom: boolean;
   // Pausa con anuncio y audio de la sala apagado

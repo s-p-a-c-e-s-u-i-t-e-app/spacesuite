@@ -16,7 +16,7 @@ import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
 import { alertsAllowed, cleanSub, sendPush, type PushNote, type PushSub } from '../_shared/push.ts';
 import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
-import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
+import { addAuditEvent, findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
 
 // Tope de peticiones de video por persona cada minuto (una sala llena usa mucho menos)
 const VIDEO_CALLS_PER_MINUTE = 240;
@@ -81,7 +81,11 @@ interface DurableObjectState {
 }
 
 // El clientId es la llave de sesión de cada persona: no se envía a nadie
-const hideKeys = (key: string, value: unknown) => (key === 'clientId' ? '' : value);
+const hideKeys = (key: string, value: unknown) => (key === 'clientId' || key === 'guestPass' ? '' : value);
+
+// Clave temporal de invitación: 8 horas; caracteres sin confusiones (sin 0, O, 1, I, L)
+const GUEST_PASS_MS = 8 * 60 * 60 * 1000;
+const GUEST_PASS_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 type SocketMeta = { peerId: string; status: 'active' | 'waiting'; seen?: number };
 
@@ -317,6 +321,12 @@ export class RoomDurableObject {
   }
 
   // Al quedar vacía la sala se olvida la reunión (chat, admitidos y candado)
+  private newGuestPass(room: StoredRoomSnapshot): void {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    room.meta.guestPass = Array.from(bytes, (b) => GUEST_PASS_CHARS[b % GUEST_PASS_CHARS.length]).join('');
+    room.meta.guestPassExpiresAt = Date.now() + GUEST_PASS_MS;
+  }
+
   private forgetMeeting(room: StoredRoomSnapshot): void {
     room.messages = [];
     room.admittedClientIds = [];
@@ -782,6 +792,10 @@ export class RoomDurableObject {
       if (shouldBeHost && cleanPass && !room.meta.pass) {
         room.meta.pass = cleanPass;
       }
+      // Anfitrión con plan: clave temporal de invitación (se crea una vez; después se renueva con "Nueva clave")
+      if (shouldBeHost && account && !room.meta.guestPass && Number(await passPeers(this.env, account)) > 0) {
+        this.newGuestPass(room);
+      }
 
       if (room.meta.locked && !shouldBeHost) {
         this.sendWs(ws, {
@@ -792,16 +806,21 @@ export class RoomDurableObject {
         return;
       }
 
-      if (
-        !shouldBeHost &&
-        room.meta.pass &&
-        cleanPass !== room.meta.pass &&
-        !room.admittedClientIds.includes(clientId)
-      ) {
+      // Entran con la clave de la cuenta (enlaces ya compartidos) o con la clave temporal vigente
+      const guestKeyLive = Boolean(room.meta.guestPass) && Date.now() < (room.meta.guestPassExpiresAt || 0);
+      const keyMatches =
+        cleanPass !== '' &&
+        ((Boolean(room.meta.pass) && cleanPass === room.meta.pass) ||
+          (guestKeyLive && cleanPass === room.meta.guestPass));
+      const keyRequired = Boolean(room.meta.pass || room.meta.guestPass);
+      if (!shouldBeHost && keyRequired && !keyMatches && !room.admittedClientIds.includes(clientId)) {
+        const expired = Boolean(room.meta.guestPass) && cleanPass === room.meta.guestPass;
         this.sendWs(ws, {
           type: 'room:rejected',
-          reason: 'pass',
-          message: 'La clave de esta sala no coincide.',
+          reason: expired ? 'pass_expired' : 'pass',
+          message: expired
+            ? 'La clave de esta sala caducó. Pide una nueva al anfitrión.'
+            : 'La clave de esta sala no coincide.',
         });
         return;
       }
@@ -901,6 +920,10 @@ export class RoomDurableObject {
         messages: visibleMessages,
         meta: room.meta,
       });
+      // Solo el anfitrión recibe la clave temporal vigente
+      if (role === 'host' && room.meta.guestPass) {
+        this.sendWs(ws, { type: 'room:key', pass: room.meta.guestPass, expiresAt: room.meta.guestPassExpiresAt });
+      }
       this.broadcastState();
       // El anfitrión puede apagar el aviso "La sala se abrió" antes de entrar
       if (opening && role === 'host' && body.notifyOpen !== false) await this.alertOpen(room, clientId, cleanName);
@@ -1365,6 +1388,12 @@ export class RoomDurableObject {
             }
           }
         }
+      } else if (hostAct === 'newGuestPass') {
+        // Solo con plan: el dueño de la sala tiene que tener pase vigente
+        if (!(Number(await passPeers(this.env, room.ownerUserId)) > 0)) return;
+        this.newGuestPass(room);
+        await addAuditEvent(this.env as never, 'room', sender.name, `Nueva clave en ${room.meta.code}`);
+        this.sendWs(ws, { type: 'room:key', pass: room.meta.guestPass, expiresAt: room.meta.guestPassExpiresAt });
       } else if (hostAct === 'endRoom') {
         this.endRoom(room, 'El anfitrión cerró la sala.');
       }
