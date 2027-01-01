@@ -1,6 +1,6 @@
 // Versión de la app y aviso de actualización.
 // En cada publicación: subir APP_VERSION y "v" en version.json (mismo número).
-export const APP_VERSION = '10.28';
+export const APP_VERSION = '10.29';
 
 let banner = null;
 
