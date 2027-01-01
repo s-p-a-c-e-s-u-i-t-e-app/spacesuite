@@ -4,6 +4,9 @@ const when = (ts) =>
   ts ? new Date(ts).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// En pantalla el correo va tapado (para capturas); se ve completo al abrir la cuenta
+export const maskEmail = (e) => String(e || '').replace(/^(.{1,2})[^@]*@/, '$1•••@');
+
 export function planOf(u) {
   const days = u.passUntil > Date.now() ? Math.ceil((u.passUntil - Date.now()) / 86_400_000) : 0;
   const name = !days ? '' : u.passPeers >= 20 ? 'Deluxe' : u.passPeers >= 10 ? 'X' : 'One';
@@ -50,7 +53,7 @@ export function roomsHtml(rooms, c, view, dis) {
           const mins = r.endedAt ? Math.max(1, Math.round((r.endedAt - r.startedAt) / 60_000)) : 0;
           return `<div class="admin-card adm-user">
             <b>Sala ${esc(r.code)}</b>
-            <small>Cuenta: ${r.email ? `${esc(r.account)} · ${esc(r.email)}` : 'no identificada'}</small>
+            <small>Cuenta: ${r.email ? `${esc(r.account)} · ${esc(maskEmail(r.email))}` : 'no identificada'}</small>
             <small>Anfitrión: ${esc(r.host)}</small>
             <small class="adm-pass">${plural(r.people, 'persona entró', 'personas entraron')} · máximo ${r.peak} a la vez</small>
             <small>${esc(when(r.startedAt))} · ${mins ? `duró ${mins} min` : '<span class="adm-ok">abierta</span>'}</small>
@@ -141,7 +144,7 @@ export function usersHtml(users, c, { me, filter, open, dis }) {
         const row = (label, value) => `<div class="adm-row"><span>${label}</span><b>${value}</b></div>`;
         return `<div class="admin-card adm-user ${isOpen ? 'is-open' : ''}" data-find="${esc(`${u.name} ${u.email} ${u.suiteCode}`.toLowerCase())}">
           <div class="adm-who"><b>${esc(u.name)}</b>${badge(p) || '<span class="adm-plan">Sin plan</span>'}</div>
-          <small class="adm-mail">${esc(u.email)}</small>
+          <small class="adm-mail">${esc(isOpen ? u.email : maskEmail(u.email))}</small>
           ${u.role === 'admin' || blocked.has(u.id) ? `<div class="adm-tags">${u.role === 'admin' ? '<span class="admin-badge ok">Admin</span>' : ''}${blocked.has(u.id) ? '<span class="admin-badge warn">Bloqueada</span>' : ''}</div>` : ''}
           ${row('Salas abiertas', s ? s.rooms : 0)}
           ${

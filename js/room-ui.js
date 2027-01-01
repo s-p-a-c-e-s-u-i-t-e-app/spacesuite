@@ -424,8 +424,11 @@ export class RoomController {
     this._showToast(msg);
   }
 
-  // Las barras de arriba y abajo quedan fijas: ya no hay ocultado automático
-  _resetHudTimer() {}
+  // Las barras de arriba y abajo quedan fijas. Solo los modos de vista se ocultan solos
+  _resetHudTimer() {
+    window.clearTimeout(this._hudTimer);
+    this._hudTimer = window.setTimeout(() => document.body.classList.add('views-off'), 4000);
+  }
 
   // Petición de cámara: el invitado la enciende o sale de la sala
   _syncCamRequest(st) {
@@ -509,6 +512,7 @@ export class RoomController {
   _toggleHud(forceVisible = null) {
     document.body.classList.toggle('views-off', forceVisible === null ? undefined : !forceVisible);
     if (forceVisible !== false && !document.body.classList.contains('views-off')) this._revealedAt = performance.now();
+    this._resetHudTimer();
   }
 
   _setVideoStream(videoEl, stream, { muted = false, mirror = false, filterId = '', onBlockedAudio = null } = {}) {

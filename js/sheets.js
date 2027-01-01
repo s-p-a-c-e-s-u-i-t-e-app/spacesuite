@@ -1,5 +1,5 @@
 import { qrSvg } from './qr.js';
-import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv, planOf } from './admin-control.js';
+import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv, planOf, maskEmail } from './admin-control.js';
 import { openShareCovers } from './share-covers.js';
 import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 import { APP_VERSION } from './update.js';
@@ -265,7 +265,7 @@ function usageHtml(u) {
     .join('');
   const users = (u.users || [])
     .slice(0, 15)
-    .map((x) => `<tr><td>${esc(x.name || x.email)}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${x.minutesMonth} min</td><td>${x.gbMonth.toFixed(2)} GB</td></tr>`)
+    .map((x) => `<tr><td>${esc(x.name || maskEmail(x.email))}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${x.minutesMonth} min</td><td>${x.gbMonth.toFixed(2)} GB</td></tr>`)
     .join('');
   const presence = (u.presence || [])
     .map((x) => `<tr><td>${esc(x.name || 'Sin nombre')}</td><td>${esc(x.plan || 'Sin plan')}</td><td>${esc(x.roomCode)}</td><td>${Math.max(0, Math.round((Date.now() - x.joinedAt) / 60000))} min</td></tr>`)
@@ -492,7 +492,7 @@ export class AdminPanelController {
       ? `<p class="adm-note">Enviando ${L.sent + L.failed.length} de ${L.total}… No cierres esta pantalla.</p>`
       : L.done
         ? `<p class="adm-note">Resumen: ${L.sent} enviados, ${L.failed.length} con error.${
-            L.failed.length ? ` Errores: ${L.failed.map((f) => esc(f.email)).join(', ')}` : ''
+            L.failed.length ? ` Errores: ${L.failed.map((f) => esc(maskEmail(f.email))).join(', ')}` : ''
           }</p>`
         : '';
     return `<section class="admin-card adm-launch">

@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.41 en rama `fase1-resto`, SIN publicar (1 ene): modos de vista se ocultan a los 4 s (las barras siguen fijas) y correos tapados en el panel Admin** (completos al abrir la cuenta, en confirmaciones y en el CSV). MEN no se tocó. Falta probar en celular. Para publicar: decir "publica".
+
 **10.40 (1 ene, el dueño dijo "Pública"; volver atrás: `07f55dc`): marco verde en quien habla.** `audioLevels()` en `sfu-engine.js`, revisión cada 250 ms en `js/rtc.js`; quien habla entra a los 20 cuadros y tiene prioridad de video. No marca tu propio cuadro. Solo detecta a quienes se están bajando (máx. 19 audios). Falta probar en 2 celulares.
 
 **10.39 ya está publicada** (el dueño lo confirmó el 1 ene); las notas de abajo que dicen "SIN publicar" en 10.37-10.39 están atrasadas.
