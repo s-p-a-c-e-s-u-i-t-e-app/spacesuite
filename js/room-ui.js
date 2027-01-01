@@ -994,7 +994,7 @@ export class RoomController {
     const st = this.engine.state;
     const code = st.meta?.code || this.initialRoomCode;
     if (!code) return;
-    const pass = st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
+    const pass = st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
     const ok = await autoCopy(tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'copy'));
     if (ok && !this._destroyed) this.showToast(notice);
     return ok;
@@ -2025,6 +2025,7 @@ export class RoomController {
           avatar: getStoredAvatar(''),
           screenSharing: Boolean(st.meta?.emitterPeerId === st.self?.peerId),
           meta: st.meta,
+          guestKey: st.guestKey,
           endRoomArmed: this.endRoomArmed,
           user: this.user,
           nameInput: this.nameInput,
@@ -2038,7 +2039,7 @@ export class RoomController {
           peers: st.peers,
           roomCapacity: st.roomCapacity,
           waiting: st.waiting,
-          inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined),
+          inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined),
           mirror: this.prefs.mirror !== false,
           subtitlesActive: this.subtitlesActive,
           waitingCount: st.waiting.length,
@@ -2931,7 +2932,7 @@ export class RoomController {
       if (act === 'copy-code' || act === 'copy-link') {
         const st = this.engine.state;
         const code = st.meta?.code || this.initialRoomCode;
-        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, st.meta?.pass || this.initialPass || this.user?.suitePass || undefined), 'sala', 'copy');
+        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined), 'sala', 'copy');
         try {
           await navigator.clipboard.writeText(text);
           this.showToast(act === 'copy-code' ? 'Código copiado' : 'Enlace copiado');
@@ -3215,6 +3216,9 @@ export class RoomController {
           this.engine.hostAction('pause', { value: !meta?.pause });
         } else if (modAct === 'audioOff') {
           this.engine.hostAction('audioOff', { value: !meta?.audioOff });
+        } else if (modAct === 'newKey') {
+          this.engine.hostAction('newGuestPass');
+          this.showToast('Clave nueva lista');
         } else if (modAct === 'endRoom') {
           this._setSheet('leave-confirm');
         }
@@ -3269,13 +3273,13 @@ export class RoomController {
     // Volver a la misma sala: mismo código y clave, con un toque
     this.endEl.querySelector('#end-again')?.addEventListener('click', () => {
       const code = this.engine.state.meta?.code || this.initialRoomCode;
-      const pass = this.engine.state.meta?.pass || this.initialPass || undefined;
+      const pass = this.engine.state.guestKey?.pass || this.engine.state.meta?.pass || this.initialPass || undefined;
       if (code) window.location.assign(buildRoomInviteUrl(code, pass));
     });
     // Compartir la sala (no la app): el enlace abre esta misma sala
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
       const code = this.engine.state.meta?.code || this.initialRoomCode;
-      const pass = this.engine.state.meta?.pass || this.initialPass || undefined;
+      const pass = this.engine.state.guestKey?.pass || this.engine.state.meta?.pass || this.initialPass || undefined;
       const url = code ? tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'native') : tagShareLink(window.location.origin + '/', 'app', 'native');
       autoCopy(url).then((ok) => ok && this.showToast('Enlace de la sala copiado'));
       if (navigator.share) {

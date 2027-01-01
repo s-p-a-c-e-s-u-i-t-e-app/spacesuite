@@ -1450,6 +1450,14 @@ function zonesHtml(current, { isHost = false, isAdmin = false, waiting = 0 } = {
     .join('')}</nav>`;
 }
 
+// Clave temporal: 8 h; al caducar se pide una nueva
+const keyRow = (k) => {
+  const live = Date.now() < (k.expiresAt || 0);
+  const when = k.expiresAt ? new Date(k.expiresAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="row"><span><b>${esc(k.pass)}</b><small>${live ? `Caduca a las ${when}` : 'Caducó: pulsa Nueva clave'}</small></span></div>` +
+    '<button type="button" class="row ss-opt" data-mod="newKey"><span><b>Nueva clave</b><small>La anterior deja de servir ya</small></span></button>';
+};
+
 export function renderRoomSheetHtml(sheet, ctx) {
   if (sheet === 'leave-confirm') {
     const { self } = ctx;
@@ -1802,6 +1810,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           head('Puerta') +
           toggle('Sala de espera', meta?.waitingRoom ? 'Tú apruebas cada entrada' : 'Entrada directa', meta?.waitingRoom, 'data-mod="waitingRoom"') +
           toggle('Cerrar la puerta', meta?.locked ? 'Nadie más puede entrar' : 'Abierta', meta?.locked, 'data-mod="lock"') +
+          (ctx.guestKey?.pass ? head('Clave de invitación') + keyRow(ctx.guestKey) : '') +
           head('Sala') +
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
           `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la sala para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,

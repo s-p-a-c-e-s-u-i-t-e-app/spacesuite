@@ -926,6 +926,11 @@ export class RoomEngine {
       return;
     }
 
+    if (msg.type === 'room:key') {
+      this._emit({ guestKey: { pass: String(msg.pass || ''), expiresAt: Number(msg.expiresAt) || 0 } });
+      return;
+    }
+
     if (msg.type === 'room:joined' && msg.self) {
       this.reconnectAttempts = 0;
       const pending = this.outbox || [];
