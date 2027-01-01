@@ -12,6 +12,7 @@ import {
   iconInvite,
   iconLeave,
   iconSuperKey,
+  S_MARK,
   playSpatialHeartbeatSound,
   playSound,
 } from './icons.js';
@@ -294,7 +295,7 @@ export class LobbyController {
 
           <div style="display:flex;justify-content:center;margin-bottom:12px">
             <button type="button" class="btn-superkey" data-act="open-superkey">
-              ${iconSuperKey()}
+              ${S_MARK}
               <span>SUPER KEY</span>
             </button>
           </div>
@@ -344,7 +345,6 @@ export class LobbyController {
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
-            <button type="button" class="lb-t" data-act="open-superkey">${iconSuperKey()}<span>SUPER KEY</span></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconShield()}<span>Admin</span></button>` : ''}
           </div>
 

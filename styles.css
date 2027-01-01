@@ -5788,3 +5788,6 @@ body button.ss-update-banner { min-height: 58px; font-size: 1rem; background: #1
 
 .adm-launch { display: grid; gap: 10px; margin-bottom: 12px; }
 .adm-launch-count { margin: 0; }
+
+/* SUPER KEY en la entrada: S blanca */
+.btn-superkey .ss-smark { width: 20px; height: 20px; color: #fff; }
