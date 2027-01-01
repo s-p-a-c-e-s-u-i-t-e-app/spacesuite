@@ -420,6 +420,14 @@ export class RoomController {
       this.toastEl.classList.remove('v');
     }, 2600);
   }
+  // Clave para compartir: la temporal si existe. Si no, el anfitrión usa su clave de cuenta;
+  // un invitado comparte solo la clave con la que entró (nunca la de su propia cuenta).
+  _invitePass(st = this.engine.state) {
+    if (st.guestKey?.pass) return st.guestKey.pass;
+    if (st.self?.role === 'host') return st.meta?.pass || this.user?.suitePass || this.initialPass || undefined;
+    return this.initialPass || undefined;
+  }
+
   // Ventana flotante: muestra el video principal de la sala encima de otras apps
   async _togglePip() {
     const v = this.stageVidEl;
@@ -1007,7 +1015,7 @@ export class RoomController {
     const st = this.engine.state;
     const code = st.meta?.code || this.initialRoomCode;
     if (!code) return;
-    const pass = st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined;
+    const pass = this._invitePass(st);
     const ok = await autoCopy(tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'copy'));
     if (ok && !this._destroyed) this.showToast(notice);
     return ok;
@@ -1938,7 +1946,7 @@ export class RoomController {
     const st = this.engine.state;
     const orderedPeers = this._getOrderedPeers();
     const currentCode = st.meta?.code || this.initialRoomCode;
-    const currentPass = st.meta?.pass || this.initialPass || this.user?.suitePass || '';
+    const currentPass = this._invitePass(st) || '';
     const inviteLink = buildRoomInviteUrl(currentCode, currentPass || undefined);
     const isRoomFull = st.peers.length >= st.roomCapacity;
     const broadcastSnapshot = this.mediaBroadcaster.getSnapshot();
@@ -2052,7 +2060,7 @@ export class RoomController {
           peers: st.peers,
           roomCapacity: st.roomCapacity,
           waiting: st.waiting,
-          inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined),
+          inviteLink: buildRoomInviteUrl(st.meta?.code || this.initialRoomCode, this._invitePass(st)),
           mirror: this.prefs.mirror !== false,
           subtitlesActive: this.subtitlesActive,
           waitingCount: st.waiting.length,
@@ -2945,7 +2953,7 @@ export class RoomController {
       if (act === 'copy-code' || act === 'copy-link') {
         const st = this.engine.state;
         const code = st.meta?.code || this.initialRoomCode;
-        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, st.guestKey?.pass || st.meta?.pass || this.initialPass || this.user?.suitePass || undefined), 'sala', 'copy');
+        const text = act === 'copy-code' ? code : tagShareLink(buildRoomInviteUrl(code, this._invitePass(st)), 'sala', 'copy');
         try {
           await navigator.clipboard.writeText(text);
           this.showToast(act === 'copy-code' ? 'Código copiado' : 'Enlace copiado');
@@ -3290,13 +3298,13 @@ export class RoomController {
     // Volver a la misma sala: mismo código y clave, con un toque
     this.endEl.querySelector('#end-again')?.addEventListener('click', () => {
       const code = this.engine.state.meta?.code || this.initialRoomCode;
-      const pass = this.engine.state.guestKey?.pass || this.engine.state.meta?.pass || this.initialPass || undefined;
+      const pass = this._invitePass(this.engine.state);
       if (code) window.location.assign(buildRoomInviteUrl(code, pass));
     });
     // Compartir la sala (no la app): el enlace abre esta misma sala
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
       const code = this.engine.state.meta?.code || this.initialRoomCode;
-      const pass = this.engine.state.guestKey?.pass || this.engine.state.meta?.pass || this.initialPass || undefined;
+      const pass = this._invitePass(this.engine.state);
       const url = code ? tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'native') : tagShareLink(window.location.origin + '/', 'app', 'native');
       autoCopy(url).then((ok) => ok && this.showToast('Enlace de la sala copiado'));
       if (navigator.share) {

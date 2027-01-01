@@ -83,6 +83,10 @@ interface DurableObjectState {
 // El clientId es la llave de sesión de cada persona: no se envía a nadie
 const hideKeys = (key: string, value: unknown) => (key === 'clientId' || key === 'guestPass' ? '' : value);
 
+// Lo que ve cada persona de la sala: nunca la clave de la cuenta del anfitrión ni la clave temporal
+// (la clave temporal solo la recibe el anfitrión con "room:key")
+const publicMeta = (meta: RoomMeta): RoomMeta => ({ ...meta, pass: undefined, guestPass: undefined });
+
 // Clave temporal de invitación: 8 horas; caracteres sin confusiones (sin 0, O, 1, I, L)
 const GUEST_PASS_MS = 8 * 60 * 60 * 1000;
 const GUEST_PASS_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -570,7 +574,7 @@ export class RoomDurableObject {
     const activePayload = JSON.stringify({
       type: 'room:state',
       peers,
-      meta,
+      meta: publicMeta(meta),
     }, hideKeys);
     const allSockets = this.ctx.getWebSockets();
     for (const ws of allSockets) {
@@ -918,7 +922,7 @@ export class RoomDurableObject {
         peers: room.peers,
         waiting: role === 'host' ? room.waiting : [],
         messages: visibleMessages,
-        meta: room.meta,
+        meta: publicMeta(room.meta),
       });
       // Solo el anfitrión recibe la clave temporal vigente
       if (role === 'host' && room.meta.guestPass) {
@@ -1037,7 +1041,7 @@ export class RoomDurableObject {
       // El emisor no puede usar cámara: se cancela la petición para que no quede atorado
       this.askCam(room, sender, false);
       await this.saveState();
-      this.sendWs(ws, { type: 'emitter:granted', meta: room.meta });
+      this.sendWs(ws, { type: 'emitter:granted', meta: publicMeta(room.meta) });
       this.broadcastState();
       return;
     }
@@ -1453,7 +1457,7 @@ export class RoomDurableObject {
             peers: room.peers,
             waiting: [],
             messages: room.messages.filter((m) => !m.toPeerId || m.toPeerId === targetPeerId),
-            meta: room.meta,
+            meta: publicMeta(room.meta),
           });
         }
       }
