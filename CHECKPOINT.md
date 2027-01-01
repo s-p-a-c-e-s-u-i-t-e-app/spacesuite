@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.31 (31 dic, el dueño dijo "publicar"): código único.** Unirse con código: un solo campo de código; la clave va detrás de "Tengo clave". Mi SUITE copia solo el código. Formato real del código: 6 letras o números. Volver atrás: `1ecac3b` (10.30). Falta probar en celular.
+
 **10.30 (31 dic, el dueño dijo "Publica"): SUPER KEY en la entrada.** Un solo botón SUPER KEY en la pantalla de unirse con código, con la S blanca. Se quitó la tarjeta SUPER KEY de Mi SUITE. Volver atrás: `933098c` (10.29). Falta probar en celular.
 
 **super-key-10.29, PUBLICADA en main (31 dic, el dueño dijo "Pública"). Versión 10.29.** SUPER KEY sale de la burbuja flotante y va a la barra inferior con la S blanca, junto a Chat. Al abrir el panel de inicio hay un saludo corto. Si no hay `GEMINI_API_KEY`, el mensaje ya no menciona el nombre viejo ni promete nada. Falta: revisar en Cloudflare que la clave exista (sin ella "Preguntar" no responde). Falta probar en celular que la barra quepa en pantallas chicas. Volver atrás: `0bffd4c` (10.28).
