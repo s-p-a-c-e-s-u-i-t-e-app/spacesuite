@@ -763,9 +763,12 @@ export class RoomDurableObject {
       }
 
       const isOriginalHost = Boolean(room.hostClientId && room.hostClientId === clientId);
+      // El dueño que vuelve a su sala (link "Volver a entrar", sin pedir ser anfitrión) entra como anfitrión
+      const ownerJoin =
+        !wantHost && Boolean(account) && !room.meta.hostId && (await findSuiteOwnerId(this.env, room.meta.code)) === account;
       let shouldBeHost =
-        (!room.meta.hostId && wantHost) ||
-        (room.peers.length === 0 && wantHost) ||
+        (!room.meta.hostId && (wantHost || ownerJoin)) ||
+        (room.peers.length === 0 && (wantHost || ownerJoin)) ||
         existing?.role === 'host' ||
         previous?.role === 'host' ||
         isOriginalHost;
