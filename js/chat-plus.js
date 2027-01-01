@@ -20,8 +20,7 @@ export function placeHtml(text) {
   const m = PLACE.exec(text || '');
   if (!m) return null;
   const at = `${m[1]},${m[2]}`;
-  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  return `<b class="msg-place">${ICONS.pin}<span>Ubicación compartida</span></b><span class="msg-maps">${link(`https://maps.google.com/?q=${at}`, 'Google Maps')}${link(`https://maps.apple.com/?q=${at}&ll=${at}`, 'Apple Maps')}</span>`;
+  return `<b class="msg-place">${ICONS.pin}<span>Ubicación compartida</span></b><span class="msg-maps"><button type="button" data-map="${at}">Ver mapa</button><a href="https://maps.google.com/?q=${at}" target="_blank" rel="noopener noreferrer">Google Maps</a></span>`;
 }
 
 function phrases() {

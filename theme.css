@@ -778,7 +778,7 @@ body #chatp .msg.is-me { align-self: flex-end; border-radius: 20px 20px 6px 20px
 body #chatp .msg small { font-size: 0.68rem; color: rgba(255, 255, 255, 0.6) !important; }
 body #chatp .msg .msg-status { display: block; text-align: right; font-size: 0.66rem; opacity: 0.7; }
 body #chatp .msg-maps { display: flex; gap: 8px; margin-top: 8px; }
-body #chatp .msg-maps a { border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; padding: 8px 14px; font-size: 0.82rem; text-decoration: none; }
+body #chatp .msg-maps a, body #chatp .msg-maps button { min-height: 36px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #fff; padding: 8px 14px; font-size: 0.82rem; text-decoration: none; }
 body #chatp .chat-tray { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 4px 0; }
 body #chatp .chat-tray[hidden], body #chatp .chat-tools[hidden] { display: none; }
 body #chatp .chat-tray .chat-chip { border: 0; background: #1a1c24; }
@@ -865,6 +865,13 @@ body #chatp .capsula { position: relative; width: 168px; height: 168px; padding:
 .capsula.on em { opacity: 0; }
 .ss-lightbox { position: fixed; inset: 0; z-index: 100000; border: 0; padding: 12px; background: rgba(0, 0, 0, .95); display: grid; place-items: center; }
 .ss-lightbox img { max-width: 100%; max-height: 96dvh; }
+.ss-lightbox video { max-width: 100%; max-height: 86dvh; }
+.ss-lightbox-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 1; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,.25); border-radius: 20px; background: rgba(0,0,0,.7); color: #fff; }
+.ss-mapbox { display: grid; gap: 12px; width: 100%; justify-items: center; }
+.ss-mapbox iframe { width: 100%; height: 70dvh; border: 0; border-radius: 14px; }
+.ss-mapbox a { color: #fff; }
+.msg-video-box { display: grid; gap: 6px; justify-items: start; }
+.msg-big { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 16px; background: none; color: inherit; font: inherit; }
 
 /* Cámara del chat */
 .ss-shot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #03050c; color: #fff; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px)); font: 300 .85rem var(--sys); }

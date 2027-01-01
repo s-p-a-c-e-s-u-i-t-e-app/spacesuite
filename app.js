@@ -1,3 +1,5 @@
+import { closeViewer } from './js/chat-media.js';
+import { closeCamera } from './js/chat-camera.js';
 import { closeMenu } from './js/menu.js';
 import './js/sound-test.js';
 import { watchDock } from './js/dock-space.js';
@@ -297,20 +299,29 @@ function syncFromUrl() {
 
 // Atrás del teléfono: primero cierra lo que esté abierto, nunca saca de golpe
 let appUrl = window.location.href;
-const isGuard = () => Boolean(window.history.state && window.history.state.ssGuard);
+let armed = false;
 document.addEventListener(
   'click',
   () => {
-    if (!isGuard()) window.history.pushState({ ssGuard: true }, '', window.location.href);
+    // El teléfono se salta las marcas puestas sin un toque: cada toque después de "atrás" pone una nueva
+    if (!armed) window.history.pushState({ ssGuard: true }, '', window.location.href);
+    armed = true;
     window.setTimeout(() => {
       appUrl = window.location.href;
     }, 0);
   },
   true,
 );
+// Foto, video, mapa o cámara abiertos: atrás cierra eso primero
+const closeTop = () => {
+  if (closeViewer()) return true;
+  if (!document.querySelector('.ss-shot')) return false;
+  closeCamera();
+  return true;
+};
 window.addEventListener('popstate', () => {
-  if (isGuard()) return;
-  const handled = closeMenu() || currentCtrl?.handleBack?.();
+  const handled = closeTop() || closeMenu() || currentCtrl?.handleBack?.();
+  armed = false;
   // La dirección se calcula después: si salió de la sala, ya no debe llevar su código
   const url = activeRoom ? appUrl : window.location.origin + window.location.pathname;
   if (handled) window.history.pushState({ ssGuard: true }, '', url);

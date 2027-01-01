@@ -195,7 +195,7 @@ export class RoomEngine {
         if (t) this._replaceLocalVideo(t);
       }
       const a = this.state.localStream?.getAudioTracks()[0];
-      if (a && a.readyState === 'ended' && this.isMicUnlocked()) {
+      if (a && (a.readyState === 'ended' || a.muted) && this.isMicUnlocked()) {
         const media = await this._acquireLocalMedia(false, true);
         const t = media.stream?.getAudioTracks()[0];
         if (t) {

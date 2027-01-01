@@ -204,6 +204,25 @@ export class RoomDurableObject {
     }));
   }
 
+  // Mensaje nuevo: a quien tiene la app cerrada o en segundo plano. No lleva el texto del mensaje.
+  private alertChat(room: StoredRoomSnapshot, msg: ChatMessage): void {
+    const sender = room.peers.find((p) => p.peerId === msg.fromPeerId);
+    const targets = room.peers
+      .filter((p) => p.away && p.peerId !== msg.fromPeerId && (!msg.toPeerId || p.peerId === msg.toPeerId))
+      .map((p) => p.clientId);
+    // El dueño que ya salió por inactividad también se entera de lo que llega a la sala
+    const host = room.hostClientId;
+    if (!msg.toPeerId && host && host !== sender?.clientId && !room.peers.some((p) => p.clientId === host)) targets.push(host);
+    const code = room.meta.code;
+    this.alert(targets, (en) => ({
+      type: 'chat',
+      title: en ? `${msg.fromName} sent a message` : `${msg.fromName} te escribió`,
+      body: msg.media ? (en ? 'New photo or video' : msg.text) : en ? 'New message in your SUITE' : 'Mensaje nuevo en la sala',
+      url: `/?room=${encodeURIComponent(code)}`,
+      tag: `ss-chat-${code}`,
+    }));
+  }
+
   // "La sala se abrió": a quienes ya estuvieron y activaron la campana
   private async alertOpen(room: StoredRoomSnapshot, hostClientId: string, hostName: string): Promise<void> {
     const last = (await this.ctx.storage.get<number>('openedAt')) || 0;
@@ -517,6 +536,7 @@ export class RoomDurableObject {
     if (room.messages.length > 120) room.messages.splice(0, room.messages.length - 120);
     await this.saveState();
     this.broadcastAll({ type: 'chat:message', message: msg }, up.to ? new Set([peerId, up.to]) : undefined);
+    this.alertChat(room, msg);
   }
 
   private holdMic(room: StoredRoomSnapshot, p: PeerInfo, held: boolean): void {
@@ -1067,6 +1087,7 @@ export class RoomDurableObject {
       } else {
         this.broadcastAll({ type: 'chat:message', message: msg });
       }
+      this.alertChat(room, msg);
       return;
     }
 
