@@ -420,6 +420,19 @@ export class RoomController {
       this.toastEl.classList.remove('v');
     }, 2600);
   }
+  // Ventana flotante: muestra el video principal de la sala encima de otras apps
+  async _togglePip() {
+    const v = this.stageVidEl;
+    if (!document.pictureInPictureEnabled || !v?.requestPictureInPicture) return this.showToast('Tu navegador no muestra ventana flotante');
+    try {
+      if (document.pictureInPictureElement) return await document.exitPictureInPicture();
+      if (!v.srcObject) return this.showToast('Aún no hay video para mostrar');
+      await v.requestPictureInPicture();
+    } catch {
+      this.showToast('No se pudo abrir la ventana flotante');
+    }
+  }
+
   showToast(msg) {
     this._showToast(msg);
   }
@@ -3014,6 +3027,10 @@ export class RoomController {
       if (act === 'retry-media') {
         this.engine.retryMedia();
         return this._setSheet(null);
+      }
+      if (act === 'pip') {
+        this._setSheet(null);
+        return this._togglePip();
       }
       if (act === 'edit-name') {
         this.draftName = this.engine.state.self?.name || this.nameInput || '';

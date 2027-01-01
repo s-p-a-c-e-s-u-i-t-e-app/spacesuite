@@ -868,5 +868,10 @@ Entra con Google usando el correo de arriba.|Sign in with Google using the email
 Actualizar app · v{}|Update app · v{}
 Pedir ayuda|Get help
 Esta cuenta recibió un plan hace menos de 10 minutos. ¿Sumar OTRO de todos modos?|This account got a plan less than 10 minutes ago. Add ANOTHER one anyway?
+Ventana flotante|Floating window
+Ventana flotante del video|Floating video window
+Tu navegador no muestra ventana flotante|Your browser can't show a floating window
+Aún no hay video para mostrar|There's no video to show yet
+No se pudo abrir la ventana flotante|Couldn't open the floating window
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));
