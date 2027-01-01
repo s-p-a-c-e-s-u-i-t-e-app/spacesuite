@@ -85,25 +85,6 @@ export function setStoredName(name) {
   }
 }
 
-const SPACE_PROFILE_KEY = 'spacesuite_space_profile_v1';
-
-export function generateCleanRoomCode() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = '';
-  try {
-    const bytes = new Uint8Array(6);
-    crypto.getRandomValues(bytes);
-    for (let i = 0; i < 6; i++) {
-      out += alphabet[bytes[i] % alphabet.length];
-    }
-    return out;
-  } catch {
-    for (let i = 0; i < 6; i++) {
-      out += alphabet[Math.floor(Math.random() * alphabet.length)];
-    }
-    return out;
-  }
-}
 
 export function normalizeRoomCode(raw) {
   let str = String(raw || '').trim();
@@ -125,46 +106,6 @@ export function normalizeRoomCode(raw) {
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 24);
   return str;
-}
-
-export function loadSpaceDraftProfile() {
-  try {
-    const raw = localStorage.getItem(SPACE_PROFILE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    return {
-      title: typeof parsed.title === 'string' ? parsed.title.trim().slice(0, 80) : '',
-      description: typeof parsed.description === 'string' ? parsed.description.trim().slice(0, 220) : '',
-      coverImage: typeof parsed.coverImage === 'string' ? parsed.coverImage.trim().slice(0, 600) : '',
-      coverVideo: typeof parsed.coverVideo === 'string' ? parsed.coverVideo.trim().slice(0, 600) : '',
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function saveSpaceDraftProfile(profile) {
-  try {
-    if (!profile) {
-      localStorage.removeItem(SPACE_PROFILE_KEY);
-      return null;
-    }
-    const clean = {
-      title: String(profile.title || '').trim().slice(0, 80),
-      description: String(profile.description || '').trim().slice(0, 220),
-      coverImage: String(profile.coverImage || '').trim().slice(0, 600),
-      coverVideo: String(profile.coverVideo || '').trim().slice(0, 600),
-    };
-    if (!clean.title && !clean.description && !clean.coverImage && !clean.coverVideo) {
-      localStorage.removeItem(SPACE_PROFILE_KEY);
-      return null;
-    }
-    localStorage.setItem(SPACE_PROFILE_KEY, JSON.stringify(clean));
-    return clean;
-  } catch {
-    return null;
-  }
 }
 
 // Marca el enlace para que la vista previa use la portada de ese botón
@@ -312,64 +253,4 @@ export function setStoredAvatar(dataUrl) {
   }
 }
 
-const SHARE_TRIAL_KEY = 'spacesuite_share_trial_v1';
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-export function getShareTrialState() {
-  try {
-    const raw = localStorage.getItem(SHARE_TRIAL_KEY);
-    if (!raw) {
-      return { claimed: false, active: false, daysLeft: 0, claimedAt: null, expiresAt: null, channel: null };
-    }
-    const parsed = JSON.parse(raw);
-    const claimedAt = Number(parsed?.claimedAt || 0) || null;
-    const expiresAt = Number(parsed?.expiresAt || 0) || null;
-    const now = Date.now();
-    const active = Boolean(claimedAt && expiresAt && expiresAt > now);
-    const daysLeft = active ? Math.max(1, Math.ceil((expiresAt - now) / (24 * 60 * 60 * 1000))) : 0;
-    return {
-      claimed: Boolean(claimedAt),
-      active,
-      daysLeft,
-      claimedAt,
-      expiresAt,
-      channel: typeof parsed?.channel === 'string' ? parsed.channel : null,
-    };
-  } catch {
-    return { claimed: false, active: false, daysLeft: 0, claimedAt: null, expiresAt: null, channel: null };
-  }
-}
-
-export function activateShareTrial(channel = 'share') {
-  const current = getShareTrialState();
-  if (current.claimed) {
-    return { granted: false, alreadyClaimed: true, ...current };
-  }
-  const now = Date.now();
-  const next = {
-    claimedAt: now,
-    expiresAt: now + SEVEN_DAYS_MS,
-    channel: String(channel || 'share').slice(0, 24),
-  };
-  try {
-    localStorage.setItem(SHARE_TRIAL_KEY, JSON.stringify(next));
-    const userRaw = localStorage.getItem(USER_KEY);
-    if (userRaw) {
-      const parsedUser = JSON.parse(userRaw);
-      if (parsedUser && typeof parsedUser === 'object' && parsedUser.role !== 'admin') {
-        if (!parsedUser.plan || parsedUser.plan === 'Prueba gratis') {
-          parsedUser.plan = 'Suite Privada · 7 días';
-          localStorage.setItem(USER_KEY, JSON.stringify(parsedUser));
-        }
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  const state = getShareTrialState();
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('spacesuite:trial_activated', { detail: state }));
-  }
-  return { granted: true, alreadyClaimed: false, ...state };
-}
 

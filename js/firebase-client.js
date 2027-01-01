@@ -36,10 +36,6 @@ export function preloadGoogle() {
   getFirebaseAuth().catch(() => {});
 }
 
-export function signInWithGooglePopup() {
-  return signInWithProviderPopup('google');
-}
-
 function buildProvider(name) {
   if (name === 'facebook') return new sdk.FacebookAuthProvider();
   const provider = name === 'microsoft' ? new sdk.OAuthProvider('microsoft.com') : new sdk.GoogleAuthProvider();

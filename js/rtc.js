@@ -16,12 +16,6 @@ export const VIEWER_CAM_CONSTRAINTS = {
   frameRate: { ideal: 30, max: 30 },
 };
 
-export const SCREEN_CONSTRAINTS = {
-  width: { ideal: 1280, max: 1280 },
-  height: { ideal: 720, max: 720 },
-  frameRate: { ideal: 30, max: 30 },
-};
-
 const DEFAULT_ICE_SERVERS = [
   { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] },
 ];

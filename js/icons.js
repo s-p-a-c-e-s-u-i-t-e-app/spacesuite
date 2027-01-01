@@ -49,12 +49,6 @@ export function formatDuration(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function dob18() {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - 18);
-  return d.toISOString().slice(0, 10);
-}
-
 import { loadPrefs } from './identity.js';
 
 // Sonidos propios de spaceSUITE: cálidos, graves y de entrada suave (nada de pitidos de juego).
@@ -128,14 +122,6 @@ export function iconCam(slashed = false) {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="3" y="7" width="12.5" height="10" rx="3"/><path d="m15.5 11 5-3v8l-5-3"/><path class="sl" d="M4 4l16 16"${slashed ? ' style="stroke-dashoffset:0"' : ''}/></svg>`;
 }
 
-export function iconShare(cls = '') {
-  return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M12 14V8.5m-2.6 2.6L12 8.5l2.6 2.6M8 20.5h8"/></svg>`;
-}
-
-export function iconHand(cls = '') {
-  return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><path d="M8.5 12V6.5a1.5 1.5 0 0 1 3 0V11M11.5 10.5V5a1.5 1.5 0 0 1 3 0v6M14.5 10.5V6.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.5 6-6 6-2.5 0-4-1-5.3-3L4.5 13.2a1.5 1.5 0 0 1 2.4-1.8L8.5 13"/></svg>`;
-}
-
 export function iconWave() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="6.5" cy="12" r="1.7"/><path d="M10.5 8.6a5 5 0 0 1 0 6.8M14.2 6a9 9 0 0 1 0 12M18 3.6a13 13 0 0 1 0 16.8"/></svg>`;
 }
@@ -160,24 +146,8 @@ export function iconBell(off = false) {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>${off ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
 }
 
-export function iconGrid() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>`;
-}
-
-export function iconPip() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12.5" y="11" width="6" height="5" rx="1.4"/></svg>`;
-}
-
-export function iconFit() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>`;
-}
-
 export function iconShield() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6Z"/><path d="m9.2 12 2 2 3.6-3.8"/></svg>`;
-}
-
-export function iconLock(open = false) {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9" rx="2.5"/>${open ? '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.4"/>' : '<path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'}</svg>`;
 }
 
 export function iconClose() {
@@ -188,24 +158,12 @@ export function iconFlag() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M6 21V4M6 4.8c4-2 8 2 12 0v8.4c-4 2-8-2-12 0"/></svg>`;
 }
 
-export function iconCheck() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.4 2.7 2.7 4.9-5.3"/></svg>`;
-}
-
 export function iconSend() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M20 4 4 11l6 2.5L12.5 20Z"/><path d="m10 13.5 5-5"/></svg>`;
 }
 
-export function iconSendPlane() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4 12 20 4l-4 16-4.5-6.5Z"/><path d="M11.5 13.5 20 4"/></svg>`;
-}
-
 export function iconWifi() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M5 18v-3M10 18v-6M15 18V9M20 18V5"/></svg>`;
-}
-
-export function iconMuteAll() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3Z"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5V21M4 4l16 16"/></svg>`;
 }
 
 export function iconDownload() {
@@ -214,18 +172,6 @@ export function iconDownload() {
 
 export function iconBack() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>`;
-}
-
-export function iconSwap() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M7 16V4m0 0-3 3m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg>`;
-}
-
-export function iconEye(hidden = false) {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5-9.5-6.5-9.5-6.5Z"/><circle cx="12" cy="12" r="2.7"/>${hidden ? '<path d="M4 4l16 16"/>' : ''}</svg>`;
-}
-
-export function iconChart() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4 19.5h16M7 16v-5M12 16V7M17 16v-8"/></svg>`;
 }
 
 export function iconSettings() {
@@ -255,22 +201,6 @@ export function iconShareTarget(target) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="14.5" rx="8.5" ry="6"/><path d="m12 8.5 1.2-5 4.3 1M8.8 17c2 1.3 4.4 1.3 6.4 0"/><circle cx="19" cy="4.8" r="1.4"/><path d="M8.8 13.4h.01M15.2 13.4h.01" stroke-width="2.4"/></svg>';
   }
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34C759" d="M5 3.5h14A2.5 2.5 0 0 1 21.5 6v9a2.5 2.5 0 0 1-2.5 2.5h-7.2L7 21.2v-3.7H5A2.5 2.5 0 0 1 2.5 15V6A2.5 2.5 0 0 1 5 3.5Z"/><circle cx="8" cy="10.5" r="1.2" fill="#fff"/><circle cx="12" cy="10.5" r="1.2" fill="#fff"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/></svg>';
-}
-
-export function iconMenu() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><circle cx="12" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>`;
-}
-
-export function iconSparkles() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 3.5 13.9 8.6 19 10.5l-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/><path d="M5.5 4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6L3.3 6.2l1.6-.6Z"/></svg>`;
-}
-
-export function iconCameraFlip() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4.5 9.5A2.5 2.5 0 0 1 7 7h1.6l1.3-1.8h4.2L15.4 7H17a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M9.5 12.2a2.8 2.8 0 0 1 4.6-1.2l.9.9M14.5 13.8a2.8 2.8 0 0 1-4.6 1.2l-.9-.9"/><path d="M15 9.8v2.1h-2.1M9 16.2v-2.1h2.1"/></svg>`;
-}
-
-export function iconPalette() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 1.8 1.8 0 0 0 1.8-1.8c0-.5-.2-.9-.5-1.2-.3-.4-.4-.9-.2-1.4.2-.6.8-1.1 1.5-1.1H16a4.5 4.5 0 0 0 4.5-4.5C20.5 7 16.7 3.5 12 3.5Z"/><circle cx="7.8" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="10.2" cy="7.8" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7.8" r="1" fill="currentColor" stroke="none"/></svg>`;
 }
 
 export function iconCards() {
@@ -310,14 +240,6 @@ export function iconReaction(kind) {
 
 export function iconSuperKey(cls = '') {
   return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(-30 12 12)" stroke-opacity="0.85"/><circle cx="9" cy="9.8" r="3"/><path d="M11.3 12l6.7 6.7M15.8 16.5l1.6 1.6M14 18.3l1.6 1.6"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>`;
-}
-
-export function iconSubtitles(cls = '') {
-  return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15h3M14 15h3M7 11h10"/></svg>`;
-}
-
-export function iconSpatialAudio(cls = '') {
-  return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><path d="M4 14a8 8 0 0 1 16 0"/><rect x="2" y="14" width="4" height="6" rx="1.5"/><rect x="18" y="14" width="4" height="6" rx="1.5"/><circle cx="12" cy="12" r="2"/></svg>`;
 }
 
 export function playSpatialHeartbeatSound() {
@@ -363,52 +285,6 @@ export function playSpatialHeartbeatSound() {
   } catch (_) {}
 }
 
-export function renderBrandIsotipoHtml({ size = 'lg', live = true, idPrefix = 'ss' } = {}) {
-  const safeId = String(idPrefix || 'ss').replace(/[^a-zA-Z0-9_-]/g, '');
-  const sizeClass = size === 'sm' ? 'is-sm' : size === 'md' ? 'is-md' : 'is-lg';
-  return `
-    <div class="space-isotipo ${sizeClass} ${live ? 'is-live' : ''}" aria-hidden="true">
-      <svg class="iso-svg" viewBox="0 0 120 120" width="96" height="96" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="${safeId}-ssBody" x1="15" y1="10" x2="105" y2="110" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#1E46A8" />
-            <stop offset="55%" stop-color="#0E2356" />
-            <stop offset="100%" stop-color="#061029" />
-          </linearGradient>
-          <radialGradient id="${safeId}-ssLens" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#061626" />
-            <stop offset="70%" stop-color="#040B16" />
-            <stop offset="100%" stop-color="#02060D" />
-          </radialGradient>
-          <filter id="${safeId}-mintGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#${safeId}-ssBody)" stroke="#3B66C4" stroke-opacity="0.45" stroke-width="2" />
-        <rect x="10" y="10" width="100" height="100" rx="22" stroke="#030814" stroke-width="2" />
-        <circle cx="60" cy="60" r="36" fill="url(#${safeId}-ssLens)" stroke="#1E3A7A" stroke-width="2.5" />
-        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(-24 60 60)" stroke="#60A5FA" stroke-opacity="0.55" stroke-width="1.6" filter="url(#${safeId}-mintGlow)" />
-        <ellipse cx="60" cy="60" rx="26" ry="15" transform="rotate(32 60 60)" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="1.4" />
-        <circle cx="93" cy="25" r="3.6" fill="#60A5FA" filter="url(#${safeId}-mintGlow)" />
-        <text x="60" y="72" text-anchor="middle" fill="#F8FAFC" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="36">S</text>
-      </svg>
-    </div>
-  `;
-}
-
-export function renderBrandWordmarkHtml({ compact = false } = {}) {
-  return `
-    <div class="brand-lockup ${compact ? 'is-compact' : ''}">
-      <span class="brand-space">SPACE</span>
-      <span class="brand-suite"><span class="brand-s">S</span><span class="brand-rest">UITE</span></span>
-    </div>
-  `;
-}
-
 export function iconBroadcastPro(isLive = false) {
   return `<svg viewBox="0 0 28 28" class="ss-svg ss-bp-svg ${isLive ? 'is-live' : ''}" aria-hidden="true">
     <circle cx="14" cy="14" r="12.2" class="ss-bp-ring" stroke-opacity="0.34" />
@@ -443,14 +319,6 @@ export function iconVolume() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 }
 
-export function iconMinimize() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M10 14L3 21M21 3l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-}
-
-export function iconExpand() {
-  return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-}
-
 export function iconScreenShare() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.8"/><polygon points="10,8 15,10 10,12" fill="currentColor"/></svg>`;
 }
@@ -458,10 +326,6 @@ export function iconScreenShare() {
 export function iconMediaPlaylist() {
   return `<svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><line x1="7" y1="3" x2="7" y2="21" stroke="currentColor" stroke-width="1.5"/><line x1="17" y1="3" x2="17" y2="21" stroke="currentColor" stroke-width="1.5"/><polygon points="10,9 15,12 10,15" fill="currentColor"/></svg>`;
 }
-
-
-
-
 
 // La S de spaceSUITE: reemplaza la inicial cuando la persona no tiene foto
 export const S_MARK = '<svg class="ss-smark" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M240 87 L225 89 L220 91 L214 91 L193 98 L172 110 L154 127 L148 135 L140 151 L140 155 L138 158 L135 171 L134 194 L137 212 L142 227 L149 239 L160 251 L172 260 L190 269 L196 270 L211 276 L216 276 L235 282 L245 283 L257 287 L273 290 L294 300 L302 308 L306 316 L307 330 L305 338 L297 350 L283 359 L268 362 L246 362 L232 359 L223 355 L211 344 L206 335 L202 314 L199 310 L134 310 L130 316 L130 327 L134 349 L141 367 L151 382 L164 395 L172 401 L190 411 L215 419 L247 423 L268 423 L297 419 L317 413 L344 398 L359 384 L368 371 L373 361 L378 344 L380 332 L380 309 L376 288 L372 278 L359 259 L337 242 L323 235 L303 228 L299 228 L256 216 L247 215 L227 208 L216 200 L209 189 L208 175 L210 168 L215 160 L227 151 L246 146 L261 146 L280 151 L293 161 L299 172 L302 189 L305 193 L308 194 L368 194 L373 190 L374 180 L370 156 L363 139 L355 127 L336 109 L319 99 L296 91 L269 87Z"/></svg>';

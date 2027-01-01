@@ -11,7 +11,6 @@ import {
   iconDownload,
   iconInvite,
   iconLeave,
-  iconSuperKey,
   S_MARK,
   playSpatialHeartbeatSound,
   playSound,

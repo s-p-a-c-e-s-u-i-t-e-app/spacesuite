@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.39 en rama `codigo-muerto`, SIN publicar (1 ene): quitado el código muerto.** Se quitaron funciones, constantes y utilidades que ningún archivo usa (icons, identity, rtc, firebase-client, store, auth), iconos sin uso y imports sin uso. Sin cambio de comportamiento. No se tocó `src/db/schema.ts` (definiciones de tablas de la base; aunque no se referencien por nombre, no se quitan sin revisar las migraciones). Pendiente: CSS sin uso. Lint pasa. Volver atrás: `c0ac113` (10.37) o la rama `quitar-latido-1a1` (10.38). Falta: publicar con "publica".
+
 **10.38 en rama `quitar-latido-1a1`, SIN publicar (1 ene): quitado el botón Latido 1:1.** Se quitó su envío (la opción ya no estaba en ningún botón), y el icono sin uso. Se queda recibir los latidos de otras personas, para no romper a quien tenga la versión anterior. Lint pasa. Volver atrás: `c0ac113` (10.37). Falta: publicar con "publica".
 
 **10.37 en rama `quitar-tienda`, SIN publicar (1 ene): quitada la Mini Tienda de Recompensas.** Sin sección de tienda, sin saldo de Latidos ni canjes, sin perks activos (`identity.js`, `sheets.js`, `lobby.js`, `room-ui.js`, CSS de tienda). La prueba de compartir ya no suma Latidos. Se quedó: el botón Latido 1:1 (reacción, no usa saldo). Lint pasa. Volver atrás: `952b252` (10.36). Falta: publicar con "publica".
