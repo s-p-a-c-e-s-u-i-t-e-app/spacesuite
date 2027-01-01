@@ -1,6 +1,8 @@
 # CHECKPOINT spaceSUITE
 
 ## LEER PRIMERO: resumen al 31 dic 2026
+
+**10.36 (1 ene, el dueño dijo "PUBLICAR"; volver atrás: `0fff837`): limpieza.** Quitada la carpeta `parches-10.23/` (ya aplicada) y 6 reglas de CSS de Latidos sin uso en `styles.css`. Sin cambio de comportamiento. Pendiente: código de Latidos en JS (`identity.js`, `lobby.js`, `room-ui.js`, `sheets.js`), que sí se usa en la tienda y el botón 1:1; CSS duplicado entre `theme.css` y `styles.css`.
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
 **10.35 (1 ene, el dueño dijo "Publica"; volver atrás: `ac234f1`): código por correo, Telegram, Facebook y Microsoft.** El código por correo usa el `email-code.ts` que ya estaba (faltaba conectarlo y poner el botón). Cada botón aparece solo si está configurado: `BREVO_API_KEY` + `MAIL_FROM`; `TELEGRAM_CLIENT_ID` + `TELEGRAM_CLIENT_SECRET`; `LOGIN_EXTRA=facebook,microsoft` (además activar cada uno en Firebase). Telegram/Facebook/Microsoft crean cuenta aparte, sin correo. La cuenta administradora no entra con código. Probado simulado; falta servicios reales y celular.
