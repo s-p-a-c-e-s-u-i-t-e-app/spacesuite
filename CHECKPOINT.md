@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.42 en rama `fase2-chat`, SIN publicar (1 ene): el chat ya no tapa el video** (columna al lado desde 700px; en celular video arriba, salvo al escribir). Probado en navegador simulado (celular, tableta, PC); falta dispositivos reales y teclado. Fase 2 pendiente: Admin en vista aparte, colores y nombres. Para publicar: decir "publica".
+
 **10.41 (1 ene, el dueño dijo "publican"; volver atrás: `e691d15`). La app es para todos los dispositivos, no solo celular. En computadora los modos regresan con mouse o teclado: modos de vista se ocultan a los 4 s (las barras siguen fijas) y correos tapados en el panel Admin** (completos al abrir la cuenta, en confirmaciones y en el CSV). MEN no se tocó. Falta probar en celular.
 
 **10.40 (1 ene, el dueño dijo "Pública"; volver atrás: `07f55dc`): marco verde en quien habla.** `audioLevels()` en `sfu-engine.js`, revisión cada 250 ms en `js/rtc.js`; quien habla entra a los 20 cuadros y tiene prioridad de video. No marca tu propio cuadro. Solo detecta a quienes se están bajando (máx. 19 audios). Falta probar en 2 celulares.

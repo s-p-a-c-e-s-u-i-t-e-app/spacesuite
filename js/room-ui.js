@@ -894,7 +894,7 @@ export class RoomController {
         window.clearTimeout(this._hudTimer);
         this._hudTimer = null;
       }
-      document.body.classList.remove('hud-off', 'bar-off', 'views-off');
+      document.body.classList.remove('hud-off', 'bar-off', 'views-off', 'chat-open');
       if (st.status === 'waiting') {
         this.sheet = null;
         this.chatOpen = false;
@@ -2178,6 +2178,7 @@ export class RoomController {
     if (this.chatOpen) {
       this._lastReadMsgCount = (st.messages || []).length;
     }
+    document.body.classList.toggle('chat-open', Boolean(this.chatOpen));
     this.chatHud.update({
       open: Boolean(this.chatOpen),
       selfPeerId: st.self?.peerId || null,
@@ -3437,6 +3438,7 @@ export class RoomController {
       'hud-off',
       'bar-off',
       'views-off',
+      'chat-open',
       'mood-cosmos',
       'mood-emerald',
       'mood-amber',
