@@ -342,6 +342,7 @@ export class LobbyController {
           ${planButton(u)}
           <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi SUITE</button>
           <p class="lb-hint lb-hint-c">Tu sala de siempre, con tu código</p>
+          ${this._avisoReunionHtml()}
 
           <div class="lb-tiles">
             <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span><small class="lb-hint">Crea una sala nueva y comparte el enlace</small></button>
@@ -944,6 +945,20 @@ export class LobbyController {
 
   _saveProgramadas(list) {
     try { localStorage.setItem('spacesuite_programadas_v1', JSON.stringify(list.slice(0, 20))); } catch (_) {}
+  }
+
+  _avisoReunionHtml() {
+    const ahora = Date.now();
+    const next = this._programadas()
+      .filter((x) => x.at >= ahora - 15 * 60000 && x.at <= ahora + 24 * 3600000)
+      .sort((a, b) => a.at - b.at)[0];
+    if (!next) return '';
+    const hora = new Date(next.at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="lb-aviso">
+        <div><b>Próxima reunión: ${esc(next.name)}</b><small>A las ${hora}</small></div>
+        <button type="button" class="tr-b p" data-act="prog-enter" data-code="${esc(next.code)}">Entrar</button>
+      </div>`;
   }
 
   _fechaTexto(at) {

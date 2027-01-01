@@ -5809,3 +5809,8 @@ body button.ss-update-banner { min-height: 58px; font-size: 1rem; background: #1
 .lb-prog small { display: block; color: rgba(255,255,255,0.6); }
 .lb-prog-b { display: flex; flex-wrap: wrap; gap: 6px; }
 .lb-prog-b button { padding: 8px 12px; font-size: 0.8rem; }
+
+/* Aviso de la próxima reunión programada */
+.lb-aviso { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(147,165,238,0.5); background: rgba(31,63,209,0.16); }
+.lb-aviso small { display: block; color: rgba(255,255,255,0.7); }
+.lb-aviso button { padding: 8px 14px; font-size: 0.85rem; flex: none; }
