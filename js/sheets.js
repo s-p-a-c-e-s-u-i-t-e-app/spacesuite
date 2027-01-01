@@ -1,5 +1,5 @@
 import { qrSvg } from './qr.js';
-import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv } from './admin-control.js';
+import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv, planOf } from './admin-control.js';
 import { openShareCovers } from './share-covers.js';
 import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
 import { APP_VERSION } from './update.js';
@@ -336,6 +336,7 @@ export class AdminPanelController {
     this.query = '';
     this.createOpen = false;
     this.createForm = { name: '', email: '', password: '', role: 'admin' };
+    this.launch = { busy: false, sent: 0, total: 0, failed: [], done: false };
     this._mounted = true;
 
     this._renderShell();
@@ -499,6 +500,89 @@ export class AdminPanelController {
     } finally {
       this.busyKey = null;
       this._renderContent();
+    }
+  }
+
+  // Cuentas sin plan vigente, como las muestra la pestaña Cuentas (sin admins, sin bloqueadas, sin mi cuenta)
+  launchList(d) {
+    const blocked = new Set(this.control?.blocked || []);
+    const me = (this.user?.email || '').toLowerCase();
+    return (d?.users || []).filter(
+      (u) => !planOf(u).days && u.role !== 'admin' && !blocked.has(u.id) && u.email.toLowerCase() !== me,
+    );
+  }
+
+  launchHtml(d, dis) {
+    const list = this.launchList(d);
+    const L = this.launch;
+    const status = L.busy
+      ? `<p class="adm-note">Enviando ${L.sent + L.failed.length} de ${L.total}… No cierres esta pantalla.</p>`
+      : L.done
+        ? `<p class="adm-note">Resumen: ${L.sent} enviados, ${L.failed.length} con error.${
+            L.failed.length ? ` Errores: ${L.failed.map((f) => esc(f.email)).join(', ')}` : ''
+          }</p>`
+        : '';
+    return `<section class="admin-card adm-launch">
+      <div class="adm-h">Invitación de lanzamiento<small>Correo a cuentas sin plan</small></div>
+      <p class="adm-launch-count"><b>${list.length}</b> cuenta(s) recibirán el correo</p>
+      ${status}
+      <div class="adm-btns">
+        <button type="button" data-launch="test" ${dis || L.busy ? 'disabled' : ''}>Enviarme prueba</button>
+        <button type="button" class="adm-danger" data-launch="send" ${dis || L.busy || !list.length ? 'disabled' : ''}>Enviar invitación de lanzamiento a usuarios sin plan</button>
+      </div>
+    </section>`;
+  }
+
+  async handleLaunch(kind) {
+    if (!this.user?.token || this.launch.busy) return;
+    const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${this.user.token}` };
+    if (kind === 'test') {
+      this.launch = { busy: true, sent: 0, total: 1, failed: [], done: false };
+      this._renderContent();
+      try {
+        const res = await fetch('/api/admin/launch-mail', { method: 'POST', headers, body: JSON.stringify({ action: 'test' }) });
+        const json = await res.json();
+        this.onToast(res.ok ? `Prueba enviada a ${this.user.email}` : json.error || 'No se pudo enviar la prueba');
+      } catch {
+        this.onToast('Error de conexión');
+      } finally {
+        this.launch = { ...this.launch, busy: false };
+        this._renderContent();
+      }
+      return;
+    }
+    if (kind !== 'send') return;
+
+    const emails = this.launchList(this.data).map((u) => u.email);
+    if (!emails.length) return this.onToast('No hay cuentas sin plan');
+    if (!window.confirm(`¿Enviar la invitación de lanzamiento a ${emails.length} cuenta(s) sin plan? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm('Última confirmación: ¿enviar ahora?')) return;
+
+    this.launch = { busy: true, sent: 0, total: emails.length, failed: [], done: false };
+    this._renderContent();
+    const LOTE = 20;
+    try {
+      for (let i = 0; i < emails.length; i += LOTE) {
+        const lote = emails.slice(i, i + LOTE);
+        try {
+          const res = await fetch('/api/admin/launch-mail', { method: 'POST', headers, body: JSON.stringify({ action: 'batch', emails: lote }) });
+          const json = await res.json();
+          if (!res.ok) {
+            this.launch.failed.push(...lote.map((email) => ({ email, error: json.error || 'Error del servidor' })));
+          } else {
+            this.launch.sent += json.sent;
+            this.launch.failed.push(...json.failed);
+          }
+        } catch {
+          this.launch.failed.push(...lote.map((email) => ({ email, error: 'Error de conexión' })));
+        }
+        this._renderContent();
+        if (i + LOTE < emails.length) await new Promise((r) => setTimeout(r, 1000));
+      }
+    } finally {
+      this.launch = { ...this.launch, busy: false, done: true };
+      this._renderContent();
+      this.onToast(`Invitación: ${this.launch.sent} enviados, ${this.launch.failed.length} con error`);
     }
   }
 
@@ -692,7 +776,7 @@ export class AdminPanelController {
           </form>`
         : `<button type="button" class="adm-create-toggle" data-adm="open-create">${iconUserPlus()}<span>Nueva cuenta</span></button>`;
 
-      out.innerHTML = createHtml + usersHtml(d.users, this.control, { me: this.user.email, filter: this.userFilter, open: this.openUser, dis });
+      out.innerHTML = this.launchHtml(d, dis) + createHtml + usersHtml(d.users, this.control, { me: this.user.email, filter: this.userFilter, open: this.openUser, dis });
       if (this.openUser) out.querySelector('.adm-create-toggle')?.remove();
     } else if (d && this.tab === 'reports') {
       const list = this.reports || [];
@@ -850,6 +934,11 @@ export class AdminPanelController {
         this.tab = tabBtn.getAttribute('data-adm-tab');
         if (this.tab === 'brand') this.photoRequest();
         this._renderContent();
+        return;
+      }
+      const launchBtn = e.target.closest('[data-launch]');
+      if (launchBtn) {
+        this.handleLaunch(launchBtn.getAttribute('data-launch'));
         return;
       }
       const passBtn = e.target.closest('[data-pass]');

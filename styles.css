@@ -5785,3 +5785,6 @@ body:has(.open) .ss-update-banner {
 #ss-miplan button, #ss-miplan a { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 10px; padding: 14px; border-radius: 999px; border: 1px solid #475569; background: transparent; color: #fff; font: inherit; text-align: center; text-decoration: none; cursor: pointer; }
 #ss-miplan .p { border-color: #1d4ed8; background: #1d4ed8; font-weight: 800; }
 body button.ss-update-banner { min-height: 58px; font-size: 1rem; background: #1d4ed8 !important; border: 2px solid #fff !important; }
+
+.adm-launch { display: grid; gap: 10px; margin-bottom: 12px; }
+.adm-launch-count { margin: 0; }

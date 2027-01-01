@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**Invitación de lanzamiento (31 dic, rama `lanzamiento-mail`, SIN publicar, sin probar en vivo).** Sección en Admin > Cuentas: cuenta cuántas cuentas sin plan recibirán el correo, botón "Enviarme prueba" y botón "Enviar invitación de lanzamiento a usuarios sin plan" con doble confirmación. Envía en lotes de 20 desde el panel (1 s entre lotes) y muestra resumen de enviados y errores. Servidor: `functions/api/admin/launch-mail.ts` y `functions/_shared/launch-mail.ts` (plantilla oscura, dorado, sin neón). Sale por Brevo igual que el código de acceso. Sin variables nuevas. Sin botón de WhatsApp: el dueño no quiere que le escriban a su número. Lista = cuentas sin pase vigente, sin admins, sin bloqueadas y sin la cuenta que envía (incluye cuentas sin verificar). Para publicar: decir "Publicar". Volver atrás: `main` sin cambios.
+
 **10.27 en rama `mejoras-10.27`, SIN publicar.** 10.26 ya está publicada (`16397a2`). Menú de la sala sin nombres encimados, aviso de mensaje visible dentro de la app, campana en el chat, tocar el aviso abre el chat, mapa con estilo oscuro. Probado solo simulado. Pendiente por decidir: chat flotante. Volver atrás: `16397a2`.
 
 **10.26 en rama `fallas-10.26`, SIN publicar.** Sobre 10.25 (`af84174`): avisos de mensajes con la app cerrada, atrás, video en grande, mapa de "Enviar mi ubicación" dentro de la app, deslizar para responder ya no cierra el chat. Probado solo simulado. La rama `fallas-y-panel` NO se publica: su panel choca con 10.23-10.25 y usa ciudad por IP, que el aviso actual niega. Volver atrás: `af84174`.
