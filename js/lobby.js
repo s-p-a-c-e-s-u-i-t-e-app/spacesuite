@@ -389,9 +389,11 @@ export class LobbyController {
         <form id="lobby-code-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
             <h2>Unirse a SUITE</h2>
-            <p>Código y clave de la sala.</p>
+            <p>Escribe el código de 6 letras o números que te compartieron. Si te envían el enlace completo, pégalo tal cual.</p>
             <input type="text" maxlength="24" placeholder="Tu nombre" data-field="joinName" value="${esc(f.joinName)}" />
-            <input type="text" maxlength="24" placeholder="SS-SALA-XXXXXXXXXX" data-field="joinCode" value="${esc(f.joinCode)}" autocapitalize="characters" autocomplete="off" />
+            <label class="lb-code-label">Código de la sala
+              <input type="text" class="lb-code-input" maxlength="24" placeholder="Ej. K7M2QX" data-field="joinCode" value="${esc(f.joinCode)}" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" />
+            </label>
             <input type="text" maxlength="8" placeholder="Clave (opcional)" data-field="joinPass" value="${esc(f.joinPass)}" autocapitalize="characters" autocomplete="off" />
           </div>
           <div class="tr-bar">
