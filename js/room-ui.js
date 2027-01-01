@@ -326,7 +326,8 @@ export class RoomController {
             <p class="ss-fin-en" id="end-en">ROOM ENDED</p>
             <small id="dur">Duración · 00:00</small>
             <div class="bs">
-              <button class="tr-b p" id="end-share" type="button">Compartir enlace</button>
+              <button class="tr-b p" id="end-again" type="button">Volver a entrar a esta sala</button>
+              <button class="tr-b" id="end-share" type="button">Compartir esta sala</button>
               <button class="tr-b" id="mine" type="button" hidden>Nueva Suite</button>
               <button class="tr-g" id="home" type="button">Ir al inicio</button>
             </div>
@@ -3269,12 +3270,21 @@ export class RoomController {
     });
 
     this.endEl.querySelector('#end-closing')?.addEventListener('click', () => this._showEndPromo());
+    // Volver a la misma sala: mismo código y clave, con un toque
+    this.endEl.querySelector('#end-again')?.addEventListener('click', () => {
+      const code = this.engine.state.meta?.code || this.initialRoomCode;
+      const pass = this.engine.state.meta?.pass || this.initialPass || undefined;
+      if (code) window.location.assign(buildRoomInviteUrl(code, pass));
+    });
+    // Compartir la sala (no la app): el enlace abre esta misma sala
     this.endEl.querySelector('#end-share')?.addEventListener('click', async () => {
-      const url = tagShareLink(window.location.origin + '/', 'app', 'native');
-      autoCopy(url).then((ok) => ok && this.showToast('Enlace copiado'));
+      const code = this.engine.state.meta?.code || this.initialRoomCode;
+      const pass = this.engine.state.meta?.pass || this.initialPass || undefined;
+      const url = code ? tagShareLink(buildRoomInviteUrl(code, pass), 'sala', 'native') : tagShareLink(window.location.origin + '/', 'app', 'native');
+      autoCopy(url).then((ok) => ok && this.showToast('Enlace de la sala copiado'));
       if (navigator.share) {
         try {
-          await navigator.share({ title: 'SPACE SUITE', text: 'Salas de video privadas HD en spaceSUITE', url });
+          await navigator.share({ title: 'SPACE SUITE', text: 'Entra a mi sala en spaceSUITE', url });
           return;
         } catch (err) {
           if (err?.name === 'AbortError') return;

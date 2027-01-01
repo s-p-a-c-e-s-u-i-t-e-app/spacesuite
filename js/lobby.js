@@ -290,7 +290,7 @@ export class LobbyController {
           </div>
 
           <div class="lb-tiles" style="grid-template-columns:1fr;gap:10px;margin-bottom:14px">
-            <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse con código</span></button>
+            <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse con código</span><small class="lb-hint">Escribe el código que te compartieron</small></button>
           </div>
 
           <div style="display:flex;justify-content:center;margin-bottom:12px">
@@ -341,10 +341,12 @@ export class LobbyController {
 
           ${planButton(u)}
           <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi SUITE</button>
+          <p class="lb-hint lb-hint-c">Tu sala de siempre, con tu código</p>
 
           <div class="lb-tiles">
-            <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span></button>
-            <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span></button>
+            <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span><small class="lb-hint">Crea una sala nueva y comparte el enlace</small></button>
+            <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span><small class="lb-hint">Entra con el código de alguien</small></button>
+            <button type="button" class="lb-t" data-go="schedule"><svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Programar</span><small class="lb-hint">Deja lista una sala para otro día</small></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconShield()}<span>Admin</span></button>` : ''}
           </div>
 
@@ -384,6 +386,8 @@ export class LobbyController {
           </div>
         </div>
       `;
+    } else if (sc === 'schedule' && u) {
+      body = this._scheduleHtml();
     } else if (sc === 'code') {
       body = `
         <form id="lobby-code-form" style="display:flex;flex-direction:column;height:100%">
@@ -694,7 +698,20 @@ export class LobbyController {
         playSound('msg');
         this.showToast('Prueba de sonido reproducida');
       }
-      else if (act === 'new-suite' && this.user) {
+      else if (act === 'prog-enter') {
+        const item = this._programadas().find((x) => x.code === actBtn.getAttribute('data-code'));
+        if (item) this.onEnterRoom({ roomCode: item.code, pass: item.pass || undefined, name: this.user?.name || 'Anfitrión', wantHost: true });
+      } else if (act === 'prog-copy') {
+        const item = this._programadas().find((x) => x.code === actBtn.getAttribute('data-code'));
+        if (item) {
+          const url = tagShareLink(buildRoomInviteUrl(item.code, item.pass), 'sala', 'copy');
+          const text = `${item.name}: ${this._fechaTexto(item.at)}. Entra aquí: ${url}`;
+          navigator.clipboard?.writeText(text).then(() => this.showToast('Copiado para mandar'), () => this.showToast('No se pudo copiar'));
+        }
+      } else if (act === 'prog-del') {
+        this._saveProgramadas(this._programadas().filter((x) => x.code !== actBtn.getAttribute('data-code')));
+        this._renderTour();
+      } else if (act === 'new-suite' && this.user) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let suffix = '';
         let pass = '';
@@ -722,6 +739,7 @@ export class LobbyController {
     this.tourEl.addEventListener('submit', (e) => {
       e.preventDefault();
       if (e.target.id === 'lobby-code-form') this._handleJoinByCode();
+      if (e.target.id === 'lobby-schedule-form') this._handleSchedule(e.target);
     });
 
     this.sheetSlot.addEventListener('click', async (e) => {
@@ -913,6 +931,73 @@ export class LobbyController {
         this._renderTour();
       }
     }
+  }
+
+  _programadas() {
+    try {
+      const list = JSON.parse(localStorage.getItem('spacesuite_programadas_v1') || '[]');
+      return Array.isArray(list) ? list.filter((x) => x && x.code && x.at > Date.now() - 3 * 3600000) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  _saveProgramadas(list) {
+    try { localStorage.setItem('spacesuite_programadas_v1', JSON.stringify(list.slice(0, 20))); } catch (_) {}
+  }
+
+  _fechaTexto(at) {
+    return new Date(at).toLocaleString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  }
+
+  _scheduleHtml() {
+    const list = this._programadas();
+    const items = list.length
+      ? list.map((x) => `
+          <div class="lb-prog">
+            <div><b>${esc(x.name)}</b><small>${esc(this._fechaTexto(x.at))}</small></div>
+            <div class="lb-prog-b">
+              <button type="button" class="tr-b p" data-act="prog-enter" data-code="${esc(x.code)}">Entrar</button>
+              <button type="button" class="tr-g" data-act="prog-copy" data-code="${esc(x.code)}">Copiar para mandar</button>
+              <button type="button" class="tr-g" data-act="prog-del" data-code="${esc(x.code)}">Quitar</button>
+            </div>
+          </div>`).join('')
+      : '<p class="lb-hint">Aún no tienes reuniones programadas.</p>';
+    const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return `
+      <form id="lobby-schedule-form" style="display:flex;flex-direction:column;height:100%">
+        <div class="tr-body">
+          <h2>Programar una sala</h2>
+          <p>Se guarda en este teléfono. Hasta que alguien entre, no gasta nada.</p>
+          <input type="text" maxlength="40" placeholder="Nombre de la reunión" data-field="progName" required />
+          <div style="display:flex;gap:8px;margin:8px 0">
+            <input type="date" min="${hoy}" data-field="progDate" required style="flex:1" />
+            <input type="time" data-field="progTime" required style="flex:1" />
+          </div>
+          <button type="submit" class="tr-b" style="width:100%">Guardar reunión</button>
+          <div style="margin-top:14px">${items}</div>
+        </div>
+        <div class="tr-bar">
+          <button type="button" class="tr-g" data-go="home">Volver</button>
+        </div>
+      </form>`;
+  }
+
+  _handleSchedule(form) {
+    const name = String(form.querySelector('[data-field="progName"]')?.value || '').trim();
+    const date = form.querySelector('[data-field="progDate"]')?.value || '';
+    const time = form.querySelector('[data-field="progTime"]')?.value || '';
+    if (!name || !date || !time) return this.showToast('Pon nombre, fecha y hora');
+    const at = new Date(`${date}T${time}`).getTime();
+    if (!(at > Date.now())) return this.showToast('Elige una fecha y hora futuras');
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    let pass = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    for (let i = 0; i < 4; i++) pass += chars[Math.floor(Math.random() * chars.length)];
+    this._saveProgramadas([{ code: `SS-SALA-${code}`, pass, name, at }, ...this._programadas()]);
+    this.showToast('Reunión guardada');
+    this._renderTour();
   }
 
   _handleJoinByCode() {
