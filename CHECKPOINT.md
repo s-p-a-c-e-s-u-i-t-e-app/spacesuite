@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.23 (31 dic) en rama `fallas-y-panel`, SIN publicar.** Avisos de mensajes con la app cerrada, atrás, video en grande, mapa dentro de la app, deslizar para responder; panel con En vivo por persona, Movimientos, Mapa por ciudad y estadísticas; aviso de privacidad. Probado solo simulado. Falta celular, mapa con imágenes reales, ciudad real de Cloudflare y avisos reales. Pendiente de revisar: micrófono que el otro no escuchó y menú del chat. Volver atrás: `0391431` (10.22).
+
 **10.22 (31 dic, el dueño dijo "Publica"): paneles.** Pestañas del perfil en dos filas, ícono de cámara visible, filtros de Cuentas completos, anfitrión y SUPER KEY ya no se abren juntos, color solo con significado (verde, ámbar, rojo). Probado en simulador; falta celular. Volver atrás: `2719ad4` (10.21). La sección de abajo describe el estado hasta 10.21.
 
 **Estado:** versión 10.21 en `main` (código `02fc233`), Cloudflare terminó bien. App aparte de NEXO.

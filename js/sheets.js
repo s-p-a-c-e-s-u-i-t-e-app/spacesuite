@@ -637,7 +637,7 @@ export class AdminPanelController {
     } else if (d && this.tab === 'summary') {
       out.innerHTML = summaryHtml(d, this.control, news, formatUptime(d.summary.uptimeSec));
     } else if (d && this.tab === 'rooms') {
-      out.innerHTML = roomsHtml(d.rooms, this.control, this.roomView, dis);
+      out.innerHTML = roomsHtml(d.rooms, this.control, this.roomView, dis, d.users);
     } else if (d && this.tab === 'users') {
       const cf = this.createForm;
       const createHtml = this.createOpen

@@ -13,6 +13,7 @@ import {
 import { trackRoom, type OpenLog } from '../_shared/room-log.ts';
 import { canUseVideo } from '../_shared/video-access.ts';
 import { FREE_MS, FREE_PEERS, FREE_WARN_MS, PASS_PEERS, passPeers, suitesOn, isAdminUser, OWNER_PEERS } from '../_shared/suites.ts';
+import { geoOf } from '../_shared/visits.ts';
 import { alertsAllowed, cleanSub, sendPush, type PushNote, type PushSub } from '../_shared/push.ts';
 import { fileReport, isBanned, REPORT_REASONS } from '../_shared/reports.ts';
 import { findSuiteOwnerId, verifyAuthToken } from '../_shared/store.ts';
@@ -629,7 +630,8 @@ export class RoomDurableObject {
     const pair = new (globalThis as unknown as { WebSocketPair: new () => { 0: WebSocket; 1: CloudflareWebSocket } }).WebSocketPair();
     const client = pair[0];
     const server = pair[1];
-    this.ctx.acceptWebSocket(server);
+    // La ciudad viaja como etiqueta de la conexión; nunca se envía a los demás
+    (this.ctx as any).acceptWebSocket(server, [JSON.stringify(geoOf(request))]);
     return new Response(null, { status: 101, webSocket: client } as ResponseInit & { webSocket: WebSocket });
   }
 
@@ -843,6 +845,8 @@ export class RoomDurableObject {
         for (const p of room.peers) if (p.peerId !== peerId && p.role === 'host') p.role = 'guest';
       }
       if (!room.admittedClientIds.includes(clientId)) room.admittedClientIds.push(clientId);
+      const tag = (this.ctx as any).getTags?.(ws)?.[0];
+      if (tag) (room as any).geo = { ...(room as any).geo, [clientId]: JSON.parse(tag) };
       room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== clientId);
 
       const isEmitter = room.meta.emitterPeerId === peerId;

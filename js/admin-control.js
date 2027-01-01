@@ -1,4 +1,6 @@
 // Vistas del panel Administrador: resumen, salas (en vivo e historial) y cuentas
+import { mapHtml, movesHtml, peopleHtml, statsHtml } from './admin-visits.js';
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const when = (ts) =>
   ts ? new Date(ts).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -35,11 +37,14 @@ export function summaryHtml(d, c, news, uptime) {
     ${fig('Reportes nuevos', news, 'reports', 'bad')}
     ${fig('Tiempo encendido', uptime)}
   </div>
+  ${statsHtml(c?.visits || [], d.users, planOf)}
   <div class="adm-btns"><button type="button" data-ctl="csv" data-value="cuentas">Descargar cuentas</button><button type="button" data-ctl="csv" data-value="salas">Descargar salas</button></div>`;
 }
 
-export function roomsHtml(rooms, c, view, dis) {
-  const head = chips('view', view, [['live', `${rooms.length ? '<i class="adm-dot"></i>' : ''}En vivo (${rooms.length})`], ['past', 'Historial']]);
+export function roomsHtml(rooms, c, view, dis, users = []) {
+  const head = chips('view', view, [['live', `${rooms.length ? '<i class="adm-dot"></i>' : ''}En vivo (${rooms.length})`], ['moves', 'Movimientos'], ['map', 'Mapa'], ['past', 'Historial']]);
+  if (view === 'moves') return head + movesHtml(c?.visits || []);
+  if (view === 'map') return head + mapHtml(c?.visits || []);
   if (view === 'past') {
     const list = c?.history || [];
     if (!list.length) return `${head}<div class="admin-empty">Aún no hay salas anotadas. El historial empieza con esta versión.</div>`;
@@ -69,6 +74,7 @@ export function roomsHtml(rooms, c, view, dis) {
         (r) => `<div class="admin-card adm-user">
           <b>Sala ${esc(r.code)}</b>
           <small>${esc(r.hostName)} · ${r.participants} dentro${r.waiting > 0 ? ` · ${r.waiting} esperando` : ''}</small>
+          ${peopleHtml(c?.visits || [], r.code, users, planOf)}
           <div class="adm-btns">${act(r, 'lock', r.locked ? 'Quitar candado' : 'Poner candado', !r.locked)}${act(r, 'waitingRoom', r.waitingRoom ? 'Quitar sala de espera' : 'Activar sala de espera', !r.waitingRoom)}</div>
           <div class="adm-btns">${act(r, 'muteAll', 'Silenciar a todos')}${act(r, 'endRoom', 'Terminar la sala')}</div>
         </div>`,

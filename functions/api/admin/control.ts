@@ -43,6 +43,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   } else if (action === 'unblock') {
     await db.prepare('DELETE FROM bans WHERE key = ?').bind(key).run();
   } else {
+    await db.prepare('DELETE FROM room_visit WHERE user_id = ?').bind(target.id).run().catch(() => {});
     // Una cuenta bloqueada no se borra: al volver a entrar quedaría libre
     if (await isBanned(context.env, '', target.id)) return jsonResponse({ error: 'Está bloqueada. Desbloquéala antes de eliminarla.' }, 400);
     try {

@@ -1067,3 +1067,9 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 :root body .sheet.admin-sheet .admin-tabs .bdg { background: #DC2626; color: #fff !important; min-width: 16px; border-radius: 999px; font-style: normal; }
 :root body .sheet.admin-sheet .adm-ok { color: #22C55E !important; }
 .adm-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #22C55E; }
+
+/* Mapa del panel Administrador */
+.adm-map { position: relative; width: 300px; height: 300px; margin: 0 auto; overflow: hidden; border-radius: 14px; background: #0b101d; }
+.adm-map img { position: absolute; width: 256px; height: 256px; max-width: none; }
+.adm-map i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: #22c55e; }
+.adm-map-credit { display: block; margin: 6px 0 10px; text-align: center; opacity: .7; }
