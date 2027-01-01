@@ -1435,6 +1435,7 @@ const I = {
   perfiles: TI('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 7-2 8 0"/>'),
   persona: TI('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6 8-6s7.200 1.800 8 6"/>'),
   reconectar: TI('<path d="M20 12a8 8 0 1 1-2.400-5.700M20 4v4h-4"/>'),
+  ventana: TI('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1"/>'),
   sonido: TI('<path d="M5 9h3l5-4v14l-5-4H5zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>'),
   doc: TI('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>'),
   candado: TI('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
@@ -1801,6 +1802,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           tile(`${peers.length}${isHost && roomCapacity < 100 ? ` de ${roomCapacity}` : ''} · Personas`, I.persona, 'open-people') +
           tile('Reconectar', I.reconectar, 'retry-media', 'aria-label="Reconectar cámara y micrófono"') +
           tile('Probar sonido', I.sonido, 'sound-test') +
+          tile('Ventana flotante', I.ventana, 'pip', 'aria-label="Ventana flotante del video"') +
           '</div>',
         host: () =>
           (waiting.length > 1 ? '<div class="px-row"><button type="button" class="px" data-host="admitAll">Admitir a todos</button></div>' : '') +

@@ -2,6 +2,12 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (14:18)
+- En vivo: 10.46 en `main`. Volver a 10.45: `fd1c4b7`.
+- **10.46 (el dueño dijo "publicar"): ventana flotante (PiP) y traducción.** Botón "Ventana flotante" en Ajustes de la sala > Sala: abre el video principal en PiP (solo el principal, no cada cuadro). Textos nuevos de 10.33 a 10.45 traducidos al inglés en `js/i18n-en.js`.
+- Falta probar en celular: PiP en Android y iPhone; textos en inglés; y de 10.45, clave temporal (enlace nuevo, caducidad a las 8 h, "Nueva clave").
+- Fase 3 pendiente: cerrar lo de códigos que expiran (prueba); después queda nada más de la lista.
+
 ### RELEVO 1 ene 2027 (14:10)
 - En vivo: 10.45 en `main`. Volver a 10.44: `f5f3c35`. Fase 3 empezó con tres piezas.
 - **10.45 (el dueño dijo "PUBLICAR"): clave temporal de invitación.** Cada sala de un anfitrión con plan tiene una clave que caduca a las 8 h; si caduca, los invitados ven "La clave de esta sala caducó". "Nueva clave" en Ajustes de la sala (solo con plan); cada cambio queda en la bitácora. La clave de la cuenta (Mi SUITE) sigue sirviendo para enlaces ya compartidos. Servidor: `RoomDurableObject.ts` (`newGuestPass`, `room:key`, `newGuestPass` en host:action). Cliente: `rtc.js`, `room-ui.js`, `sheets.js`.

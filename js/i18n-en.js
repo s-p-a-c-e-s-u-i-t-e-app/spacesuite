@@ -881,5 +881,10 @@ Hasta 10|Up to 10
 Hasta 20|Up to 20
 Compartir esta sala|Share this room
 Volver a entrar a esta sala|Rejoin this room
+Ventana flotante|Floating window
+Ventana flotante del video|Floating video window
+Tu navegador no muestra ventana flotante|Your browser can't show a floating window
+Aún no hay video para mostrar|There's no video to show yet
+No se pudo abrir la ventana flotante|Couldn't open the floating window
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));
