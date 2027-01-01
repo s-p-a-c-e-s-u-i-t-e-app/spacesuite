@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.33 (31 dic, el dueño dijo "Okay hazlo" y luego "publica"): aviso de la próxima reunión.** En la pantalla principal aparece la reunión programada de las próximas 24 h (o que empezó hace menos de 15 min), con botón Entrar. Todo sale del teléfono. Volver atrás: `f6da84f` (10.32). Falta probar en celular: programar una reunión para dentro de unos minutos.
+
 **10.32 (31 dic, el dueño dijo "publicar"): contexto en salas.** Pistas discretas bajo los botones de la entrada. Al terminar una sala: "Volver a entrar a esta sala" y "Compartir esta sala" usan el código y la clave de esa sala. "Programar": reuniones guardadas en el teléfono (sin servidor hasta que alguien entra), con Entrar, Copiar para mandar y Quitar. Falta: recordatorio automático (decidir costo) y probar en celular. Volver atrás: `56be16a` (10.31).
 
 **10.31 (31 dic, el dueño dijo "publicar"): código único.** Unirse con código: un solo campo de código; la clave va detrás de "Tengo clave". Mi SUITE copia solo el código. Formato real del código: 6 letras o números. Volver atrás: `1ecac3b` (10.30). Falta probar en celular.
