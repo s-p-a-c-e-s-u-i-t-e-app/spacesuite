@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.32 (31 dic, el dueño dijo "publicar"): contexto en salas.** Pistas discretas bajo los botones de la entrada. Al terminar una sala: "Volver a entrar a esta sala" y "Compartir esta sala" usan el código y la clave de esa sala. "Programar": reuniones guardadas en el teléfono (sin servidor hasta que alguien entra), con Entrar, Copiar para mandar y Quitar. Falta: recordatorio automático (decidir costo) y probar en celular. Volver atrás: `56be16a` (10.31).
+
 **10.31 (31 dic, el dueño dijo "publicar"): código único.** Unirse con código: un solo campo de código; la clave va detrás de "Tengo clave". Mi SUITE copia solo el código. Formato real del código: 6 letras o números. Volver atrás: `1ecac3b` (10.30). Falta probar en celular.
 
 **10.30 (31 dic, el dueño dijo "Publica"): SUPER KEY en la entrada.** Un solo botón SUPER KEY en la pantalla de unirse con código, con la S blanca. Se quitó la tarjeta SUPER KEY de Mi SUITE. Volver atrás: `933098c` (10.29). Falta probar en celular.
