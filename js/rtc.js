@@ -883,7 +883,7 @@ export class RoomEngine {
           waiting: [],
           typingPeers: [],
           self: null,
-          rejectionMessage: String(msg.message || 'La suite ha finalizado.'),
+          rejectionMessage: String(msg.message || 'La sala ha finalizado.'),
           status: 'ended',
         });
       } else {

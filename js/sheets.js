@@ -97,7 +97,7 @@ export function bindShareSheetEvents(container, opts) {
   const buildMsg = (link) =>
     isApp
       ? `Instala spaceSUITE: videollamadas privadas\n${link}`
-      : `Te invito a mi SUITE en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${link}`;
+      : `Te invito a mi sala en spaceSUITE\nCódigo: ${opts.code}\nClave: ${opts.pass || '—'}\nEntra directo: ${link}`;
   // El QR lleva su marca y, si el dueño subió imagen, se muestra sobre el código
   const qrBox = container.querySelector('[data-qr]');
   if (qrBox) {
@@ -108,7 +108,7 @@ export function bindShareSheetEvents(container, opts) {
   }
 
   // Texto sin enlace ni clave, para las redes que reciben el enlace aparte
-  const shortMsg = isApp ? 'spaceSUITE: videollamadas privadas' : 'Te invito a mi SUITE en spaceSUITE';
+  const shortMsg = isApp ? 'spaceSUITE: videollamadas privadas' : 'Te invito a mi sala en spaceSUITE';
 
   const copyText = async (text) => {
     try {
@@ -1788,7 +1788,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           head('Ambiente') +
           toggle('Subtítulos', 'Lo que se dice, en texto', subtitlesActive, 'data-act="toggle-subtitles"'),
         room: () =>
-          head(`Tu Suite · ${code || ''}`) +
+          head(`Tu sala · ${code || ''}`) +
           '<div class="ss-tiles">' +
           tile(`${peers.length}${isHost && roomCapacity < 100 ? ` de ${roomCapacity}` : ''} · Personas`, I.persona, 'open-people') +
           tile('Reconectar', I.reconectar, 'retry-media', 'aria-label="Reconectar cámara y micrófono"') +
@@ -1804,7 +1804,7 @@ export function renderRoomSheetHtml(sheet, ctx) {
           toggle('Cerrar la puerta', meta?.locked ? 'Nadie más puede entrar' : 'Abierta', meta?.locked, 'data-mod="lock"') +
           head('Sala') +
           (meta?.emitterPeerId ? `<button type="button" class="row ss-opt" data-mod="releaseEmitter"><span><b>Liberar escenario</b><small>Detiene la transmisión actual</small></span>${chev}</button>` : '') +
-          `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la Suite para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
+          `<button type="button" class="row ss-opt ss-danger" data-mod="endRoom"><span><b>Cerrar la sala para todos</b><small>Te pide confirmar</small></span>${chev}</button>`,
       };
       return sheetHtml(`suite:${tab}`, 'Ajustes de la sala', panels[tab]());
     }
@@ -1944,7 +1944,7 @@ export class SuperKeyController {
       typingDiv.remove();
       const errDiv = document.createElement('div');
       errDiv.className = 'sk-msg assistant';
-      errDiv.textContent = 'Aquí estoy contigo. Hubo un leve parpadeo de red pero tu Suite sigue protegida.';
+      errDiv.textContent = 'Aquí estoy contigo. Hubo un leve parpadeo de red pero tu sala sigue protegida.';
       msgsEl.appendChild(errDiv);
     } finally {
       this.busy = false;

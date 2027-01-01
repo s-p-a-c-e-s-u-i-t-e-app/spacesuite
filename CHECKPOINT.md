@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.44 en rama `fase2-nombres` (incluye 10.42 y 10.43), SIN publicar (1 ene): nombres y azul.** "Sala" = la reunión; "Suite" = marca y planes. Un solo azul fuerte (#1F3FD1) en theme.css. No se tocaron términos, privacidad, MEN ni el correo de lanzamiento. Para publicar: decir "publica".
+
 **10.43 en rama `fase2-admin` (incluye 10.42), SIN publicar (1 ene): Admin en vista propia.** Sale de las pestañas de la sala; entra desde Cuenta > Administrador, a pantalla completa. Probado en navegador simulado con datos falsos. Fase 2 pendiente: colores y nombres. Para publicar: decir "publica".
 
 **10.42 en rama `fase2-chat`, SIN publicar (1 ene): el chat ya no tapa el video** (columna al lado desde 700px; en celular video arriba, salvo al escribir). Probado en navegador simulado (celular, tableta, PC); falta dispositivos reales y teclado. Fase 2 pendiente: Admin en vista aparte, colores y nombres. Para publicar: decir "publica".

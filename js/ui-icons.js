@@ -50,7 +50,7 @@ const BY_TEXT = [
   [/^llenar/i, screen], [/^modo espejo/i, mirror], [/^voltear/i, flip], [/^subt/i, caption], [/^reacciones/i, smile],
   [/^participantes|^moderar/i, people], [/^copiar enlace/i, link], [/^transmitir/i, screen], [/^sonidos/i, bell],
   [/^prueba de sonido/i, bell], [/^reportar/i, info], [/^vetar/i, lock],
-  [/^reconectar/i, refresh], [/^cerrar la puerta/i, lock], [/^cerrar la suite/i, exit], [/^liberar/i, screen],
+  [/^reconectar/i, refresh], [/^cerrar la puerta/i, lock], [/^cerrar la sala/i, exit], [/^liberar/i, screen],
   [/^compartir/i, invite], [/^foto/i, camera], [/^nombre|^perfil/i, user], [/^mensajes|^avisos/i, bell],
   [/t[ée]rminos|privacidad/i, info], [/^instalar/i, phone],
 ];

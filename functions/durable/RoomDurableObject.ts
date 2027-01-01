@@ -199,7 +199,7 @@ export class RoomDurableObject {
     const code = room.meta.code;
     this.alert([host], (en) => ({
       type: 'join',
-      title: waiting ? (en ? 'Someone wants to join' : 'Quieren entrar a tu SUITE') : en ? 'Someone joined' : 'Alguien entró a tu SUITE',
+      title: waiting ? (en ? 'Someone wants to join' : 'Quieren entrar a tu sala') : en ? 'Someone joined' : 'Alguien entró a tu sala',
       body: waiting ? (en ? `${name} is in the waiting room` : `${name} está en la sala de espera`) : en ? `${name} is now inside` : `${name} ya está dentro`,
       url: `/?room=${encodeURIComponent(code)}`,
       tag: `ss-join-${code}`,
@@ -219,7 +219,7 @@ export class RoomDurableObject {
     this.alert(targets, (en) => ({
       type: 'chat',
       title: en ? `${msg.fromName} sent a message` : `${msg.fromName} te escribió`,
-      body: msg.media ? (en ? 'New photo or video' : msg.text) : en ? 'New message in your SUITE' : 'Mensaje nuevo en la sala',
+      body: msg.media ? (en ? 'New photo or video' : msg.text) : en ? 'New message in your room' : 'Mensaje nuevo en la sala',
       url: `/?room=${encodeURIComponent(code)}&open=chat`,
       tag: `ss-chat-${code}`,
     }));
@@ -237,7 +237,7 @@ export class RoomDurableObject {
       (en) => ({
         type: 'open',
         title: en ? 'The room is open' : 'La sala se abrió',
-        body: en ? `${hostName} opened their SUITE. Tap to join.` : `${hostName} abrió su SUITE. Toca para entrar.`,
+        body: en ? `${hostName} opened their room. Tap to join.` : `${hostName} abrió su sala. Toca para entrar.`,
         url: `/?room=${encodeURIComponent(code)}`,
         tag: `ss-open-${code}`,
       }),
@@ -801,7 +801,7 @@ export class RoomDurableObject {
         this.sendWs(ws, {
           type: 'room:rejected',
           reason: 'pass',
-          message: 'La clave de esta SUITE no coincide.',
+          message: 'La clave de esta sala no coincide.',
         });
         return;
       }

@@ -189,7 +189,7 @@ export async function onRequestPost(context: PagesContext<{ code?: string }>): P
         ok: true,
         type: 'room:rejected',
         reason: 'pass',
-        message: 'La clave de esta SUITE no coincide.',
+        message: 'La clave de esta sala no coincide.',
       });
     }
 

@@ -311,7 +311,7 @@ export class LobbyController {
           <button type="button" class="ss-ver" data-act="app-update">↻ Actualizar app · v${APP_VERSION}</button>
         </div>
         <div class="tr-bar">
-          <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1rem;padding:15px;font-weight:700">Entrar a mi SUITE</button>
+          <button type="button" class="tr-b" data-act="enter-suite" style="font-size:1rem;padding:15px;font-weight:700">Entrar a mi sala</button>
         </div>
       `;
     } else if (sc === 'login') {
@@ -321,7 +321,7 @@ export class LobbyController {
             <div class="ss-crest-wrap">
               <img class="ss-crest-img" src="/assets/icon-512.png?v=7" alt="SPACE SUITE" width="52" height="52" />
             </div>
-            <h2>Entra a tu SUITE</h2>
+            <h2>Entra a tu sala</h2>
             <p>Elige cómo entrar. Sin contraseñas nuevas.</p>
             ${extraLoginHtml(this.methods, this.form, this.mailSent, this.submitting, esc)}
           </div>
@@ -348,19 +348,19 @@ export class LobbyController {
           </div>
 
           ${planButton(u)}
-          <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi SUITE</button>
+          <button type="button" class="tr-b ss-entrar" data-act="enter-suite">Entrar a mi sala</button>
           <p class="lb-hint lb-hint-c">Tu sala de siempre, con tu código</p>
           ${this._avisoReunionHtml()}
 
           <div class="lb-tiles">
-            <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva SUITE</span><small class="lb-hint">Crea una sala nueva y comparte el enlace</small></button>
+            <button type="button" class="lb-t g" data-act="new-suite">${iconCam()}<span>Nueva sala</span><small class="lb-hint">Crea una sala nueva y comparte el enlace</small></button>
             <button type="button" class="lb-t" data-go="code">${iconInvite()}<span>Unirse</span><small class="lb-hint">Entra con el código de alguien</small></button>
             <button type="button" class="lb-t" data-go="schedule"><svg viewBox="0 0 24 24" class="ss-svg" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Programar</span><small class="lb-hint">Deja lista una sala para otro día</small></button>
             ${u.role === 'admin' ? `<button type="button" class="lb-t" data-sheet="admin">${iconShield()}<span>Admin</span></button>` : ''}
           </div>
 
-          <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">
-            <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Toca para copiar el código</small>
+          <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi sala">
+            <span>Mi sala</span><b>${esc(u.suiteCode)}</b><small>Toca para copiar el código</small>
           </button>
           <div class="ss-duo">
           <button type="button" class="ss-panel" data-go="plans">
@@ -401,7 +401,7 @@ export class LobbyController {
       body = `
         <form id="lobby-code-form" style="display:flex;flex-direction:column;height:100%">
           <div class="tr-body">
-            <h2>Unirse a SUITE</h2>
+            <h2>Unirse a una sala</h2>
             <p>Escribe el código de 6 letras o números que te compartieron. Si te envían el enlace completo, pégalo tal cual.</p>
             <input type="text" maxlength="24" placeholder="Tu nombre" data-field="joinName" value="${esc(f.joinName)}" />
             <label class="lb-code-label">Código de la sala
@@ -1047,7 +1047,7 @@ export class LobbyController {
 
   _handleJoinByCode() {
     const cleanCode = this.form.joinCode.trim().toUpperCase().replace(/\s+/g, '');
-    if (cleanCode.length < 4) return this.showToast('Escribe el código de SUITE');
+    if (cleanCode.length < 4) return this.showToast('Escribe el código de sala');
     const normalizedCode = cleanCode.startsWith('SS-SALA-')
       ? cleanCode
       : cleanCode.length === 10 && /^[A-Z0-9]+$/.test(cleanCode)

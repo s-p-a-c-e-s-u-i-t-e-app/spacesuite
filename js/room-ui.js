@@ -157,7 +157,7 @@ export class RoomController {
     this.waveGlow = false;
     this.elapsedSec = 0;
     this.finalDurationSec = 0;
-    this.endTitle = 'SUITE finalizada';
+    this.endTitle = 'Sala finalizada';
     this._endPhase = 'closing';
     this._endTimer = null;
     this.editingName = false;
@@ -304,13 +304,13 @@ export class RoomController {
               <img src="/assets/icon-512.png?v=9" alt="" width="84" height="84" />
               <b>SPACE SUITE</b>
             </div>
-            <h2 id="end-title">SUITE finalizada</h2>
+            <h2 id="end-title">Sala finalizada</h2>
             <p class="ss-fin-en" id="end-en">ROOM ENDED</p>
             <small id="dur">Duración · 00:00</small>
             <div class="bs">
               <button class="tr-b p" id="end-again" type="button">Volver a entrar a esta sala</button>
               <button class="tr-b" id="end-share" type="button">Compartir esta sala</button>
-              <button class="tr-b" id="mine" type="button" hidden>Nueva Suite</button>
+              <button class="tr-b" id="mine" type="button" hidden>Nueva sala</button>
               <button class="tr-g" id="home" type="button">Ir al inicio</button>
             </div>
           </div>
@@ -805,7 +805,7 @@ export class RoomController {
       const newest = st.waiting[st.waiting.length - 1];
       if (!alertsOn()) this._notifySystem(
         'Solicitud en sala de espera',
-        `${newest?.name || 'Alguien'} quiere entrar a tu SUITE`,
+        `${newest?.name || 'Alguien'} quiere entrar a tu sala`,
       );
     }
     this._prevWaitingCount = st.waiting.length;
@@ -986,7 +986,7 @@ export class RoomController {
       try { navigator.vibrate([90, 50, 90]); } catch (_) {}
     }
     this.showToast(`${fresh[0].name} entró`);
-    if (!alertsOn()) this._notifySystem('spaceSUITE', `${fresh[0].name} entró a tu SUITE`);
+    if (!alertsOn()) this._notifySystem('spaceSUITE', `${fresh[0].name} entró a tu sala`);
   }
 
   // Deja el enlace de la sala en el portapapeles
@@ -1178,7 +1178,7 @@ export class RoomController {
               <input id="pre-name" type="text" maxlength="24" placeholder="Tu nombre en la sala" value="${esc(this.nameInput)}" />
               ${
                 !this.initialPass && !this.wantHost
-                  ? `<input id="pre-pass" type="text" maxlength="8" placeholder="Clave de la SUITE (si tiene)" value="${esc(this.passInput)}" autocapitalize="characters" autocomplete="off" />`
+                  ? `<input id="pre-pass" type="text" maxlength="8" placeholder="Clave de la sala (si tiene)" value="${esc(this.passInput)}" autocapitalize="characters" autocomplete="off" />`
                   : ''
               }
               ${
@@ -2959,7 +2959,7 @@ export class RoomController {
       }
       if (act === 'close') return this._setSheet(null);
       if (act === 'confirm-leave-all') {
-        this.endTitle = 'SUITE cerrada';
+        this.endTitle = 'Sala cerrada';
         this.sheet = null;
         this.engine.hostAction('endRoom');
         this._renderAll();

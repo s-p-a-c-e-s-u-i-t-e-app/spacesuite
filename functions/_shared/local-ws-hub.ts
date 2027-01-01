@@ -253,7 +253,7 @@ export class LocalRoomWsHub {
         this.sendWs(ws, {
           type: 'room:rejected',
           reason: 'pass',
-          message: 'La clave de esta SUITE no coincide.',
+          message: 'La clave de esta sala no coincide.',
         });
         return;
       }

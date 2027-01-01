@@ -132,8 +132,8 @@ Acceso directo|Shortcut
 Video privado HD|Private HD video
 Unirse con código|Join with a code
 ↻ Actualizar app · v{}|↻ Update app · v{}
-Entrar a mi SUITE|Enter my SUITE
-Entra a tu SUITE|Sign in to your SUITE
+Entrar a mi sala|Enter my room
+Entra a tu sala|Sign in to your room
 Un toque con tu cuenta de Google. Sin contraseñas nuevas.|One tap with your Google account. No new passwords.
 Volver|Back
 Conectando…|Connecting…
@@ -161,12 +161,11 @@ No se pudo completar el acceso.|Sign-in could not be completed.
 Ese correo ya entra de otra forma. Usa Google.|That email already signs in another way. Use Google.
 No se pudo comprobar tu cuenta.|Your account could not be verified.
 Poner o cambiar mi foto|Add or change my photo
-Copiar los datos de mi Suite|Copy my Suite details
-Nueva SUITE|New SUITE
-Nueva Suite|New Suite
+Copiar los datos de mi sala|Copy my room details
+Nueva sala|New room
 Unirse|Join
 Tu llave|Your key
-Mi Suite|My Suite
+Mi sala|My room
 Clave {} · toca para copiar|Passcode {} · tap to copy
 Comparte la app|Share the app
 Desde $79|From $79
@@ -175,7 +174,7 @@ Te ves muy bien · ver mi perfil|Looking good · view my profile
 Pon tu foto, tu gente quiere verte|Add your photo, your people want to see you
 Tu nombre|Your name
 Clave (opcional)|Passcode (optional)
-Unirse a SUITE|Join a SUITE
+Unirse a una sala|Join a room
 Código y clave de la sala.|Room code and passcode.
 Entrar|Enter
 Compartir app|Share app
@@ -225,7 +224,7 @@ Orientación guardada|Orientation saved
 Escribe al menos 2 letras|Type at least 2 letters
 Sesión cerrada|Signed out
 Bienvenido a spaceSUITE|Welcome to spaceSUITE
-Escribe el código de SUITE|Enter the SUITE code
+Escribe el código de sala|Enter the room code
 Invitado|Guest
 Espacio insuficiente en IndexedDB|Not enough storage space
 Memoria del navegador llena; borra algunos archivos de la playlist.|Browser storage is full; delete some playlist files.
@@ -282,7 +281,7 @@ EN VIVO|LIVE
 Tocar para activar audio|Tap to turn on audio
 Conexión inestable|Unstable connection
 Cerrando sesión…|Signing out…
-SUITE finalizada|SUITE ended
+Sala finalizada|Room ended
 Duración · {}|Duration · {}
 Compartir enlace|Share link
 Ir al inicio|Go to start
@@ -299,7 +298,7 @@ Sin cámara ni micrófono disponible · podrás ver la llamada y usar el chat.|N
 {} envió una onda|{} sent a wave
 {} te mandó un corazón|{} sent you a heart
 Solicitud en sala de espera|Waiting room request
-{} quiere entrar a tu SUITE|{} wants to join your SUITE
+{} quiere entrar a tu sala|{} wants to join your room
 Alguien|Someone
 Nuevo mensaje|New message
 Onda enviada|Wave sent
@@ -308,7 +307,7 @@ Tú|You
 Antes de entrar|Before you join
 Tu nombre en la sala|Your name in the room
 Sala {}|Room {}
-Clave de la SUITE (si tiene)|SUITE passcode (if any)
+Clave de la sala (si tiene)|Room passcode (if any)
 Cámara: {}|Camera: {}
 Verificando…|Checking…
 Apagar cámara|Turn camera off
@@ -412,7 +411,7 @@ Permiso denegado para cámara o micrófono; conectado como espectador.|Camera or
 Sin señal: se envía al reconectar.|No signal: it will send when you reconnect.
 {} silenció los micrófonos.|{} muted the microphones.
 El anfitrión|The host
-La suite ha finalizado.|The suite has ended.
+La sala ha finalizado.|The room has ended.
 Otro participante está emitiendo.|Another participant is broadcasting.
 {} te cedió el escenario de emisión.|{} gave you the stage.
 No se pudo conectar. Sigo intentando…|Could not connect. Still trying…
@@ -436,8 +435,8 @@ Código|Code
 Clave|Passcode
 Libre|Open
 Copiar clave|Copy passcode
-Te invito a mi SUITE en spaceSUITE Código: {} Clave: {} Entra directo: {}|Join my SUITE on spaceSUITE Code: {} Passcode: {} Direct link: {}
-Te invito a mi SUITE en spaceSUITE|Join my SUITE on spaceSUITE
+Te invito a mi sala en spaceSUITE Código: {} Clave: {} Entra directo: {}|Join my room on spaceSUITE Code: {} Passcode: {} Direct link: {}
+Te invito a mi sala en spaceSUITE|Join my room on spaceSUITE
 Fotos para redes|Social photos
 Sale la marcada al compartir el enlace. Se recorta al centro (horizontal). Solo adultos.|The selected one appears when the link is shared. Cropped to center (landscape). Adults only.
 Subiendo…|Uploading…
@@ -594,7 +593,6 @@ Trasera|Back
 Frontal|Front
 Administración|Admin
 Bloquear sala|Lock room
-Cerrar SUITE para todos|Close SUITE for everyone
 Quiere entrar|Wants to join
 No|No
 Liberar escenario|Free the stage
@@ -626,7 +624,7 @@ Ambiente|Ambience
 Subtítulos|Captions
 Lo que se dice, en texto|What is said, as text
 Envía una a toda la sala|Send one to the whole room
-Tu Suite · {}|Your Suite · {}
+Tu sala · {}|Your room · {}
 Participantes|Participants
 WhatsApp, Telegram, X y más|WhatsApp, Telegram, X and more
 Quien lo abra entra a esta sala|Anyone who opens it joins this room
@@ -645,7 +643,7 @@ Nadie más puede entrar|No one else can join
 Moderar participantes|Moderate participants
 Dar escenario o sacar a alguien|Give the stage or remove someone
 Detiene la transmisión actual|Stops the current broadcast
-Cerrar la Suite para todos|Close the Suite for everyone
+Cerrar la sala para todos|Close the room for everyone
 Te pide confirmar|Asks you to confirm
 Ajustes de la sala|Room settings
 Esta sala|This room
@@ -682,8 +680,8 @@ Enviar mensaje|Send message
 Compañero Oficial|Official companion
 Qué onda, qué gusto que estés aquí. Soy SUPER KEY. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.|Hey, great to have you here. I'm SUPER KEY. Write however it comes out, no rush and no need to say it perfectly. I'm with you.
 Te leo con calma…|Reading carefully…
-Todo listo en tu Suite. Cuentas conmigo para cualquier función dentro de la sala.|All set in your Suite. Count on me for anything inside the room.
-Aquí estoy contigo. Hubo un leve parpadeo de red pero tu Suite sigue protegida.|I'm here. There was a brief network blip but your Suite is still protected.
+Todo listo en tu sala. Cuentas conmigo para cualquier función dentro de la sala.|All set in your room. Count on me for anything inside the room.
+Aquí estoy contigo. Hubo un leve parpadeo de red pero tu sala sigue protegida.|I'm here. There was a brief network blip but your room is still protected.
 Espectador|Viewer
 Retirar escenario|Remove from stage
 Ceder escenario|Hand over stage
@@ -773,7 +771,7 @@ El anfitrión bloqueó la sala.|The host locked the room.
 El anfitrión cerró la sala.|The host closed the room.
 El reporte ya no existe.|That report no longer exists.
 Escribe un correo electrónico válido.|Enter a valid email address.
-La clave de esta SUITE no coincide.|The SUITE passcode does not match.
+La clave de esta sala no coincide.|The room passcode does not match.
 La contraseña necesita 8+ caracteres con letras y números.|Password needs 8+ characters with letters and numbers.
 La foto no es válida.|The photo is not valid.
 La foto pesa demasiado.|The photo is too large.
