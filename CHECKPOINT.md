@@ -2,6 +2,12 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (14:24)
+- En vivo: 10.47 en `main`. Volver a 10.46: `b9e9023`.
+- **10.47 (el dueño dijo "publicar"): la clave de la cuenta ya no viaja a los invitados.** `publicMeta` en `RoomDurableObject.ts` quita `pass` y `guestPass` de `room:joined`, `room:state` y `emitter:granted`. Solo el anfitrión recibe su clave temporal (`room:key`). En `room-ui.js`, `_invitePass()` decide qué clave va en el enlace: la temporal; si no, el anfitrión usa la suya; un invitado usa solo la clave con que entró.
+- La clave de la cuenta sigue sirviendo para entrar (enlaces ya compartidos). No se cambió.
+- Falta probar en 2 celulares: que el anfitrión comparta bien, que un invitado con cuenta no vea su clave en el enlace, y que la sala siga funcionando.
+
 ### RELEVO 1 ene 2027 (14:18)
 - En vivo: 10.46 en `main`. Volver a 10.45: `fd1c4b7`.
 - **10.46 (el dueño dijo "publicar"): ventana flotante (PiP) y traducción.** Botón "Ventana flotante" en Ajustes de la sala > Sala: abre el video principal en PiP (solo el principal, no cada cuadro). Textos nuevos de 10.33 a 10.45 traducidos al inglés en `js/i18n-en.js`.
