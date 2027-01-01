@@ -1475,6 +1475,17 @@ export class RoomController {
       ? this._getOrderedPeers().filter((p) => p.peerId !== emitterId).slice(0, 20)
       : this._getOrderedPeers().slice(0, 20);
 
+    // Quien habla y quedó fuera de los 20 cuadros entra en lugar del último callado
+    for (const p of this._getOrderedPeers()) {
+      if (!st.speakingIds?.[p.peerId] || p.peerId === emitterId || ordered.includes(p)) continue;
+      for (let i = ordered.length - 1; i >= 0; i -= 1) {
+        if (!st.speakingIds[ordered[i].peerId] && ordered[i].peerId !== selfId) {
+          ordered[i] = p;
+          break;
+        }
+      }
+    }
+
     // Clean up tiles for peers who disconnected
     const activePeerIds = new Set(st.peers.map((p) => p.peerId));
     for (const [pid, entry] of this.carouselTiles.entries()) {
@@ -1602,6 +1613,10 @@ export class RoomController {
       }
     });
 
+    // Solo hay 12 videos a la vez: quien habló en los últimos 8 s va primero
+    const spoke = this.engine.lastSpoke || {};
+    const recent = (id) => Date.now() - (spoke[id] || 0) < 8000;
+    visibleRemoteIds.sort((a, b) => Number(recent(b)) - Number(recent(a)));
     this.engine.setVisibleViewerPeerIds(visibleRemoteIds);
   }
 

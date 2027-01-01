@@ -2,6 +2,10 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.40 en rama `quien-habla`, SIN publicar (1 ene): marco verde en quien habla.** `audioLevels()` en `sfu-engine.js`, revisión cada 250 ms en `js/rtc.js`; quien habla entra a los 20 cuadros y tiene prioridad de video. No marca tu propio cuadro. Solo detecta a quienes se están bajando (máx. 19 audios). Falta probar en 2 celulares. Para publicar: decir "publica".
+
+**10.39 ya está publicada** (el dueño lo confirmó el 1 ene); las notas de abajo que dicen "SIN publicar" en 10.37-10.39 están atrasadas.
+
 **10.39 en rama `codigo-muerto`, SIN publicar (1 ene): quitado el código muerto.** Se quitaron funciones, constantes y utilidades que ningún archivo usa (icons, identity, rtc, firebase-client, store, auth), iconos sin uso y imports sin uso. Sin cambio de comportamiento. No se tocó `src/db/schema.ts` (definiciones de tablas de la base; aunque no se referencien por nombre, no se quitan sin revisar las migraciones). Pendiente: CSS sin uso. Lint pasa. Volver atrás: `c0ac113` (10.37) o la rama `quitar-latido-1a1` (10.38). Falta: publicar con "publica".
 
 **10.38 en rama `quitar-latido-1a1`, SIN publicar (1 ene): quitado el botón Latido 1:1.** Se quitó su envío (la opción ya no estaba en ningún botón), y el icono sin uso. Se queda recibir los latidos de otras personas, para no romper a quien tenga la versión anterior. Lint pasa. Volver atrás: `c0ac113` (10.37). Falta: publicar con "publica".

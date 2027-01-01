@@ -599,7 +599,22 @@
       setStatus('closed');
     }
 
+    /* Volumen (0 a 1) de cada persona que se está bajando, para saber quién habla */
+    function audioLevels() {
+      const out = {};
+      peers.forEach((p, u) => {
+        const pc = p.pc && p.state === 'live' ? p.pc : p.old;
+        if (!pc) return;
+        pc.getReceivers().forEach((r) => {
+          if (!r.track || r.track.kind !== 'audio' || !r.getSynchronizationSources) return;
+          r.getSynchronizationSources().forEach((s) => { out[u] = Math.max(out[u] || 0, s.audioLevel || 0); });
+        });
+      });
+      return out;
+    }
+
     return {
+      audioLevels,
       start, stop, setPeer, removePeer, setVisible, replaceVideo, replaceAudio,
       timings: () => ({ pubMs: timings.pubMs, pullMs: timings.pullMs }),
       retryAll: () => netKick('manual'),

@@ -9,6 +9,8 @@ export const ROOM_CAPACITY = 50;
 const MAX_LIVE_VIDEOS = 12;
 // Personas que se escuchan a la vez (sala de 20 = 19 además de ti)
 const MAX_LIVE_AUDIOS = 19;
+const SPEAK_LEVEL = 0.02; // volumen mínimo para contar como "hablando"
+const SPEAK_HOLD_MS = 1200; // el marco no parpadea en las pausas cortas
 
 export const VIEWER_CAM_CONSTRAINTS = {
   width: { ideal: 1280 },
@@ -85,6 +87,8 @@ export class RoomEngine {
     this._pendingSfuReplies = new Map();
 
     this.sfu = null;
+    this.lastSpoke = {}; // peerId -> última vez que se le oyó
+    this._speakTimer = null;
     this.iceServers = DEFAULT_ICE_SERVERS;
     this._audioEls = new Map();
     this._unlockAudio = null;
@@ -465,7 +469,24 @@ export class RoomEngine {
     });
 
     this._syncSfuWithRoomPeers();
+    clearInterval(this._speakTimer);
+    this._speakTimer = setInterval(() => this._checkSpeakers(), 250);
     return this.sfu;
+  }
+
+  _checkSpeakers() {
+    const levels = !this._roomQuiet() && this.sfu?.audioLevels ? this.sfu.audioLevels() : {};
+    const now = Date.now();
+    const speaking = {};
+    for (const p of this.state.peers) {
+      if (!p.micOn || p.peerId === this.peerId) continue;
+      if ((levels[p.peerId] || 0) >= SPEAK_LEVEL) this.lastSpoke[p.peerId] = now;
+      if (now - (this.lastSpoke[p.peerId] || 0) < SPEAK_HOLD_MS) speaking[p.peerId] = true;
+    }
+    // Solo se avisa cuando cambia, para no redibujar la sala sin necesidad
+    if (Object.keys(speaking).sort().join() !== Object.keys(this.state.speakingIds).sort().join()) {
+      this._emit({ speakingIds: speaking });
+    }
   }
 
   async _startOrRefreshSfuPublish() {
@@ -563,6 +584,9 @@ export class RoomEngine {
       }
       this.sfu = null;
     }
+    clearInterval(this._speakTimer);
+    this.lastSpoke = {};
+    this.state.speakingIds = {};
     this._sfuKnown = new Set();
     for (const [id, entry] of this._pendingSfuReplies.entries()) {
       entry.reject(new Error('Conexión cerrada'));
