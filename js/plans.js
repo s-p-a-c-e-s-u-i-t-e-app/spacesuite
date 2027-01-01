@@ -12,6 +12,7 @@ export const priceTag = (id) => {
   const p = PASSES.find((x) => x.id === id);
   return launch() ? `<s>$${p.regular}</s> $${p.price}` : `$${p.regular}`;
 };
+const PERSONAS = { one: 'Hasta 4', x: 'Hasta 10', deluxe: 'Hasta 20' };
 const LAUNCH_NOTE = 'Precio de lanzamiento hasta el 28 de enero. Después: One $109, X $159 y Deluxe $229.';
 
 const WAYS = [
@@ -51,6 +52,14 @@ export function plansHtml(plans, view, screen, back) {
         <p><b>Tu llave abre más.</b> Más gente, más tiempo, más noche.</p>
         <p>Pruébala gratis**** Tus primeros 7 días incluyen los avisos de Suite Deluxe.</p>
         ${PASSES.map((p) => option(`pass-${p.id}`, p.id === pass.id, `${p.name} · ${p.hook}`, priceTag(p.id), p.time)).join('')}
+        <table class="pl-cmp">
+          <thead><tr><th></th>${PASSES.map((p) => `<th>${p.name.replace('Suite ', '')}</th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><th>Personas</th>${PASSES.map((p) => `<td>${PERSONAS[p.id]}</td>`).join('')}</tr>
+            <tr><th>Duración</th>${PASSES.map((p) => `<td>${p.dura}</td>`).join('')}</tr>
+            <tr><th>Precio MXN</th>${PASSES.map((p) => `<td>${priceTag(p.id)}</td>`).join('')}</tr>
+          </tbody>
+        </table>
         ${launch() ? `<p><b>${LAUNCH_NOTE}</b></p>` : ''}
         <p>Paga quien abre la sala. Tus invitados entran gratis.</p>
         <p class="pl-nota">* Hasta 4 personas, 24 horas. ** Hasta 10 personas, 7 días. *** Hasta 20 personas, 30 días. **** Hasta 4 personas, 20 minutos. Precios en MXN, un solo pago; el pase se activa al confirmarlo.</p>

@@ -1097,3 +1097,9 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 /* Administrador: vista propia a pantalla completa, no una ventana sobre la sala */
 :root body .sheet.sheet.admin-sheet { position: fixed !important; inset: 0 !important; transform: none !important; animation: none; width: 100% !important; max-width: none !important; height: 100dvh !important; max-height: 100dvh !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #000 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 200 !important; box-sizing: border-box; padding: calc(16px + env(safe-area-inset-top, 0px)) max(14px, calc((100% - 880px) / 2)) calc(12px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 700px) { body .sheet.admin-sheet .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Comparativa de planes (fase 3) */
+.pl-cmp { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; color: #fff; }
+.pl-cmp th, .pl-cmp td { padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); text-align: center; }
+.pl-cmp tbody th { text-align: left; font-weight: 400; color: rgba(255, 255, 255, 0.7); }
+.pl-cmp thead th { font-weight: 600; }
