@@ -141,6 +141,11 @@ export class SuperKeyBubble {
     this.api.opened?.();
   }
 
+  toggle() {
+    if (this.view) this.close();
+    else this.open('home');
+  }
+
   close() {
     this._stopDictation();
     this.view = null;
@@ -167,6 +172,7 @@ export class SuperKeyBubble {
     if (this.view === 'home') {
       this.panel.innerHTML = `
         <header><i></i><b>SUPER KEY</b><button type="button" data-v="close" aria-label="Cerrar">×</button></header>
+        <p class="skb-hi">Aquí estoy para acompañarte. Elige algo o escribe lo que necesites.</p>
         <div class="skb-grid">
           ${tile('dictate', ICONS.mic, 'Dictar')}
           ${tile('phrases', ICONS.list, 'Frases')}

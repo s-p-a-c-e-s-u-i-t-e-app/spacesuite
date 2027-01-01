@@ -1868,6 +1868,9 @@ export class RoomController {
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
+        <button type="button" class="orb" id="tSK" aria-label="Abrir SUPER KEY" aria-expanded="${this.skBubble?.view ? 'true' : 'false'}">
+          ${S_MARK}<span class="lb">SUPER KEY</span>
+        </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
         </button>
@@ -2669,6 +2672,10 @@ export class RoomController {
         return this._renderAll();
       }
       if (e.target.closest('[data-dock], #tChat, #tPe')) this.fan = null;
+      if (e.target.closest('#tSK')) {
+        this.skBubble?.toggle();
+        return this._renderUiAndDock();
+      }
       if (e.target.closest('#tChat')) {
         this.chatOpen = !this.chatOpen;
         if (this.chatOpen) {
