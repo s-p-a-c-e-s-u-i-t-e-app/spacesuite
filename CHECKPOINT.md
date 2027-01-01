@@ -2,6 +2,11 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (14:31)
+- En vivo: 10.48 en `main`. Volver a 10.47: `d4da063`.
+- **10.48 (el dueño dijo "pública"): el dueño que vuelve a su sala entra como anfitrión.** Antes, al tocar "Volver a entrar a esta sala" después de cerrar, el dueño caía en "Esperando a que el anfitrión te deje entrar". Ahora `RoomDurableObject.ts` reconoce al dueño por su cuenta (`ownerJoin`) cuando la sala no tiene anfitrión.
+- Falta probar en celular: cerrar sala, "Volver a entrar a esta sala" y entrar directo como anfitrión.
+
 ### RELEVO 1 ene 2027 (14:24)
 - En vivo: 10.47 en `main`. Volver a 10.46: `b9e9023`.
 - **10.47 (el dueño dijo "publicar"): la clave de la cuenta ya no viaja a los invitados.** `publicMeta` en `RoomDurableObject.ts` quita `pass` y `guestPass` de `room:joined`, `room:state` y `emitter:granted`. Solo el anfitrión recibe su clave temporal (`room:key`). En `room-ui.js`, `_invitePass()` decide qué clave va en el enlace: la temporal; si no, el anfitrión usa la suya; un invitado usa solo la clave con que entró.
