@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.26 en rama `fallas-10.26`, SIN publicar.** Sobre 10.25 (`af84174`): avisos de mensajes con la app cerrada, atrás, video en grande, mapa de "Enviar mi ubicación" dentro de la app, deslizar para responder ya no cierra el chat. Probado solo simulado. La rama `fallas-y-panel` NO se publica: su panel choca con 10.23-10.25 y usa ciudad por IP, que el aviso actual niega. Volver atrás: `af84174`.
+
 **10.25 (31 dic, el dueño dijo "publicar con aviso"): nombres en cada sala.** El panel muestra quién está dentro de cada sala abierta; el aviso de privacidad ya lo dice. Probado con datos de ejemplo y lint; falta probar con 2 personas. Volver atrás: `730cc87` (10.24).
 
 **10.24 (31 dic, el dueño dijo "Publicar"): en línea ahora y mapa por zona.** Panel Admin: lista de cuentas en sala ahora (sesiones abiertas de la 10.23); mapa por zona = conteo de cuentas que eligieron estado y municipio, nunca con menos de 3. Cuenta: "Mi zona (opcional)", apagada por defecto, con "Borrar". Tabla `user_zones` aparte de `users`. NO hay ubicación del teléfono ni IP. Probado con base simulada y lint; falta celular y revisión de abogado antes de MEN (MEN no tiene zona). Para publicar: decir "Publicar". Volver atrás: `55ef66f` (10.23).
