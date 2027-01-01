@@ -5796,3 +5796,6 @@ body button.ss-update-banner { min-height: 58px; font-size: 1rem; background: #1
 .lb-code-label { display: block; margin: 8px 0 10px; font-size: 0.8rem; color: rgba(255,255,255,0.75); }
 .lb-code-input { display: block; width: 100%; max-width: 220px; margin: 6px auto 0; text-align: center; text-transform: uppercase; letter-spacing: 0.18em; font-size: 1.15rem; font-weight: 600; color: #fff; }
 .lb-code-input::placeholder { text-transform: none; letter-spacing: 0.04em; font-weight: 400; color: rgba(255,255,255,0.45); }
+.lb-pass { margin: 6px 0 10px; font-size: 0.82rem; color: rgba(255,255,255,0.75); }
+.lb-pass summary { cursor: pointer; padding: 6px 0; }
+.lb-pass input { margin-top: 6px; }

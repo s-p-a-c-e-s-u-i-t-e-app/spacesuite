@@ -349,7 +349,7 @@ export class LobbyController {
           </div>
 
           <button type="button" class="ss-codigo" data-act="copy-own" aria-label="Copiar los datos de mi Suite">
-            <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Clave ${esc(u.suitePass)} · toca para copiar</small>
+            <span>Mi Suite</span><b>${esc(u.suiteCode)}</b><small>Toca para copiar el código</small>
           </button>
           <div class="ss-duo">
           <button type="button" class="ss-panel" data-go="plans">
@@ -394,7 +394,10 @@ export class LobbyController {
             <label class="lb-code-label">Código de la sala
               <input type="text" class="lb-code-input" maxlength="24" placeholder="Ej. K7M2QX" data-field="joinCode" value="${esc(f.joinCode)}" autocapitalize="characters" autocomplete="off" spellcheck="false" inputmode="text" />
             </label>
-            <input type="text" maxlength="8" placeholder="Clave (opcional)" data-field="joinPass" value="${esc(f.joinPass)}" autocapitalize="characters" autocomplete="off" />
+            <details class="lb-pass">
+              <summary>Tengo clave</summary>
+              <input type="text" maxlength="8" placeholder="Clave de la sala" data-field="joinPass" value="${esc(f.joinPass)}" autocapitalize="characters" autocomplete="off" />
+            </details>
           </div>
           <div class="tr-bar">
             <button type="submit" class="tr-b">Entrar</button>
@@ -706,8 +709,8 @@ export class LobbyController {
         });
       } else if (act === 'copy-own' && this.user) {
         navigator.clipboard
-          ?.writeText(`Código: ${this.user.suiteCode}\nClave: ${this.user.suitePass}`)
-          .then(() => this.showToast('Copiado'))
+          ?.writeText(this.user.suiteCode)
+          .then(() => this.showToast('Código copiado'))
           .catch(() => this.showToast('No se pudo copiar'));
       } else if (act === 'google-signin') {
         this._handleGoogleSignIn();
