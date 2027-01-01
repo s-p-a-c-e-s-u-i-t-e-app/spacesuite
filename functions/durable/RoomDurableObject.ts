@@ -220,7 +220,7 @@ export class RoomDurableObject {
       type: 'chat',
       title: en ? `${msg.fromName} sent a message` : `${msg.fromName} te escribió`,
       body: msg.media ? (en ? 'New photo or video' : msg.text) : en ? 'New message in your SUITE' : 'Mensaje nuevo en la sala',
-      url: `/?room=${encodeURIComponent(code)}`,
+      url: `/?room=${encodeURIComponent(code)}&open=chat`,
       tag: `ss-chat-${code}`,
     }));
   }

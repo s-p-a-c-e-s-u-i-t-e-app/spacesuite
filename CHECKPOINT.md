@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.27 en rama `mejoras-10.27`, SIN publicar.** 10.26 ya está publicada (`16397a2`). Menú de la sala sin nombres encimados, aviso de mensaje visible dentro de la app, campana en el chat, tocar el aviso abre el chat, mapa con estilo oscuro. Probado solo simulado. Pendiente por decidir: chat flotante. Volver atrás: `16397a2`.
+
 **10.26 en rama `fallas-10.26`, SIN publicar.** Sobre 10.25 (`af84174`): avisos de mensajes con la app cerrada, atrás, video en grande, mapa de "Enviar mi ubicación" dentro de la app, deslizar para responder ya no cierra el chat. Probado solo simulado. La rama `fallas-y-panel` NO se publica: su panel choca con 10.23-10.25 y usa ciudad por IP, que el aviso actual niega. Volver atrás: `af84174`.
 
 **10.25 (31 dic, el dueño dijo "publicar con aviso"): nombres en cada sala.** El panel muestra quién está dentro de cada sala abierta; el aviso de privacidad ya lo dice. Probado con datos de ejemplo y lint; falta probar con 2 personas. Volver atrás: `730cc87` (10.24).

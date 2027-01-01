@@ -939,7 +939,8 @@ import { initChatPlus, messageExtrasHtml, placeHtml } from './chat-plus.js';
 import { mediaSlot, mountMedia, hasMedia } from './chat-media.js';
 
 export class ChatHudController {
-  constructor(mountEl, { embedded = false, onSend, onSendMedia, onToast, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize }) {
+  constructor(mountEl, { embedded = false, onSend, onSendMedia, onToast, onReact, onSeen, onDelete, onTyping, onClose, onChangeTarget, onUpdateSettings, onPeerDepartedFallback, onToggleMinimize, onBell }) {
+    this.onBell = onBell;
     this.mountEl = mountEl;
     this.embedded = Boolean(embedded);
     this.onSend = onSend;
@@ -988,6 +989,13 @@ export class ChatHudController {
     };
   }
 
+  setBell(on) {
+    if (!this.bellBtn || this._bellOn === on) return;
+    this._bellOn = on;
+    this.bellBtn.innerHTML = iconBell(!on);
+    this.bellBtn.setAttribute('aria-pressed', String(on));
+  }
+
   _buildDom() {
     this.mountEl.innerHTML = `
       <div id="chatp" class="chat-hud ${this.embedded ? 'is-embedded' : ''}" ${this.embedded ? '' : 'hidden'}>
@@ -995,6 +1003,7 @@ export class ChatHudController {
           <h2 class="chat-title">Chat</h2>
           <div id="ctabs"></div>
           <div class="chat-head-acts">
+            <button type="button" class="orb sm chat-icon-btn" id="chat-bell-btn" aria-label="Avisos de mensajes" title="Avisos de mensajes">${iconBell(true)}</button>
             <button type="button" class="orb sm chat-icon-btn ss-spatial-min-btn" id="chat-min-btn" aria-label="Minimizar chat" title="Minimizar chat">${iconChevronDown()}</button>
             <button type="button" class="orb sm chat-icon-btn" id="chat-cfg-btn" aria-label="Ajustes del chat" title="Ajustes del chat" hidden>${iconSettings()}</button>
             <button type="button" class="orb sm chat-icon-btn" id="chat-cls-btn" aria-label="Cerrar chat" hidden>${iconClose()}</button>
@@ -1020,6 +1029,9 @@ export class ChatHudController {
     this.tabsEl = this.mountEl.querySelector('#ctabs');
     this.cfgBtn = this.mountEl.querySelector('#chat-cfg-btn');
     this.clsBtn = this.mountEl.querySelector('#chat-cls-btn');
+    this.bellBtn = this.mountEl.querySelector('#chat-bell-btn');
+    if (this.onBell) this.bellBtn.onclick = (e) => { e.stopPropagation(); this.onBell(); };
+    else this.bellBtn.hidden = true;
     this.minBtn = this.mountEl.querySelector('#chat-min-btn');
     this.settingsBox = this.mountEl.querySelector('#chat-settings-box');
     this.bodyBox = this.mountEl.querySelector('#chat-body-box');

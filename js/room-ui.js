@@ -377,6 +377,10 @@ export class RoomController {
 
     window.__ssRecord = () => this.engine.borrowForRecording();
 
+    this._pendingChat = new URLSearchParams(window.location.search).get('open') === 'chat';
+    this._onSwMessage = (e) => { if (e.data?.open === 'chat' && this.engine.state.status === 'connected') this._openChat(); };
+    navigator.serviceWorker?.addEventListener('message', this._onSwMessage);
+
     this.skBubble = new SuperKeyBubble(this.mountEl.querySelector('#room-root') || this.mountEl, {
       send: (text) => this.engine.sendChat(text, null),
       show: () => this._setSheet('broadcast'),
@@ -395,6 +399,7 @@ export class RoomController {
       onSend: (text, to, replyTo) => this.engine.sendChat(text, to, replyTo),
       onSendMedia: (...args) => this.engine.sendMedia(...args),
       onToast: (text) => this.showToast(text),
+      onBell: () => this._chatBell(),
       onDelete: (id) => this.engine.deleteChat(id),
       onSeen: (id) => this.engine.seenChat(id),
       onReact: (id, kind) => this.engine.reactChat(id, kind),
@@ -830,25 +835,33 @@ export class RoomController {
     this._syncPause(st);
 
     this.skBubble?.update(st, { hidden: this.chatOpen });
+    if (this.chatOpen) this.chatHud?.setBell(alertsOn() && !this._chatMuted());
 
     const latestMsg = st.messages?.[st.messages.length - 1];
     if (latestMsg && latestMsg.id !== this._lastMsgNotifiedId) {
       const hadPrev = this._lastMsgNotifiedId !== null;
       this._lastMsgNotifiedId = latestMsg.id;
       if (hadPrev && latestMsg.fromPeerId !== st.self?.peerId) {
-        if (!this.chatOpen && !this.silentMode) {
+        if (!this.silentMode && !this._chatMuted()) {
           playSound('msg');
         }
         if (!this.chatOpen && this.prefs.vib && 'vibrate' in navigator) {
-          try { navigator.vibrate(45); } catch (_) {}
+          try { navigator.vibrate([120, 60, 120]); } catch (_) {}
         }
-        if (document.hidden) {
+        if (!this.chatOpen) this._msgBanner(latestMsg);
+        if (document.hidden && !alertsOn()) {
           this._notifySystem(latestMsg.fromName || 'Nuevo mensaje', latestMsg.text || '');
         }
       }
     }
 
     this._alertNewPeers(st);
+
+    // Se llegó tocando el aviso de un mensaje: abre el chat
+    if (st.status === 'connected' && this._pendingChat) {
+      this._pendingChat = false;
+      queueMicrotask(() => this._openChat());
+    }
 
     if (st.status === 'connected' && this._prevStatus !== 'connected') {
       this._registerAlerts();
@@ -913,6 +926,47 @@ export class RoomController {
       this._renderTimer = null;
       this._renderAll();
     }, 60);
+  }
+
+  _openChat() {
+    document.getElementById('ss-msg-banner')?.remove();
+    this._onlyOne();
+    this.sheet = null;
+    this.chatOpen = true;
+    this._lastReadMsgCount = (this.engine.state.messages || []).length;
+    this._renderAll();
+  }
+
+  _chatMuted() {
+    try { return localStorage.getItem('ss_chat_mute') === '1'; } catch { return false; }
+  }
+
+  // Aviso visible dentro de la app; tocarlo abre el chat
+  _msgBanner(m) {
+    document.getElementById('ss-msg-banner')?.remove();
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'ss-msg-banner';
+    const who = document.createElement('b');
+    who.textContent = m.fromName || 'Nuevo mensaje';
+    const text = document.createElement('span');
+    text.textContent = m.text || '';
+    b.append(who, text);
+    b.onclick = (e) => { e.stopPropagation(); this._openChat(); };
+    document.body.append(b);
+    window.setTimeout(() => b.remove(), 6000);
+  }
+
+  // Campana del chat: encendida avisa con sonido y notificación
+  async _chatBell() {
+    const turnOff = alertsOn() && !this._chatMuted();
+    try { localStorage.setItem('ss_chat_mute', turnOff ? '1' : '0'); } catch {}
+    if (turnOff || !alertsOn()) await this._toggleBell();
+    else {
+      this.showToast('Avisos activados');
+      this._renderAll();
+    }
+    this.chatHud.setBell(alertsOn() && !this._chatMuted());
   }
 
   async _registerAlerts() {

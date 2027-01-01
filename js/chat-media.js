@@ -68,7 +68,9 @@ function viewMap(lat, lon) {
   go.target = '_blank';
   go.rel = 'noopener noreferrer';
   go.textContent = 'Cómo llegar';
-  box.append(frame, go);
+  const title = document.createElement('b');
+  title.textContent = 'Ubicación compartida';
+  box.append(title, frame, go);
   viewer('Mapa', box);
 }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spacesuite-pwa-v1026';
+const CACHE_NAME = 'spacesuite-pwa-v1027';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest?v=10',
@@ -96,6 +96,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients
       .matchAll({ type: 'window', includeUncontrolled: true })
-      .then((list) => (list[0] ? list[0].focus() : self.clients.openWindow(event.notification.data?.url || '/'))),
+      .then((list) => {
+        const url = event.notification.data?.url || '/';
+        if (!list[0]) return self.clients.openWindow(url);
+        if (url.includes('open=chat')) list[0].postMessage({ open: 'chat' });
+        return list[0].focus();
+      }),
   );
 });
