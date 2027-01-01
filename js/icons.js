@@ -312,10 +312,6 @@ export function iconSuperKey(cls = '') {
   return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><ellipse cx="12" cy="12" rx="9.2" ry="4.2" transform="rotate(-30 12 12)" stroke-opacity="0.85"/><circle cx="9" cy="9.8" r="3"/><path d="M11.3 12l6.7 6.7M15.8 16.5l1.6 1.6M14 18.3l1.6 1.6"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>`;
 }
 
-export function iconHeartbeat(cls = '') {
-  return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><path d="M3 12h3.5l2-5 3.5 10 2.5-7 1.5 3.5 1.5-1.5H21"/></svg>`;
-}
-
 export function iconSubtitles(cls = '') {
   return `<svg viewBox="0 0 24 24" class="ss-svg ${cls}" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15h3M14 15h3M7 11h10"/></svg>`;
 }

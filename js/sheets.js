@@ -20,7 +20,6 @@ import {
   iconExpand,
   iconFit,
   iconGrid,
-  iconHeartbeat,
   iconLeave,
   iconLock,
   iconLoop,

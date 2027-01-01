@@ -2716,14 +2716,6 @@ export class RoomController {
         this.engine.toggleCam();
       } else if (d === 'superkey') {
         this._setSheet('superkey');
-      } else if (d === 'latido') {
-        playSpatialHeartbeatSound();
-        if ('vibrate' in navigator) {
-          try { navigator.vibrate([120, 80, 200]); } catch (_) {}
-        }
-        this.engine.sendReaction('heartbeat');
-        this._triggerHeartbeatVignette();
-        this.showToast('Latido 1:1 enviado con pulso háptico');
       } else if (d === 'studio') {
         this.studioOpen = !this.studioOpen;
         if (this.studioOpen) {
