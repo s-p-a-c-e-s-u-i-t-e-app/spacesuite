@@ -54,15 +54,9 @@ import {
 } from './icons.js';
 import { loadSuiteUser,
   ACCENT_TOKENS,
-  DIGITAL_PERKS,
-  addLatidos,
-  deductLatidos,
-  getLatidosBalance,
-  getPurchasedPerks,
   getStoredAvatar,
   setStoredAvatar,
   tagShareLink,
-  unlockPerk,
 } from './identity.js';
 
 const SHARE_TARGETS = [
@@ -1866,90 +1860,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
     return sheetHtml(`app:${tab}`, 'Ajustes de la app', panels[tab]());
   }
 
-  if (sheet === 'tienda') {
-    return renderMiniTiendaHtml();
-  }
 
   return '';
 }
 
-export function renderMiniTiendaHtml() {
-  const balance = getLatidosBalance();
-  const perks = getPurchasedPerks();
-
-  return `
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
-      <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-      <h2 id="sh">Mini Tienda de Recompensas</h2>
-      <p id="sp">Canjea los Latidos que recibes en tu Suite.</p>
-      <div id="sf">
-        <div class="tienda-balance-card">
-          <div class="tienda-balance-info">
-            <b>Tus Latidos Disponibles</b>
-          </div>
-          <div class="tienda-balance-num">
-            ${iconReaction('heartbeat')}
-            <span id="tienda-balance-val">${balance}</span>
-          </div>
-        </div>
-
-        <div class="tienda-grid">
-          ${DIGITAL_PERKS.map((perk) => {
-            const isUnlocked = perks.includes(perk.id);
-            return `
-              <div class="perk-card" data-perk-id="${perk.id}">
-                <div class="perk-meta">
-                  <b>${esc(perk.title)}</b>
-                  <small>${esc(perk.desc)}</small>
-                </div>
-                <button type="button" class="perk-action-btn ${isUnlocked ? 'unlocked' : ''}" data-act-perk="${perk.id}" ${isUnlocked ? 'disabled' : ''}>
-                  ${isUnlocked ? 'Activado ✓' : `Canjear (${perk.cost} Latidos)`}
-                </button>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div class="row2" style="margin-top:14px">
-          <button type="button" class="tr-b" data-act="invite-more" style="background:var(--crimson);color:#fff">Invitar amigos</button>
-        </div>
-      </div>
-    </section>
-  `;
-}
-
-export function bindMiniTiendaEvents(container, { onClose, onToast, onOpenInvite }) {
-  container.addEventListener('click', (e) => {
-    const closeBtn = e.target.closest('[data-act="close"]');
-    if (closeBtn) {
-      onClose();
-      return;
-    }
-
-    const inviteBtn = e.target.closest('[data-act="invite-more"]');
-    if (inviteBtn) {
-      if (onOpenInvite) onOpenInvite();
-      return;
-    }
-
-    const perkBtn = e.target.closest('[data-act-perk]');
-    if (perkBtn) {
-      const perkId = perkBtn.getAttribute('data-act-perk');
-      const res = unlockPerk(perkId);
-      if (res.ok) {
-        perkBtn.classList.add('unlocked');
-        perkBtn.disabled = true;
-        perkBtn.textContent = 'Activado ✓';
-        const valEl = container.querySelector('#tienda-balance-val');
-        if (valEl) valEl.textContent = String(getLatidosBalance());
-        playSpatialHeartbeatSound();
-        onToast(`¡${res.perk?.title || 'Recompensa'} activada!`);
-      } else {
-        onToast(res.error || 'No se pudo canjear');
-      }
-    }
-  });
-}
 
 export class SuperKeyController {
   constructor(mountEl, { onClose, onToast }) {

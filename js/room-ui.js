@@ -41,11 +41,9 @@ import {
   S_MARK,
 } from './icons.js';
 import {
-  addLatidos,
   autoCopy,
   tagShareLink,
   buildRoomInviteUrl,
-  getPurchasedPerks,
   getStoredAvatar,
   setStoredAvatar,
   getStoredName,
@@ -65,9 +63,7 @@ import {
   AvatarEditorController,
   ChatHudController,
   SuperKeyController,
-  bindMiniTiendaEvents,
   bindShareSheetEvents,
-  renderMiniTiendaHtml,
   renderQuickPeekHtml,
   renderRoomSheetHtml,
   renderShareSheetHtml,
@@ -206,7 +202,6 @@ export class RoomController {
     this.subtitlesActive = false;
     this.speechRecognizer = null;
     this.subtitleClearTimer = null;
-    this.activePerks = getPurchasedPerks();
 
     this.wakeLock = null;
     this._elapsedStart = null;
@@ -1986,13 +1981,6 @@ export class RoomController {
           onClose: () => this._setSheet(null),
           onToast: (m) => this.showToast(m),
         });
-      } else if (this.sheet === 'tienda') {
-        this.sheetSlot.innerHTML = renderMiniTiendaHtml();
-        bindMiniTiendaEvents(this.sheetSlot, {
-          onClose: () => this._setSheet(null),
-          onToast: (m) => this.showToast(m),
-          onOpenInvite: () => this._setSheet('invite'),
-        });
       } else if (this.sheet === 'admin' && this.user && this.user.role === 'admin') {
         this.adminCtrl = new AdminPanelController(this.sheetSlot, {
           user: this.user,
@@ -2393,8 +2381,7 @@ export class RoomController {
     document.addEventListener('visibilitychange', this._onVisibilityChange);
 
     this._onPerkUnlocked = (e) => {
-      this.activePerks = getPurchasedPerks();
-      if (e?.detail?.perkId === 'filter-portrait') {
+        if (e?.detail?.perkId === 'filter-portrait') {
         this.localFilter = 'soft';
       }
       this._renderAll();
@@ -2996,7 +2983,6 @@ export class RoomController {
       if (act === 'open-view') return this._setSheet('view');
       if (act === 'open-broadcast') return this._setSheet('broadcast');
       if (act === 'open-superkey') return this._setSheet('superkey');
-      if (act === 'open-tienda') return this._setSheet('tienda');
       if (act === 'toggle-subtitles') {
         this._toggleSubtitles();
         return this._renderAll();

@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.37 en rama `quitar-tienda`, SIN publicar (1 ene): quitada la Mini Tienda de Recompensas.** Sin sección de tienda, sin saldo de Latidos ni canjes, sin perks activos (`identity.js`, `sheets.js`, `lobby.js`, `room-ui.js`, CSS de tienda). La prueba de compartir ya no suma Latidos. Se quedó: el botón Latido 1:1 (reacción, no usa saldo). Lint pasa. Volver atrás: `952b252` (10.36). Falta: publicar con "publica".
+
 **10.36 (1 ene, el dueño dijo "PUBLICAR"; volver atrás: `0fff837`): limpieza.** Quitada la carpeta `parches-10.23/` (ya aplicada) y 6 reglas de CSS de Latidos sin uso en `styles.css`. Sin cambio de comportamiento. Pendiente: código de Latidos en JS (`identity.js`, `lobby.js`, `room-ui.js`, `sheets.js`), que sí se usa en la tienda y el botón 1:1; CSS duplicado entre `theme.css` y `styles.css`.
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 

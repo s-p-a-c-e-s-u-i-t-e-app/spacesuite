@@ -17,12 +17,10 @@ import {
   playSound,
 } from './icons.js';
 import {
-  addLatidos,
   autoCopy,
   tagShareLink,
   buildRoomInviteUrl,
   clearSuiteUser,
-  getLatidosBalance,
   getStoredAvatar,
   getStoredName,
   loadPrefs,
@@ -33,9 +31,7 @@ import {
   AdminPanelController,
   AvatarEditorController,
   SuperKeyController,
-  bindMiniTiendaEvents,
   bindShareSheetEvents,
-  renderMiniTiendaHtml,
   renderShareSheetHtml,
 } from './sheets.js';
 import { preloadGoogle, signInWithProviderPopup, signOutFirebase } from './firebase-client.js';
@@ -228,7 +224,7 @@ export class LobbyController {
       return true;
     }
     if (this.sheet) {
-      const toAccount = this.user && ['avatar', 'tienda', 'prefs', 'shareapp'].includes(this.sheet);
+      const toAccount = this.user && ['avatar', 'prefs', 'shareapp'].includes(this.sheet);
       this._setSheet(toAccount ? 'acct' : null);
       return true;
     }
@@ -444,16 +440,6 @@ export class LobbyController {
       this.adminCtrl = new SuperKeyController(this.sheetSlot, {
         onClose: () => this._setSheet(null),
         onToast: (m) => this.showToast(m),
-      });
-      return;
-    }
-
-    if (sh === 'tienda') {
-      this.sheetSlot.innerHTML = renderMiniTiendaHtml();
-      bindMiniTiendaEvents(this.sheetSlot, {
-        onClose: () => this._setSheet(null),
-        onToast: (m) => this.showToast(m),
-        onOpenInvite: () => this._setSheet('invite'),
       });
       return;
     }
@@ -703,7 +689,6 @@ export class LobbyController {
         this._renderTour();
       });
       else if (act === 'open-superkey') this._setSheet('superkey');
-      else if (act === 'open-tienda') this._setSheet('tienda');
       else if (act.startsWith('pass-')) {
         planAction(act, this.plans, (this.planView ||= newPlanView()), this.user?.email, (m) => this.showToast(m));
         this._renderTour();
@@ -792,7 +777,6 @@ export class LobbyController {
       const lsh = e.target.closest('[data-lsh]')?.getAttribute('data-lsh');
       if (lsh) {
         if (lsh === 'close') this._setSheet(null);
-        else if (lsh === 'tienda') this._setSheet('tienda');
         else if (lsh === 'prefs') this._setSheet('prefs');
         else if (lsh === 'shareapp') this._setSheet('shareapp');
         else if (lsh === 'edit-avatar') this._setSheet('avatar');

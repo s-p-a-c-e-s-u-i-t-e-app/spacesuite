@@ -312,104 +312,6 @@ export function setStoredAvatar(dataUrl) {
   }
 }
 
-const LATIDOS_KEY = 'spacesuite_latidos_points_v1';
-const PERKS_KEY = 'spacesuite_active_perks_v1';
-
-export const DIGITAL_PERKS = [
-  {
-    id: 'aura-crimson',
-    title: 'Marco Studio de Cámara',
-    desc: 'Borde arquitectónico nítido en tu video personal.',
-    cost: 3,
-    icon: 'spark',
-  },
-  {
-    id: 'pass-1to1',
-    title: 'Pase 1:1 Privado Prioritario',
-    desc: 'Petición directa cara a cara sin interrupciones con vibración háptica.',
-    cost: 5,
-    icon: 'heartbeat',
-  },
-  {
-    id: 'soundscape-nebula',
-    title: 'Soundscape Espacial Nebulosa',
-    desc: 'Acústica ambiental inmersiva y relajante durante la llamada.',
-    cost: 4,
-    icon: 'orbit',
-  },
-  {
-    id: 'filter-portrait',
-    title: 'Filtro Retrato Espacial',
-    desc: 'Optimización de luz y contraste óptico suave en tu cámara.',
-    cost: 2,
-    icon: 'toast',
-  },
-];
-
-export function getLatidosBalance() {
-  try {
-    const raw = localStorage.getItem(LATIDOS_KEY);
-    if (raw === null) {
-      localStorage.setItem(LATIDOS_KEY, '5');
-      return 5;
-    }
-    const val = Number(raw);
-    return Number.isFinite(val) ? Math.max(0, val) : 5;
-  } catch {
-    return 5;
-  }
-}
-
-export function addLatidos(amount) {
-  try {
-    const current = getLatidosBalance();
-    const next = current + Math.max(0, Number(amount || 0));
-    localStorage.setItem(LATIDOS_KEY, String(next));
-    window.dispatchEvent(new CustomEvent('spacesuite:latidos', { detail: { balance: next, added: amount } }));
-    return next;
-  } catch {
-    return getLatidosBalance();
-  }
-}
-
-export function deductLatidos(amount) {
-  try {
-    const current = getLatidosBalance();
-    if (current < amount) return false;
-    const next = current - amount;
-    localStorage.setItem(LATIDOS_KEY, String(next));
-    window.dispatchEvent(new CustomEvent('spacesuite:latidos', { detail: { balance: next, deducted: amount } }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function getPurchasedPerks() {
-  try {
-    const raw = localStorage.getItem(PERKS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function unlockPerk(perkId) {
-  const perk = DIGITAL_PERKS.find((p) => p.id === perkId);
-  if (!perk) return { ok: false, error: 'Perk inexistente' };
-  const perks = getPurchasedPerks();
-  if (perks.includes(perkId)) return { ok: true, alreadyUnlocked: true };
-  if (!deductLatidos(perk.cost)) {
-    return { ok: false, error: 'Latidos insuficientes. Invita amigos para ganar +3 Latidos.' };
-  }
-  perks.push(perkId);
-  try {
-    localStorage.setItem(PERKS_KEY, JSON.stringify(perks));
-  } catch (_) {}
-  window.dispatchEvent(new CustomEvent('spacesuite:perk_unlocked', { detail: { perkId, perks } }));
-  return { ok: true, perk };
-}
-
 const SHARE_TRIAL_KEY = 'spacesuite_share_trial_v1';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -464,7 +366,6 @@ export function activateShareTrial(channel = 'share') {
   } catch {
     // ignore storage errors
   }
-  addLatidos(3);
   const state = getShareTrialState();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('spacesuite:trial_activated', { detail: state }));
