@@ -30,8 +30,54 @@ export function dropMedia(id) {
 export function clearMedia() {
   for (const id of [...urls.keys()]) dropMedia(id);
   parts.clear();
-  document.querySelector('.ss-lightbox')?.remove();
+  closeViewer();
 }
+
+// Cierra la foto, el video o el mapa en grande. Devuelve true si había algo abierto.
+export function closeViewer() {
+  const view = document.querySelector('.ss-lightbox');
+  view?.remove();
+  return Boolean(view);
+}
+
+function viewer(label, content) {
+  closeViewer();
+  const view = document.createElement('div');
+  view.className = 'ss-lightbox';
+  view.setAttribute('role', 'dialog');
+  view.setAttribute('aria-label', label);
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'ss-lightbox-x';
+  x.textContent = 'Cerrar';
+  view.append(x, content);
+  view.onclick = (e) => { if (e.target === view || e.target === x) view.remove(); };
+  document.body.append(view);
+}
+
+// El mapa se carga solo al tocar "Ver mapa"
+function viewMap(lat, lon) {
+  const box = document.createElement('div');
+  box.className = 'ss-mapbox';
+  const frame = document.createElement('iframe');
+  frame.title = 'Mapa';
+  frame.referrerPolicy = 'no-referrer';
+  frame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.006},${lat - 0.004},${lon + 0.006},${lat + 0.004}&layer=mapnik&marker=${lat},${lon}`;
+  const go = document.createElement('a');
+  go.href = `https://maps.google.com/?q=${lat},${lon}`;
+  go.target = '_blank';
+  go.rel = 'noopener noreferrer';
+  go.textContent = 'Cómo llegar';
+  box.append(frame, go);
+  viewer('Mapa', box);
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-map]');
+  if (!b) return;
+  e.stopPropagation();
+  viewMap(...b.dataset.map.split(',').map(Number));
+}, true);
 
 export function receiveChunk({ id, seq, total, data }) {
   if (seq === 0) parts.set(id, []);
@@ -55,16 +101,19 @@ export function finishMedia(message) {
 export const mediaSlot = (m) => `<span class="msg-media" data-slot="${m.id}"></span>`;
 
 function viewPhoto(src) {
-  const view = document.createElement('button');
-  view.type = 'button';
-  view.className = 'ss-lightbox';
-  view.setAttribute('aria-label', 'Cerrar foto');
   const img = new Image();
   img.src = src;
   img.alt = 'Foto';
-  view.append(img);
-  view.onclick = () => view.remove();
-  document.body.append(view);
+  viewer('Foto', img);
+}
+
+function viewVideo(src) {
+  const video = document.createElement('video');
+  video.src = src;
+  video.controls = true;
+  video.playsInline = true;
+  video.autoplay = true;
+  viewer('Video', video);
 }
 
 function build(m, url) {
@@ -85,7 +134,15 @@ function build(m, url) {
   if (kind === 'video') {
     video.controls = true;
     video.className = 'msg-video';
-    return video;
+    const box = document.createElement('span');
+    box.className = 'msg-video-box';
+    const big = document.createElement('button');
+    big.type = 'button';
+    big.className = 'msg-big';
+    big.textContent = 'Ver en grande';
+    big.onclick = (e) => { e.stopPropagation(); video.pause(); viewVideo(url); };
+    box.append(video, big);
+    return box;
   }
   // Cápsula: forma del isotipo con el avance en azul alrededor
   const b = document.createElement('button');

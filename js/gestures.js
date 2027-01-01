@@ -1,6 +1,6 @@
 // Cerrar y regresar como se espera: deslizar, tocar fuera o Esc (además de la X y del botón atrás).
 const PANELS = '.sheet, .sk-sheet, .pk, #studio-hud, .ss-fan, #chatp, #skb, .ss-confirm';
-const KEEP = `${PANELS}, #dock, button, a, input, select, textarea, label, .toast`;
+const KEEP = `${PANELS}, .ss-lightbox, .ss-shot, #dock, button, a, input, select, textarea, label, .toast`;
 
 export function setupGestures(getCtrl) {
   const overlayOpen = () => {
@@ -66,7 +66,8 @@ export function setupGestures(getCtrl) {
       start = null;
       const right = dx > 80 && dx > 2 * Math.abs(dy) && !side;
       const down = dy > 90 && dy > 2 * Math.abs(dx) && top && Boolean(el.closest(PANELS)) && !el.closest('#chatp');
-      if ((right && (overlayOpen() || inSubScreen())) || (down && overlayOpen())) back();
+      // Sobre un mensaje, deslizar es responder: no cierra el chat
+      if ((right && !el.closest('[data-mid], .ss-lightbox, .ss-shot') && (overlayOpen() || inSubScreen())) || (down && overlayOpen())) back();
     },
     { passive: true },
   );

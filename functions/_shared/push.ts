@@ -9,7 +9,7 @@ export interface PushSub {
 }
 
 export interface PushNote {
-  type: 'open' | 'join';
+  type: 'open' | 'join' | 'chat';
   title: string;
   body: string;
   url: string;
