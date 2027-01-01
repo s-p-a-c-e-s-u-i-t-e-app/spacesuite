@@ -36,10 +36,20 @@ export function preloadGoogle() {
   getFirebaseAuth().catch(() => {});
 }
 
-export async function signInWithGooglePopup() {
-  const auth = await getFirebaseAuth();
-  const provider = new sdk.GoogleAuthProvider();
+export function signInWithGooglePopup() {
+  return signInWithProviderPopup('google');
+}
+
+function buildProvider(name) {
+  if (name === 'facebook') return new sdk.FacebookAuthProvider();
+  const provider = name === 'microsoft' ? new sdk.OAuthProvider('microsoft.com') : new sdk.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
+export async function signInWithProviderPopup(name) {
+  const auth = await getFirebaseAuth();
+  const provider = buildProvider(name);
 
   let result;
   try {
@@ -52,7 +62,10 @@ export async function signInWithGooglePopup() {
     if (code === 'auth/popup-blocked') {
       throw new Error('Tu navegador bloqueó la ventana emergente.');
     }
-    throw new Error('No se pudo completar el acceso con Google.');
+    if (code === 'auth/account-exists-with-different-credential') {
+      throw new Error('Ese correo ya entra de otra forma. Usa Google.');
+    }
+    throw new Error('No se pudo completar el acceso.');
   }
 
   const idToken = await result.user.getIdToken();
@@ -64,7 +77,7 @@ export async function signInWithGooglePopup() {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.ok || !json.user) {
-    throw new Error(json?.error || 'No se pudo iniciar sesión con Google.');
+    throw new Error(json?.error || 'No se pudo iniciar sesión.');
   }
   return json.user;
 }

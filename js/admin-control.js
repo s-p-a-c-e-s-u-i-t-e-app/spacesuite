@@ -122,12 +122,12 @@ export function usersHtml(users, c, { me, filter, open, dis }) {
           : `<div class="adm-h">1 · Dar plan<small>Se suma a lo que ya tiene</small></div>
             <div class="adm-btns">${give(1, 'One<br>1 día')}${give(7, 'X<br>7 días')}${give(30, 'Deluxe<br>30 días')}</div>
             ${p.days ? `<div class="adm-btns">${give(0, 'Quitar plan').replace('<button', '<button class="adm-danger"')}</div>` : ''}
-            <div class="adm-h">2 · Enviar mensaje<small>Abre tu correo con el texto listo</small></div>
+            ${u.email.endsWith('@sin-correo.invalid') ? '<small>Entra sin correo (Telegram, Facebook o Microsoft).</small>' : `<div class="adm-h">2 · Enviar mensaje<small>Abre tu correo con el texto listo</small></div>
             <div class="adm-btns"><button type="button" data-ctl="copy" ${data}>Copiar correo</button></div>
             <div class="adm-btns">${Object.keys(MAILS)
               .filter((k) => k !== 'Plan activo' || p.days)
               .map((k) => `<a href="mailto:${esc(u.email)}?subject=${encodeURIComponent(`SpaceSuite · ${k}`)}&body=${encodeURIComponent(MAILS[k](u, p))}">${k}</a>`)
-              .join('')}</div>
+              .join('')}</div>`}
             <div class="adm-h">3 · Cuenta<small>Los botones rojos quitan acceso o borran</small></div>
             <div class="adm-btns">
               ${!u.verified ? `<button type="button" ${dis} data-user-verify="${esc(u.email)}">Verificar</button>` : ''}

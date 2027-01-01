@@ -1,12 +1,13 @@
 // functions/api/auth/email-code.ts
 // POST {email} envía un código. POST {email, code} inicia sesión.
-// Variables: AUTH_SECRET, BREVO_API_KEY, MAIL_FROM (remitente verificado en Brevo).
+// Variables: BREVO_API_KEY, MAIL_FROM (remitente verificado en Brevo).
 import { jsonResponse, parseJsonBody, type PagesContext } from '../../_shared/cf.ts';
 import {
   addAuditEvent,
   createAuthToken,
   createVerifiedUserDirect,
   findUserByEmail,
+  getAuthSecret,
   sanitizePublicUser,
   updateUser,
 } from '../../_shared/store.ts';
@@ -29,9 +30,11 @@ async function hmac(secret: string, text: string) {
 
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
   const db = env.DB || env.D1;
-  const { AUTH_SECRET, BREVO_API_KEY, MAIL_FROM } = env as Record<string, any>;
-  if (!db || !AUTH_SECRET || !BREVO_API_KEY || !MAIL_FROM) return fail('El acceso por correo no está configurado.', 503);
+  const { BREVO_API_KEY, MAIL_FROM } = env as Record<string, any>;
+  if (!db || !BREVO_API_KEY || !MAIL_FROM) return fail('El acceso por correo no está configurado.', 503);
 
+  // Sin variable propia se usa la misma clave de sesión que el resto de la app
+  const AUTH_SECRET = await getAuthSecret(env);
   const body = await parseJsonBody<Record<string, unknown>>(request);
   const email = String(body.email || '').trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Escribe un correo válido.', 400);

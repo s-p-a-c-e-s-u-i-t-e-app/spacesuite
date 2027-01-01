@@ -138,6 +138,28 @@ Un toque con tu cuenta de Google. Sin contraseñas nuevas.|One tap with your Goo
 Volver|Back
 Conectando…|Connecting…
 Continuar con Google|Continue with Google
+Elige cómo entrar. Sin contraseñas nuevas.|Choose how to sign in. No new passwords.
+El acceso por correo no está configurado.|Email sign-in is not set up.
+Esta cuenta entra con Google.|This account signs in with Google.
+Por hoy no se pueden enviar más códigos. Entra con Google.|No more codes can be sent today. Sign in with Google.
+Pediste demasiados códigos. Entra con Google.|You asked for too many codes. Sign in with Google.
+Espera un minuto antes de pedir otro código.|Wait a minute before asking for another code.
+No se pudo enviar el correo.|The email could not be sent.
+Código incorrecto o vencido.|Wrong or expired code.
+Continuar con Telegram|Continue with Telegram
+Continuar con Facebook|Continue with Facebook
+Continuar con Microsoft|Continue with Microsoft
+Tu correo|Your email
+Código de 6 números|6-digit code
+Mandarme un código|Send me a code
+Usar otro correo|Use another email
+Te mandamos un código. Revisa también spam.|We sent you a code. Check spam too.
+Escribe un correo válido.|Enter a valid email.
+No se pudo entrar con Telegram.|Could not sign in with Telegram.
+No se pudo iniciar sesión.|Could not sign in.
+No se pudo completar el acceso.|Sign-in could not be completed.
+Ese correo ya entra de otra forma. Usa Google.|That email already signs in another way. Use Google.
+No se pudo comprobar tu cuenta.|Your account could not be verified.
 Poner o cambiar mi foto|Add or change my photo
 Copiar los datos de mi Suite|Copy my Suite details
 Nueva SUITE|New SUITE
@@ -763,7 +785,7 @@ No se pudo comprobar tu cuenta de Google.|Your Google account could not be verif
 No se puede vetar a un administrador.|An admin cannot be banned.
 No tienes el turno de emisión.|It is not your turn to broadcast.
 Otro participante ya está emitiendo en este momento.|Another participant is broadcasting right now.
-Para abrir una sala, vuelve a entrar con Google.|To open a room, sign in with Google again.
+Para abrir una sala, vuelve a iniciar sesión.|To open a room, sign in again.
 Participante no activo en la sala.|Participant is not active in the room.
 Primero entra a la sala|Join the room first
 Quedan 3 minutos de tu Suite One.|3 minutes left in your Suite One.

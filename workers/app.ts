@@ -9,6 +9,8 @@ import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
+import { onRequestPost as emailCodeHandler } from '../functions/api/auth/email-code.ts';
+import { extraAuth } from '../functions/api/auth/extra.ts';
 import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
 import { onRequestPost as geminiSuperKeyHandler, onRequestGet as geminiSuperKeyCheck } from '../functions/api/gemini/super-key.ts';
 import { onRequestGet as adminMetricsHandler } from '../functions/api/admin/metrics.ts';
@@ -211,9 +213,14 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       if (path === '/api/auth/status' && method === 'GET') {
         return authStatusHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
-      // El acceso con correo y contraseña se retiró: solo Google.
+      if (path === '/api/auth/email-code' && method === 'POST') {
+        return emailCodeHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      const extra = await extraAuth(env as any, request);
+      if (extra) return extra;
+      // El acceso con correo y contraseña se retiró.
       if (/^\/api\/auth\/(register|verify-email|resend-code|login)$/.test(path)) {
-        return jsonResponse({ ok: false, error: 'Ahora se entra con Google.' }, 410);
+        return jsonResponse({ ok: false, error: 'Ese acceso ya no existe.' }, 410);
       }
       if (path === '/api/push/key' && method === 'GET') {
         const keys = await vapidKeys(env);

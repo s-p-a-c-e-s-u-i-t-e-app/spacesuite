@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.35 (rama `mas-formas-de-entrar`, SIN publicar): código por correo, Telegram, Facebook y Microsoft.** El código por correo usa el `email-code.ts` que ya estaba (faltaba conectarlo y poner el botón). Cada botón aparece solo si está configurado: `BREVO_API_KEY` + `MAIL_FROM`; `TELEGRAM_CLIENT_ID` + `TELEGRAM_CLIENT_SECRET`; `LOGIN_EXTRA=facebook,microsoft` (además activar cada uno en Firebase). Telegram/Facebook/Microsoft crean cuenta aparte, sin correo. La cuenta administradora no entra con código. Probado simulado; falta servicios reales y celular.
+
 **10.34 (31 dic, el dueño dijo "Pública"): aviso de sala opcional.** En "Antes de entrar", el anfitrión tiene el interruptor "Avisar a quienes ya estuvieron" (encendido cada vez). Apagado, no se manda "La sala se abrió"; los demás avisos no cambian. La invitación de lanzamiento ahora dice que Suite One gratis es hasta 4 personas, 20 minutos por sala. Volver atrás: `7a9aef0` (10.33). Probado con lint y navegador local (el interruptor aparece solo al dueño y manda `notifyOpen: false`); falta probar en 2 celulares que el aviso no llegue.
 
 **10.33 (31 dic, el dueño dijo "Okay hazlo" y luego "publica"): aviso de la próxima reunión.** En la pantalla principal aparece la reunión programada de las próximas 24 h (o que empezó hace menos de 15 min), con botón Entrar. Todo sale del teléfono. Volver atrás: `f6da84f` (10.32). Falta probar en celular: programar una reunión para dentro de unos minutos.

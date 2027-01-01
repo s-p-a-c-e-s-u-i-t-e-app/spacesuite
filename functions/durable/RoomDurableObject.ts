@@ -769,7 +769,7 @@ export class RoomDurableObject {
           this.sendWs(ws, {
             type: 'room:rejected',
             reason: 'login',
-            message: 'Para abrir una sala, vuelve a entrar con Google.',
+            message: 'Para abrir una sala, vuelve a iniciar sesión.',
           });
           return;
         }

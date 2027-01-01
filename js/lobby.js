@@ -38,7 +38,8 @@ import {
   renderMiniTiendaHtml,
   renderShareSheetHtml,
 } from './sheets.js';
-import { preloadGoogle, signInWithGooglePopup, signOutFirebase } from './firebase-client.js';
+import { preloadGoogle, signInWithProviderPopup, signOutFirebase } from './firebase-client.js';
+import { loadMethods, extraLoginHtml, postAuth, telegramReturn } from './login-extra.js';
 import { confirmLogout } from './confirm-logout.js';
 
 import { planButton, openPlan, closePlan, announcePlan } from './mi-plan.js';
@@ -77,6 +78,17 @@ export class LobbyController {
     this._renderLayout();
     this._bindGlobalEvents();
     this._validateSession();
+    this.methods = {};
+    this.mailSent = false;
+    loadMethods().then((methods) => {
+      this.methods = methods;
+      if (!this._destroyed && this.screen === 'login') this._renderTour();
+    });
+    telegramReturn().then((result) => {
+      if (this._destroyed || !result) return;
+      if (result.user) this._enter(result.user);
+      else this.showToast(result.error);
+    });
 
     this._onMenu = (e) => this._openFromMenu(e.detail);
     window.addEventListener('spacesuite:menu', this._onMenu);
@@ -315,7 +327,8 @@ export class LobbyController {
               <img class="ss-crest-img" src="/assets/icon-512.png?v=7" alt="SPACE SUITE" width="52" height="52" />
             </div>
             <h2>Entra a tu SUITE</h2>
-            <p>Un toque con tu cuenta de Google. Sin contraseñas nuevas.</p>
+            <p>Elige cómo entrar. Sin contraseñas nuevas.</p>
+            ${extraLoginHtml(this.methods, this.form, this.mailSent, this.submitting, esc)}
           </div>
           <div class="tr-bar">
             <button type="button" class="tr-b" data-act="google-signin" ${this.submitting ? 'disabled' : ''}>${this.submitting ? 'Conectando…' : 'Continuar con Google'}</button>
@@ -731,7 +744,17 @@ export class LobbyController {
           .then(() => this.showToast('Código copiado'))
           .catch(() => this.showToast('No se pudo copiar'));
       } else if (act === 'google-signin') {
-        this._handleGoogleSignIn();
+        this._signIn(() => signInWithProviderPopup('google'));
+      } else if (act === 'facebook-signin') {
+        this._signIn(() => signInWithProviderPopup('facebook'));
+      } else if (act === 'microsoft-signin') {
+        this._signIn(() => signInWithProviderPopup('microsoft'));
+      } else if (act === 'telegram-signin') {
+        location.assign('/api/auth/telegram');
+      } else if (act === 'mail-reset') {
+        this.mailSent = false;
+        this.form.code = '';
+        this._renderTour();
       } else if (act === 'logout') {
         this._logout();
       }
@@ -741,6 +764,7 @@ export class LobbyController {
       e.preventDefault();
       if (e.target.id === 'lobby-code-form') this._handleJoinByCode();
       if (e.target.id === 'lobby-schedule-form') this._handleSchedule(e.target);
+      if (e.target.id === 'lobby-mail-form') this._handleMail();
     });
 
     this.sheetSlot.addEventListener('click', async (e) => {
@@ -908,24 +932,28 @@ export class LobbyController {
     this.showToast('Sesión cerrada');
   }
 
-  async _handleGoogleSignIn() {
+  _enter(user) {
+    saveSuiteUser(user);
+    // Trae el plan recién al entrar
+    queueMicrotask(() => this._validateSession());
+    this.user = user;
+    this.form.joinName = user.name;
+    this.form.code = '';
+    this.mailSent = false;
+    this.onUserChange(user);
+    this.submitting = false;
+    this._setScreen('home');
+    this.showToast('Bienvenido a spaceSUITE');
+  }
+
+  async _signIn(getUser) {
     if (this.submitting) return;
     this.submitting = true;
     this._renderTour();
     try {
-      const user = await signInWithGooglePopup();
-      saveSuiteUser(user);
-      // Trae el plan recién al entrar
-      queueMicrotask(() => this._validateSession());
-      this.user = user;
-      this.form.joinName = user.name;
-      this.onUserChange(user);
-      this.submitting = false;
-      this._setScreen('home');
-      this.showToast('Bienvenido a spaceSUITE');
-      return;
+      this._enter(await getUser());
     } catch (err) {
-      this.showToast(err?.message || 'No se pudo iniciar sesión con Google');
+      this.showToast(err?.message || 'No se pudo iniciar sesión.');
     } finally {
       if (this.submitting) {
         this.submitting = false;
@@ -1012,6 +1040,25 @@ export class LobbyController {
     for (let i = 0; i < 4; i++) pass += chars[Math.floor(Math.random() * chars.length)];
     this._saveProgramadas([{ code: `SS-SALA-${code}`, pass, name, at }, ...this._programadas()]);
     this.showToast('Reunión guardada');
+    this._renderTour();
+  }
+
+  async _handleMail() {
+    if (this.submitting) return;
+    const email = String(this.form.mail || '').trim();
+    if (this.mailSent) {
+      return this._signIn(async () => (await postAuth('/api/auth/email-code', { email, code: this.form.code })).user);
+    }
+    this.submitting = true;
+    this._renderTour();
+    try {
+      await postAuth('/api/auth/email-code', { email });
+      this.mailSent = true;
+      this.showToast('Te mandamos un código. Revisa también spam.');
+    } catch (err) {
+      this.showToast(err.message);
+    }
+    this.submitting = false;
     this._renderTour();
   }
 
