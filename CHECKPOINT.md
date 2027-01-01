@@ -2,6 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+**10.43 en rama `fase2-admin` (incluye 10.42), SIN publicar (1 ene): Admin en vista propia.** Sale de las pestañas de la sala; entra desde Cuenta > Administrador, a pantalla completa. Probado en navegador simulado con datos falsos. Fase 2 pendiente: colores y nombres. Para publicar: decir "publica".
+
 **10.42 en rama `fase2-chat`, SIN publicar (1 ene): el chat ya no tapa el video** (columna al lado desde 700px; en celular video arriba, salvo al escribir). Probado en navegador simulado (celular, tableta, PC); falta dispositivos reales y teclado. Fase 2 pendiente: Admin en vista aparte, colores y nombres. Para publicar: decir "publica".
 
 **10.41 (1 ene, el dueño dijo "publican"; volver atrás: `e691d15`). La app es para todos los dispositivos, no solo celular. En computadora los modos regresan con mouse o teclado: modos de vista se ocultan a los 4 s (las barras siguen fijas) y correos tapados en el panel Admin** (completos al abrir la cuenta, en confirmaciones y en el CSV). MEN no se tocó. Falta probar en celular.

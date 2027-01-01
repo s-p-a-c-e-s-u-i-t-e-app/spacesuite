@@ -1445,7 +1445,6 @@ function zonesHtml(current, { isHost = false, isAdmin = false, waiting = 0 } = {
   const zonas = [['acct', '', 'Cuenta', I.yo], ['suite', 'av', 'Pantalla', I.pantalla], ['suite', 'room', 'Sala', I.sala]];
   if (isHost) zonas.push(['suite', 'host', 'Anfitrión', I.anfitrion]);
   zonas.push(['app', 'chat', 'Chat', I.chat], ['app', 'app', 'App', I.app]);
-  if (isAdmin) zonas.push(['adm', '', 'Admin', I.admin]);
   return `<nav class="ss-zones">${zonas
     .map(([z, t, l, ico]) => `<button type="button" data-zone="${z}"${t ? ` data-ztab="${t}"` : ''} aria-current="${`${z}:${t}` === current}">${ico}<span>${l}</span>${t === 'host' && waiting ? `<i class="bdg">${waiting}</i>` : ''}</button>`)
     .join('')}</nav>`;
@@ -1740,23 +1739,10 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="ss-tiles">
             <button type="button" class="ss-tile ${self?.handRaised ? 'on' : ''}" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}">${I.mano}<span>${self?.handRaised ? 'Bajar mano' : 'Pedir palabra'}</span></button>
             ${avatar ? `<button type="button" class="ss-tile" data-act="remove-avatar">${I.camara}<span>Quitar foto</span></button>` : ''}
+            ${user?.role === 'admin' ? `<button type="button" class="ss-tile" data-act="open-admin">${I.admin}<span>Administrador</span></button>` : ''}
             ${user ? `<button type="button" class="ss-tile" data-act="logout">${I.salir}<span>Cerrar sesión</span></button>` : ''}
           </div>
         </div>
-      </section>
-    `;
-  }
-
-  if (sheet === 'adm' && ctx.user?.role === 'admin') {
-    const go = [['rooms', 'Salas', I.sala], ['users', 'Cuentas', I.persona], ['reports', 'Reportes', I.no], ['audit', 'Registro', I.doc], ['brand', 'Marca', I.camara]];
-    return `
-      <section class="sheet suite-sheet" role="dialog" aria-modal="true" aria-label="Administración">
-        <button type="button" class="orb sm x" data-act="close" aria-label="Cerrar">${iconClose()}</button>
-        ${zonesHtml('adm:', { isHost: ctx.self?.role === 'host', isAdmin: true, waiting: (ctx.waiting || []).length })}
-        <div id="sf"><div class="ss-tiles">
-          ${go.map(([k, l, ico]) => `<button type="button" class="ss-tile" data-act="open-admin" data-adm-go="${k}">${ico}<span>${l}</span></button>`).join('')}
-          <a class="ss-tile" href="/men/#dueno">${I.perfiles}<span>Perfiles MEN</span></a>
-        </div></div>
       </section>
     `;
   }
