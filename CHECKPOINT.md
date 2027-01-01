@@ -2,7 +2,7 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
-**10.40 en rama `quien-habla`, SIN publicar (1 ene): marco verde en quien habla.** `audioLevels()` en `sfu-engine.js`, revisión cada 250 ms en `js/rtc.js`; quien habla entra a los 20 cuadros y tiene prioridad de video. No marca tu propio cuadro. Solo detecta a quienes se están bajando (máx. 19 audios). Falta probar en 2 celulares. Para publicar: decir "publica".
+**10.40 (1 ene, el dueño dijo "Pública"; volver atrás: `07f55dc`): marco verde en quien habla.** `audioLevels()` en `sfu-engine.js`, revisión cada 250 ms en `js/rtc.js`; quien habla entra a los 20 cuadros y tiene prioridad de video. No marca tu propio cuadro. Solo detecta a quienes se están bajando (máx. 19 audios). Falta probar en 2 celulares.
 
 **10.39 ya está publicada** (el dueño lo confirmó el 1 ene); las notas de abajo que dicen "SIN publicar" en 10.37-10.39 están atrasadas.
 
