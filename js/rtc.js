@@ -1102,6 +1102,7 @@ export class RoomEngine {
             micOn: Boolean(joinPayload.micOn),
             camOn: Boolean(joinPayload.camOn),
             wantHost: Boolean(joinPayload.wantHost),
+            notifyOpen: joinPayload.notifyOpen !== false,
             authToken: loadSuiteUser()?.token,
             // Si mi video sigue vivo, se avisa para conservarlo al reentrar
             callsSessionId: this.sfu && this.sfu.status === 'live' ? this.sfu.sid || undefined : undefined,
@@ -1226,6 +1227,7 @@ export class RoomEngine {
       micOn: Boolean(isUnlocked && opts.micOn),
       camOn: media.cam,
       wantHost: Boolean(opts.wantHost),
+      notifyOpen: opts.notifyOpen !== false,
     };
     this._connectWebSocket(this.joinConfig);
     return true;

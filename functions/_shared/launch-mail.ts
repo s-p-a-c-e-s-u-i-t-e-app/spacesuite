@@ -49,7 +49,7 @@ export function launchEmail(params: { name: string; origin: string }) {
     <p style="margin:0 0 18px;font-size:18px;color:#ffffff;">${greeting}:</p>
     <h1 style="margin:0 0 16px;font-size:26px;font-weight:300;letter-spacing:.3px;color:#ffffff;">Tu invitación de lanzamiento</h1>
     <p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#ffffff;">Las puertas de SpaceSuite ya están abiertas. Entra, inicia con Google y abre tu primera sala en segundos.</p>
-    <p style="margin:0 0 26px;font-size:16px;line-height:1.6;color:#ffffff;">Tu <span style="color:#d4b26a;">Suite One</span> es gratis y recibe hasta 4 personas.</p>
+    <p style="margin:0 0 26px;font-size:16px;line-height:1.6;color:#ffffff;">Tu <span style="color:#d4b26a;">Suite One</span> es gratis: hasta 4 personas, 20 minutos por sala.</p>
   </td></tr>
   <tr><td align="center" style="padding:0 32px 28px;">
     <a href="${origin}" style="display:inline-block;background:#d4b26a;color:#000000;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 30px;border-radius:999px;">Entrar a SpaceSuite</a>
@@ -71,7 +71,7 @@ export function launchEmail(params: { name: string; origin: string }) {
     'Tu invitación de lanzamiento',
     '',
     'Las puertas de SpaceSuite ya están abiertas. Entra, inicia con Google y abre tu primera sala en segundos.',
-    `Tu Suite One es gratis y recibe hasta 4 personas.`,
+    `Tu Suite One es gratis: hasta 4 personas, 20 minutos por sala.`,
     '',
     `Entrar a SpaceSuite: ${origin}`,
     '',

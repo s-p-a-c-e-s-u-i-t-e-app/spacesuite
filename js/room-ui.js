@@ -135,6 +135,7 @@ export class RoomController {
     this.nameInput = initialName || user?.name || getStoredName('');
     this.passInput = initialPass || '';
     this.preCamOn = true;
+    this.notifyOpen = true; // aviso a quienes ya estuvieron: encendido cada vez
     this.previewStream = null;
     this.permState = 'checking';
     this.permError = null;
@@ -1165,6 +1166,7 @@ export class RoomController {
     }
     if (!this._preJoinMounted) {
       this._preJoinMounted = true;
+      const isOwner = this.wantHost || Boolean(this.user?.suiteCode && this.user.suiteCode === this.initialRoomCode);
       this.prejoinSlot.innerHTML = `
         <div id="tour" class="prejoin-full" role="dialog" aria-modal="true" aria-label="Antes de entrar">
           <div class="pre-bg">
@@ -1192,6 +1194,11 @@ export class RoomController {
               ${
                 !this.initialPass && !this.wantHost
                   ? `<input id="pre-pass" type="text" maxlength="8" placeholder="Clave de la SUITE (si tiene)" value="${esc(this.passInput)}" autocapitalize="characters" autocomplete="off" />`
+                  : ''
+              }
+              ${
+                isOwner
+                  ? `<label class="pre-notify"><span>Avisar a quienes ya estuvieron</span><input id="pre-notify" type="checkbox" role="switch" ${this.notifyOpen ? 'checked' : ''} /></label>`
                   : ''
               }
               <div class="pre-actions">
@@ -2534,6 +2541,8 @@ export class RoomController {
       } else if (e.target.id === 'pre-pass') {
         this.passInput = e.target.value.toUpperCase();
         e.target.value = this.passInput;
+      } else if (e.target.id === 'pre-notify') {
+        this.notifyOpen = e.target.checked;
       }
     });
     this.prejoinSlot.addEventListener('click', async (e) => {
@@ -2575,6 +2584,7 @@ export class RoomController {
         micOn: false,
         camOn: this._isCamActiveForJoin(),
         wantHost: this.wantHost,
+        notifyOpen: this.notifyOpen,
         precheckedStream: this.previewStream,
         requireMedia: false,
       });

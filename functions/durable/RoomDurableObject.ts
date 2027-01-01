@@ -902,7 +902,8 @@ export class RoomDurableObject {
         meta: room.meta,
       });
       this.broadcastState();
-      if (opening && role === 'host') await this.alertOpen(room, clientId, cleanName);
+      // El anfitrión puede apagar el aviso "La sala se abrió" antes de entrar
+      if (opening && role === 'host' && body.notifyOpen !== false) await this.alertOpen(room, clientId, cleanName);
       else if (!existing && !previous) this.alertHost(room, clientId, cleanName, false);
       return;
     }

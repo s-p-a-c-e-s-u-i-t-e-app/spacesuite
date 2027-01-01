@@ -293,6 +293,7 @@ Apagar cámara|Turn camera off
 Validando cámara…|Checking camera…
 Reintentar cámara|Retry camera
 Entrar a la sala|Join the room
+Avisar a quienes ya estuvieron|Notify people who were here before
 Esperando a que el anfitrión te deje entrar…|Waiting for the host to let you in…
 Salir|Leave
 No pudiste entrar a la sala.|You could not join the room.

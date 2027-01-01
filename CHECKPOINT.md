@@ -3,6 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 En otro chat, empezar por esta sección. Lo de abajo es el historial.
 
+**10.34 (31 dic, el dueño dijo "Pública"): aviso de sala opcional.** En "Antes de entrar", el anfitrión tiene el interruptor "Avisar a quienes ya estuvieron" (encendido cada vez). Apagado, no se manda "La sala se abrió"; los demás avisos no cambian. La invitación de lanzamiento ahora dice que Suite One gratis es hasta 4 personas, 20 minutos por sala. Volver atrás: `7a9aef0` (10.33). Probado con lint y navegador local (el interruptor aparece solo al dueño y manda `notifyOpen: false`); falta probar en 2 celulares que el aviso no llegue.
+
 **10.33 (31 dic, el dueño dijo "Okay hazlo" y luego "publica"): aviso de la próxima reunión.** En la pantalla principal aparece la reunión programada de las próximas 24 h (o que empezó hace menos de 15 min), con botón Entrar. Todo sale del teléfono. Volver atrás: `f6da84f` (10.32). Falta probar en celular: programar una reunión para dentro de unos minutos.
 
 **10.32 (31 dic, el dueño dijo "publicar"): contexto en salas.** Pistas discretas bajo los botones de la entrada. Al terminar una sala: "Volver a entrar a esta sala" y "Compartir esta sala" usan el código y la clave de esa sala. "Programar": reuniones guardadas en el teléfono (sin servidor hasta que alguien entra), con Entrar, Copiar para mandar y Quitar. Falta: recordatorio automático (decidir costo) y probar en celular. Volver atrás: `56be16a` (10.31).
