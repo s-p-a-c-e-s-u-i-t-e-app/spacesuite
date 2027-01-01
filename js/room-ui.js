@@ -2459,7 +2459,9 @@ export class RoomController {
       if (dx < 0 ? from.last : from.first) this._cycleView(dx < 0 ? 1 : -1);
     }, { passive: true });
 
-    this._onUserActivity = () => {
+    this._onUserActivity = (e) => {
+      // En computadora, mover el mouse o usar el teclado regresa los modos de vista
+      if (e.type === 'keydown' || e.pointerType === 'mouse') document.body.classList.remove('views-off');
       if (!document.body.classList.contains('hud-off')) {
         this._resetHudTimer();
       }
