@@ -2,6 +2,14 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (14:10)
+- En vivo: 10.45 en `main`. Volver a 10.44: `f5f3c35`. Fase 3 empezó con tres piezas.
+- **10.45 (el dueño dijo "PUBLICAR"): clave temporal de invitación.** Cada sala de un anfitrión con plan tiene una clave que caduca a las 8 h; si caduca, los invitados ven "La clave de esta sala caducó". "Nueva clave" en Ajustes de la sala (solo con plan); cada cambio queda en la bitácora. La clave de la cuenta (Mi SUITE) sigue sirviendo para enlaces ya compartidos. Servidor: `RoomDurableObject.ts` (`newGuestPass`, `room:key`, `newGuestPass` en host:action). Cliente: `rtc.js`, `room-ui.js`, `sheets.js`.
+- **10.45: comparativa de planes** en la pantalla de planes (tabla: personas, duración, precio).
+- Falta probar en 2 celulares: que el enlace nuevo entre, que caduque a las 8 h y que "Nueva clave" funcione. Textos nuevos solo en español.
+- Pendiente: la clave de la cuenta viaja en `room:joined` a todos los presentes (ya existía; decidir si se corrige).
+- Fase 3 sigue: PiP, códigos que expiran (falta cerrar con la prueba), traducción.
+
 ### RELEVO 1 ene 2027 (13:50)
 - En vivo: 10.44 en `main` (Cloudflare OK). Volver a 10.41: `94e9fdd`. Fases 1 y 2 hechas.
 - El dueño escribe en español; respuestas cortas. Es para todos los dispositivos. Publicar solo cuando él diga "publica".
