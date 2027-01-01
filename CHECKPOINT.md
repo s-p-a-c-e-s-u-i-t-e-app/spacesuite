@@ -2,6 +2,12 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (revisión de 10.45 a 10.48)
+- En vivo: 10.49 en `main`. Volver a 10.48: `43ec6ae`.
+- **10.49 (el dueño pidió revisar y publicar): correcciones.** (1) La clave de 8 h ya caducada se renueva al volver el anfitrión y no se comparte vencida. (2) La clave temporal no queda guardada como clave fija. (3) El dueño vuelve como anfitrión también en salas con código distinto a Mi SUITE. (4) "Nueva clave" actualiza el panel; sin plan vigente se oculta. (5) Ventana flotante: usa pantalla, quien habla u otra cámara, y se cierra al salir.
+- Probado: lint y simulación del Durable Object con base en memoria (roles, claves, caducidad, que el invitado no reciba claves) y pantallas a 360 px. Falta celular real.
+- `dev-server` / `local-ws-hub.ts` y `api/room/[code].ts` no tienen estos cambios; en Cloudflare solo se usa el Durable Object.
+
 ### RELEVO 1 ene 2027 (14:31)
 - En vivo: 10.48 en `main`. Volver a 10.47: `d4da063`.
 - **10.48 (el dueño dijo "pública"): el dueño que vuelve a su sala entra como anfitrión.** Antes, al tocar "Volver a entrar a esta sala" después de cerrar, el dueño caía en "Esperando a que el anfitrión te deje entrar". Ahora `RoomDurableObject.ts` reconoce al dueño por su cuenta (`ownerJoin`) cuando la sala no tiene anfitrión.

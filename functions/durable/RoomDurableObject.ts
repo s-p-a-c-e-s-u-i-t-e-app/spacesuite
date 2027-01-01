@@ -324,13 +324,13 @@ export class RoomDurableObject {
     }
   }
 
-  // Al quedar vacía la sala se olvida la reunión (chat, admitidos y candado)
   private newGuestPass(room: StoredRoomSnapshot): void {
     const bytes = crypto.getRandomValues(new Uint8Array(6));
     room.meta.guestPass = Array.from(bytes, (b) => GUEST_PASS_CHARS[b % GUEST_PASS_CHARS.length]).join('');
     room.meta.guestPassExpiresAt = Date.now() + GUEST_PASS_MS;
   }
 
+  // Al quedar vacía la sala se olvida la reunión (chat, admitidos y candado)
   private forgetMeeting(room: StoredRoomSnapshot): void {
     room.messages = [];
     room.admittedClientIds = [];
@@ -763,9 +763,10 @@ export class RoomDurableObject {
       }
 
       const isOriginalHost = Boolean(room.hostClientId && room.hostClientId === clientId);
-      // El dueño que vuelve a su sala (link "Volver a entrar", sin pedir ser anfitrión) entra como anfitrión
+      // El dueño que vuelve a su sala (link "Volver a entrar", sin pedir ser anfitrión) entra como anfitrión.
+      // Vale para su Mi SUITE y para las salas que él abrió con otro código.
       const ownerJoin =
-        !wantHost && Boolean(account) && !room.meta.hostId && (await findSuiteOwnerId(this.env, room.meta.code)) === account;
+        !wantHost && Boolean(account) && ((await findSuiteOwnerId(this.env, room.meta.code)) || room.ownerUserId) === account;
       let shouldBeHost =
         (!room.meta.hostId && (wantHost || ownerJoin)) ||
         (room.peers.length === 0 && (wantHost || ownerJoin)) ||
@@ -796,11 +797,13 @@ export class RoomDurableObject {
         else room.ownerUserId = user.id;
       }
 
-      if (shouldBeHost && cleanPass && !room.meta.pass) {
+      // La clave temporal nunca se guarda como clave fija de la sala
+      if (shouldBeHost && cleanPass && !room.meta.pass && cleanPass !== room.meta.guestPass) {
         room.meta.pass = cleanPass;
       }
-      // Anfitrión con plan: clave temporal de invitación (se crea una vez; después se renueva con "Nueva clave")
-      if (shouldBeHost && account && !room.meta.guestPass && Number(await passPeers(this.env, account)) > 0) {
+      // Anfitrión con plan: clave temporal de invitación (nueva si no hay o ya caducó; o con "Nueva clave")
+      const keyLive = Boolean(room.meta.guestPass) && Date.now() < (room.meta.guestPassExpiresAt || 0);
+      if (shouldBeHost && account && !keyLive && Number(await passPeers(this.env, account)) > 0) {
         this.newGuestPass(room);
       }
 
@@ -1397,7 +1400,10 @@ export class RoomDurableObject {
         }
       } else if (hostAct === 'newGuestPass') {
         // Solo con plan: el dueño de la sala tiene que tener pase vigente
-        if (!(Number(await passPeers(this.env, room.ownerUserId)) > 0)) return;
+        if (!(Number(await passPeers(this.env, room.ownerUserId)) > 0)) {
+          this.sendWs(ws, { type: 'room:key', pass: '', expiresAt: 0 });
+          return;
+        }
         this.newGuestPass(room);
         await addAuditEvent(this.env as never, 'room', sender.name, `Nueva clave en ${room.meta.code}`);
         this.sendWs(ws, { type: 'room:key', pass: room.meta.guestPass, expiresAt: room.meta.guestPassExpiresAt });

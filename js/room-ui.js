@@ -423,18 +423,23 @@ export class RoomController {
   // Clave para compartir: la temporal si existe. Si no, el anfitrión usa su clave de cuenta;
   // un invitado comparte solo la clave con la que entró (nunca la de su propia cuenta).
   _invitePass(st = this.engine.state) {
-    if (st.guestKey?.pass) return st.guestKey.pass;
+    const key = st.guestKey;
+    if (st.self?.role === 'host' && key?.pass && Date.now() < key.expiresAt) return key.pass;
     if (st.self?.role === 'host') return st.meta?.pass || this.user?.suitePass || this.initialPass || undefined;
     return this.initialPass || undefined;
   }
 
   // Ventana flotante: muestra el video principal de la sala encima de otras apps
   async _togglePip() {
-    const v = this.stageVidEl;
+    // Pantalla transmitida; si no hay, quien habla; si no, otra cámara encendida; al final la propia
+    const v = [
+      this.stageVidEl,
+      ...['.ss-ctile.is-speaking:not(.is-self)', '.ss-ctile.is-live:not(.is-self)', '.ss-ctile.is-live'].map((s) => this.mountEl.querySelector(`${s} video`)),
+    ].find((el) => el && !el.hidden && el.srcObject && el.videoWidth > 0) || this.stageVidEl;
     if (!document.pictureInPictureEnabled || !v?.requestPictureInPicture) return this.showToast('Tu navegador no muestra ventana flotante');
     try {
       if (document.pictureInPictureElement) return await document.exitPictureInPicture();
-      if (!v.srcObject) return this.showToast('Aún no hay video para mostrar');
+      if (!v.srcObject || !v.videoWidth) return this.showToast('Aún no hay video para mostrar');
       await v.requestPictureInPicture();
     } catch {
       this.showToast('No se pudo abrir la ventana flotante');
@@ -1977,7 +1982,7 @@ export class RoomController {
       sheetSig += `|${st.self?.status}|${st.waiting.length}|${st.self?.handRaised}|${this.prefs.mirror}|${st.self?.camOn}|${st.self?.micOn}|${st.self?.micHeld}|${this.editingName}|${st.self?.name}|${this.nameInput}|${Boolean(getStoredAvatar(''))}`;
     } else if (this.sheet === 'suite') {
       sheetSig += `|${st.peers.map((p) => `${p.peerId}${p.micOn}${p.camOn}${p.status}${p.micHeld}${p.camAsked}`).join()}`;
-      sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}`;
+      sheetSig += `|${this.viewMode}|${this.fitContain}|${this.prefs.orientation}|${st.facingMode}|${st.meta?.locked}|${st.meta?.waitingRoom}|${st.meta?.pause}|${st.meta?.audioOff}|${st.meta?.emitterPeerId}|${st.peers.length}|${st.waiting.map((w) => w.peerId).join(',')}|${this.suiteTab}|${this.prefs.mirror}|${this.chatSettings.fontSize}|${this.chatSettings.accent}|${this.silentMode}|${this.subtitlesActive}|${st.waiting.length}|${isRoomFull}|${st.self?.role}|${this.user?.role}|${st.guestKey?.pass || ''}`;
     } else if (this.sheet === 'invite') {
       sheetSig += `|${currentCode}|${currentPass}`;
     } else if (this.sheet === 'leave-confirm') {
@@ -3243,7 +3248,6 @@ export class RoomController {
           this.engine.hostAction('audioOff', { value: !meta?.audioOff });
         } else if (modAct === 'newKey') {
           this.engine.hostAction('newGuestPass');
-          this.showToast('Clave nueva lista');
         } else if (modAct === 'endRoom') {
           this._setSheet('leave-confirm');
         }
@@ -3409,6 +3413,7 @@ export class RoomController {
 
   destroy() {
     this._destroyed = true;
+    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
     document.removeEventListener('click', this._firstTap, true);
     this.camAskEl?.remove();
     this.pauseEl?.remove();
