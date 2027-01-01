@@ -868,5 +868,18 @@ Entra con Google usando el correo de arriba.|Sign in with Google using the email
 Actualizar app · v{}|Update app · v{}
 Pedir ayuda|Get help
 Esta cuenta recibió un plan hace menos de 10 minutos. ¿Sumar OTRO de todos modos?|This account got a plan less than 10 minutes ago. Add ANOTHER one anyway?
+Clave de invitación|Invitation key
+Nueva clave|New key
+Caduca a las {}|Expires at {}
+Caducó: pulsa Nueva clave|Expired: tap New key
+La anterior deja de servir ya|The previous one stops working now
+Clave nueva lista|New key ready
+La clave de esta sala caducó. Pide una nueva al anfitrión.|This room's key expired. Ask the host for a new one.
+Precio MXN|Price MXN
+Precio|Price
+Hasta 10|Up to 10
+Hasta 20|Up to 20
+Compartir esta sala|Share this room
+Volver a entrar a esta sala|Rejoin this room
 `;
 export const PAIRS = T.trim().split('\n').map((l) => l.split('|'));
