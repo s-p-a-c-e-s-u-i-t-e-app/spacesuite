@@ -2,6 +2,13 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (13:50)
+- En vivo: 10.44 en `main` (Cloudflare OK). Volver a 10.41: `94e9fdd`. Fases 1 y 2 hechas.
+- El dueño escribe en español; respuestas cortas. Es para todos los dispositivos. Publicar solo cuando él diga "publica".
+- Falta comprobar en celular y computadora: borde en quien habla; modos de vista se ocultan y regresan; chat no tapa video (y teclado en celular); Admin en Cuenta > Administrador, correos tapados; "Sala" en vez de "Suite".
+- Fase 3 (sin empezar): PiP, comparativa de planes, códigos que expiran, traducción.
+- Fecha límite 29 ene: crear en Cloudflare `CLIP_ONE_REG` $109, `CLIP_X_REG` $159, `CLIP_DELUXE_REG` $229. Revisar `GEMINI_API_KEY`.
+
 **10.44 (1 ene, el dueño dijo "publica"; incluye 10.42 y 10.43; volver atrás: `94e9fdd`): nombres y azul.** "Sala" = la reunión; "Suite" = marca y planes. Un solo azul fuerte (#1F3FD1) en theme.css. No se tocaron términos, privacidad, MEN ni el correo de lanzamiento.
 
 **10.43 (publicada con la 10.44) (1 ene): Admin en vista propia.** Sale de las pestañas de la sala; entra desde Cuenta > Administrador, a pantalla completa. Probado en navegador simulado con datos falsos. Fase 2 pendiente: colores y nombres.
