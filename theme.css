@@ -1195,3 +1195,9 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
 
 /* 10.56: varias personas fijadas en cuadrícula */
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo.mode-multi .ss-ctile.is-spotlight { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; display: grid !important; min-height: 0; }
+
+/* Ajustes de capas: la fila de vistas se desliza si no cabe, y la cuadrícula deja espacio para ella */
+body #room-root #ui .ss-seg { max-width: calc(100vw - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; }
+body #room-root #ui .ss-seg::-webkit-scrollbar { display: none; }
+body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
+:root:not(#a#b#c) #room-root #ss-workspace.mode-grid:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding-bottom: calc(var(--dockh, 110px) - var(--B) + 64px) !important; }
