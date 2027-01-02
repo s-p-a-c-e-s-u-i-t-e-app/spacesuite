@@ -122,7 +122,6 @@ Antes de bajar `.ui`, `.top` y `.ctl` de 20 a 10 se revisaron los niveles 10 a 1
 
 Capas de avisos y diálogos llevadas a la escala de 5 niveles. Sin tocar barras (20) ni paneles.
 
-- Diálogos y bloqueos a 100: `.ss-update-banner` (styles.css), `.ss-confirm`, `.ss-camask`, `.ss-pause`, `#ss-miplan` (`2147483000`, `2147482000`, `2147483001` → 100).
-- Pantallas completas y visor a 100: `body .sc`, `.ss-lightbox`, `.ss-shot` (`100000`, `99999` → 100). Si una confirmación queda detrás de una de estas pantallas, revisar el orden en el DOM.
+- Diálogos y bloqueos dentro del nivel 100, con número propio para que nunca empaten (el mayor queda arriba): `.sc` 100 (base), `.ss-shot` 101, `.ss-lightbox` 102, `.ss-update-banner` 103, `.ss-confirm` 104, `.ss-pause` 105, `.ss-camask` 106, `#ss-miplan` 107.
 - Aviso rápido `#ss-msg-banner` a 60 (nivel de avisos), antes 99999.
 - Pendiente: `body .sheet.admin-sheet` sigue en 200 (debería ir a 42 con las hojas) y las barras `.ui`, `.top`, `.ctl` siguen en 20 hasta probar en celular.
