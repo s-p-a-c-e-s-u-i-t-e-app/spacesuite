@@ -422,7 +422,9 @@ export class RoomEngine {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
         const text = json.error || 'El video no respondió';
-        this._emit({ mediaNotice: text });
+        // Una bajada fallida (p. ej. pista ya cambiada por el otro) la reintenta sola el motor:
+        // no se muestra como aviso rojo.
+        if (op !== 'pull') this._emit({ mediaNotice: text });
         throw new Error(text);
       }
       return json;
