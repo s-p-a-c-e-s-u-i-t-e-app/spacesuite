@@ -2,6 +2,14 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.53)
+- En vivo: 10.53 en `main` (el dueño dijo "Publica"). Volver a 10.52: `c77eabd`.
+- Vistas: Destacado sin cuadros tapados, Panorama en franjas al estar vertical, Cuadrícula sin hueco (`room-ui.js`, `theme.css`).
+- Al registrarse: permiso de ubicación (o ciudad / código postal). Se guarda ciudad, estado y país; las coordenadas van a BigDataCloud y no se guardan. El panel lo muestra por cuenta (`js/zone-ask.js`, `user_zones`). Términos y privacidad al día.
+- Mis redes (X, Telegram, WhatsApp): al registrarse, antes de entrar y en Cuenta; iconos sobre el video. WhatsApp empieza apagado (`js/socials.js`, `user_socials`). NEXO se agrega cuando tenga enlace de perfil.
+- Corregido: `/api/auth/zone`, `/api/admin/usage` y `/api/admin/launch-mail` no estaban conectados en `workers/app.ts` (en vivo daban error).
+- Pendiente: prueba en celular; sala 30+ con modo de prueba; modo Soporte; correos automáticos; KI guardar y grabar; chat solo abajo; modos de vista nuevos.
+
 ### RELEVO 2 ene 2027 (01:27)
 - 10.52 EN VIVO en main (el dueño dijo "Publica"):  el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
 - Pendiente: chat solo abajo (ver captura); modos de vista nuevos (falta texto del otro chat).
