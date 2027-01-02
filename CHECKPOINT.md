@@ -2,6 +2,10 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.59, SIN PUBLICAR, falta "publica"; en vivo sigue 10.58: `19f012c`)
+- Rama `arreglos-nombre-transmitir-sala`. (1) El nombre que quedaba bajo la fila de vistas sube solo (`js/dock-space.js`). (2) Transmitir/Pantalla queda solo en la barra de abajo, se quitó de la fila de vistas (`room-ui.js`). (3) En Sala, texto bajo Escenario, Reportar y Sacar; la X cambia por icono de persona (`sheets.js`, `icons.js`, `theme.css`).
+- Probado con dos celulares simulados en vertical, Cuadrícula. Falta celular real, horizontal y otras vistas.
+
 ### RELEVO 2 ene 2027 (10.58, EN VIVO, el dueño dijo "publica"; volver a 10.57: `83a1927`)
 - Unión de `fix-camaras-capas` (sobre capas-destacado) con main 10.57. Incluye: aviso rojo "not_found_track_error" ya no se muestra (el motor reintenta solo; `js/rtc.js`); nombre de la persona sobre la barra de botones en Cuadrícula y Completa (`theme.css`); KI en el chat con pulsación, luz y confirmaciones (de `ki-10.57`); paso de capas (chat a nivel de paneles, fila de vistas con desliz, Destacado/Completa/Carrusel a todo el ancho).
 - Conflictos resueltos en `theme.css` conservando ambos lados (10.57 de main y capas).

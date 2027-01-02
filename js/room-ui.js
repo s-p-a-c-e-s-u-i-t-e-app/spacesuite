@@ -1929,7 +1929,6 @@ export class RoomController {
         ${viewBtn('talk', 'Orador', fill('<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 4-7 8-7s7.500 2.500 8 7z"/>'))}
         ${viewBtn('cinema', 'Filas', fill('<rect x="3" y="3" width="18" height="5" rx="1.5"/><rect x="3" y="9.5" width="18" height="5" rx="1.5"/><rect x="3" y="16" width="18" height="5" rx="1.5"/>'))}
         ${viewBtn('carousel', 'Carrusel', fill('<rect x="6" y="3" width="12" height="14" rx="2.5"/><circle cx="8" cy="20" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/>'))}
-        ${canBroadcast() || isSelfEmitter ? `<button type="button" class="ss-view ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener' : 'Transmitir'}">${iconScreenShare()}<span>${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir'}</span></button>` : ''}
         </div>
         <button type="button" class="ss-view ss-rx" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
       </div>`;

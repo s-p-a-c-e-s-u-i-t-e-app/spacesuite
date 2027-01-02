@@ -333,3 +333,7 @@ export const S_MARK = '<svg class="ss-smark" viewBox="0 0 512 512" aria-hidden="
 export function iconChevronDown() {
   return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 }
+
+export function iconExpel() {
+  return '<svg viewBox="0 0 24 24" fill="#fff" stroke="none" aria-hidden="true"><circle cx="9.5" cy="8" r="4.2"/><path d="M1.8 21c.5-4.6 3.6-7 7.7-7s7.2 2.4 7.7 7z"/><rect x="15.5" y="9.3" width="7.5" height="2.6" rx="1.3"/></svg>';
+}

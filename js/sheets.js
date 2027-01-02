@@ -11,6 +11,7 @@ import {
   iconBell,
   iconBroadcastPro,
   iconClose,
+  iconExpel,
   iconFlag,
   iconDownload,
   iconLoop,
@@ -1676,17 +1677,17 @@ export function renderRoomSheetHtml(sheet, ctx) {
                   <div class="ss-acts">
                   ${
                     isHost
-                      ? `<button type="button" class="orb sm ${isEmitting ? 'active-mint' : ''}" aria-pressed="${isEmitting}" data-grant-emitter="${isEmitting ? '' : esc(p.peerId)}" title="${isEmitting ? 'Quitar escenario' : 'Dar escenario'}" aria-label="Escenario">${iconBroadcastPro(isEmitting)}</button>`
+                      ? `<button type="button" class="orb sm ${isEmitting ? 'active-mint' : ''}" aria-pressed="${isEmitting}" data-grant-emitter="${isEmitting ? '' : esc(p.peerId)}" title="${isEmitting ? 'Quitar escenario' : 'Dar escenario'}" aria-label="Escenario">${iconBroadcastPro(isEmitting)}<em>Escenario</em></button>`
                       : ''
                   }
                   ${
                     !isMe
-                      ? `<button type="button" class="orb sm" data-report="${esc(p.peerId)}" data-report-name="${esc(p.name)}" title="Reportar" aria-label="Reportar a ${esc(p.name)}">${iconFlag()}</button>`
+                      ? `<button type="button" class="orb sm" data-report="${esc(p.peerId)}" data-report-name="${esc(p.name)}" title="Reportar" aria-label="Reportar a ${esc(p.name)}">${iconFlag()}<em>Reportar</em></button>`
                       : ''
                   }
                   ${
                     isHost && !isMe
-                      ? `<button type="button" class="orb sm rm ${kickArmedId === p.peerId ? 'arm' : ''}" data-kick="${esc(p.peerId)}" data-kick-name="${esc(p.name)}" aria-label="Quitar">${iconClose()}</button>`
+                      ? `<button type="button" class="orb sm rm ${kickArmedId === p.peerId ? 'arm' : ''}" data-kick="${esc(p.peerId)}" data-kick-name="${esc(p.name)}" aria-label="Sacar de la sala">${iconExpel()}<em>${kickArmedId === p.peerId ? '¿Seguro?' : 'Sacar'}</em></button>`
                       : ''
                   }
                   </div>

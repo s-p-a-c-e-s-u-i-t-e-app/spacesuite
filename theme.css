@@ -1218,3 +1218,7 @@ body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
 
 /* Nombre de la persona: sobre la barra de botones, no debajo (Cuadrícula y Completa; en Enfoque la tira queda arriba de la barra) */
 body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) .ss-ctile:not(.is-low) .ss-ctile-name { bottom: calc(var(--dockh, 110px) + 4px) !important; }
+
+/* 10.59: en Sala, cada icono de persona lleva su texto */
+:root:not(#a#b#c) body .sheet .ss-prow .ss-acts .orb.sm { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: auto !important; border-radius: 14px; }
+.ss-prow .ss-acts .orb em { font: 400 .68rem var(--sys); font-style: normal; color: #fff; }

@@ -579,6 +579,8 @@ Anfitrión|Host
 Escenario|Stage
 Quitar escenario|Remove from stage
 Dar escenario|Give stage
+Sacar|Remove
+Sacar de la sala|Remove from room
 Reportar|Report
 Reportar a {}|Report {}
 Solo lo ve la administración. La otra persona no recibe aviso.|Only the admins see it. The other person is not notified.
