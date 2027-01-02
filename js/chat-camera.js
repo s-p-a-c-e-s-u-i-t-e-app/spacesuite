@@ -112,7 +112,7 @@ export function openCamera({ onSend, toast, file = null }) {
   root.innerHTML = `<header><button type="button" data-c="close" aria-label="Cerrar">${X}</button><b></b><button type="button" data-c="flip" aria-label="Voltear cámara">${FLIP}</button></header>
     <div class="ss-shot-stage"><canvas></canvas><video class="ss-shot-play" playsinline controls hidden></video><svg class="ss-shot-ring" viewBox="0 0 100 100" aria-hidden="true"><rect x="1" y="1" width="98" height="98" rx="34" pathLength="100"/></svg></div>
     <p class="ss-shot-note" aria-live="polite"></p>
-    <div class="ss-shot-filters">${FILTERS.map(([id, name]) => `<button type="button" data-f="${id}" aria-pressed="${id === 'natural'}"><i class="f-${id}"></i><span>${name}</span></button>`).join('')}</div>
+    <div class="ss-shot-filters">${FILTERS.map(([id, name]) => `<button type="button" data-f="${id}" aria-pressed="${id === 'natural'}"><canvas class="f-thumb f-${id}" data-fid="${id}" width="96" height="96" aria-hidden="true"></canvas><span>${name}</span></button>`).join('')}</div>
     <nav class="ss-shot-modes"><button type="button" data-m="photo">Foto</button><button type="button" data-m="video">Video</button><button type="button" data-m="note">Cápsula</button></nav>
     <div class="ss-shot-shoot"><button type="button" data-c="shoot" aria-label="Capturar"><i></i></button></div>
     <div class="ss-shot-send" hidden><button type="button" data-c="again">Repetir</button><button type="button" data-c="send">Enviar</button></div>`;
@@ -134,6 +134,7 @@ export function openCamera({ onSend, toast, file = null }) {
   let recorder = null;
   let recTimer = 0;
   let frame = 0;
+  let thumbTick = 0;
   let playUrl = '';
   let closed = false;
   let sending = false;
@@ -147,6 +148,10 @@ export function openCamera({ onSend, toast, file = null }) {
       const opts = { filter, mirror: !file && facing === 'user', square: mode === 'note', max: mode === 'photo' || still ? 1280 : mode === 'note' ? 480 : 854 };
       if (still) paint(canvas, still, opts);
       else paint(canvas, source, opts);
+      // Miniaturas con la vista real; se repintan cada 10 cuadros para no cargar el celular
+      if (!still && !file && ++thumbTick % 10 === 0) {
+        root.querySelectorAll('.f-thumb').forEach((c) => paint(c, source, { filter: c.dataset.fid, mirror: facing === 'user', square: true, max: 96 }));
+      }
     }
     frame = requestAnimationFrame(draw);
   };

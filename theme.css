@@ -893,8 +893,8 @@ body #chatp .capsula { position: relative; width: 168px; height: 168px; padding:
 .ss-shot-note { min-height: 1.2em; margin: 0; text-align: center; }
 .ss-shot-filters { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; flex: none; }
 .ss-shot-filters button { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; min-width: 60px; font-size: .68rem; }
-.ss-shot-filters i { width: 40px; height: 40px; border-radius: 36%; border: 2px solid transparent; background: linear-gradient(140deg, #8b93a7, #3a4153); }
-.ss-shot-filters [aria-pressed="true"] i { border-color: #fff; }
+.ss-shot-filters i, .ss-shot-filters .f-thumb { width: 40px; height: 40px; border-radius: 50%; border: 2px solid transparent; background: linear-gradient(140deg, #8b93a7, #3a4153); object-fit: cover; }
+.ss-shot-filters [aria-pressed="true"] i, .ss-shot-filters [aria-pressed="true"] .f-thumb { border-color: #fff; }
 .ss-shot-filters .f-seda { background: linear-gradient(140deg, #ffd9cc, #a97c7c); }
 .ss-shot-filters .f-cine { background: linear-gradient(140deg, #0e6f86, #c9772f); }
 .ss-shot-filters .f-oro { background: linear-gradient(140deg, #ffd27a, #a65a14); }
@@ -928,7 +928,7 @@ body .sheet .ss-tiles { display: grid; grid-template-columns: repeat(4, minmax(0
 body #modal .sheet .ss-tiles .ss-tile, body #room-root .sheet .ss-tiles .ss-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border: 1px solid transparent; border-radius: 16px !important; background: none; color: #fff; font: 400 0.72rem var(--sys); letter-spacing: 0 !important; text-transform: none; text-align: center; text-decoration: none; cursor: pointer; }
 body .sheet .ss-tiles .ss-tile svg.ssi { width: 26px; height: 26px; margin: 0; fill: none !important; stroke: currentColor; }
 body .sheet .ss-tiles .ss-tile svg.ssi * { fill: none !important; }
-body #modal .sheet .ss-tiles .ss-tile.on, body #room-root .sheet .ss-tiles .ss-tile.on { border-color: var(--azul-linea); background: rgba(31, 63, 209, 0.55); }
+body #modal .sheet .ss-tiles .ss-tile.on, body #room-root .sheet .ss-tiles .ss-tile.on { border-color: var(--azul-linea); background: none; }
 .ss-yo { display: flex; align-items: center; gap: 12px; flex: none; margin: 0 0 8px; }
 .ss-yo > div { flex: 1; min-width: 0; }
 body .sheet .ss-yo h2 { margin: 0; padding: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
@@ -1103,3 +1103,6 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 .pl-cmp th, .pl-cmp td { padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); text-align: center; }
 .pl-cmp tbody th { text-align: left; font-weight: 400; color: rgba(255, 255, 255, 0.7); }
 .pl-cmp thead th { font-weight: 600; }
+
+/* Chat: sin desenfocar la cámara detrás */
+body #chatp, body #chatp:not(.is-embedded), body #room-root #chatp, body #room-root #chatp:not(.is-embedded) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

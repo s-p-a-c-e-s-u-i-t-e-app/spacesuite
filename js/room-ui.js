@@ -430,12 +430,16 @@ export class RoomController {
   }
 
   // Ventana flotante: muestra el video principal de la sala encima de otras apps
-  async _togglePip() {
-    // Pantalla transmitida; si no hay, quien habla; si no, otra cámara encendida; al final la propia
-    const v = [
+  // Pantalla transmitida; si no hay, quien habla; si no, otra cámara encendida; al final la propia
+  _pipTarget() {
+    return [
       this.stageVidEl,
       ...['.ss-ctile.is-speaking:not(.is-self)', '.ss-ctile.is-live:not(.is-self)', '.ss-ctile.is-live'].map((s) => this.mountEl.querySelector(`${s} video`)),
     ].find((el) => el && !el.hidden && el.srcObject && el.videoWidth > 0) || this.stageVidEl;
+  }
+
+  async _togglePip() {
+    const v = this._pipTarget();
     if (!document.pictureInPictureEnabled || !v?.requestPictureInPicture) return this.showToast('Tu navegador no muestra ventana flotante');
     try {
       if (document.pictureInPictureElement) return await document.exitPictureInPicture();
@@ -2410,6 +2414,10 @@ export class RoomController {
         if (this.stageVidEl?.srcObject && this.stageVidEl.paused) {
           this.stageVidEl.play().catch(() => {});
         }
+      } else if (document.visibilityState === 'hidden' && this.engine.state.status === 'connected' && !document.pictureInPictureElement) {
+        // Al salir de la app, la sala sigue en una ventana flotante si el navegador lo permite
+        const v = this._pipTarget();
+        if (document.pictureInPictureEnabled && v?.srcObject && v.videoWidth > 0) v.requestPictureInPicture().catch(() => {});
       }
     };
     document.addEventListener('visibilitychange', this._onVisibilityChange);
