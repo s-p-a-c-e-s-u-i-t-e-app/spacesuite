@@ -387,7 +387,7 @@ body .shr > button { display: flex; flex-direction: column; align-items: center;
 body .shr > button svg { width: 36px !important; height: 36px !important; color: #fff !important; }
 body .shr > button span { font-size: 0.68rem !important; letter-spacing: 0.02em !important; }
 /* El chat cubre la barra de botones mientras está abierto: nada encimado a medias */
-body #chatp:not(.is-embedded) { z-index: 60; }
+body #chatp:not(.is-embedded) { z-index: 30; } /* 10.57: nivel de paneles (antes 60); sigue encima de las barras (20) */
 @media (max-width: 699px) and (min-height: 501px) { body #chatp:not(.is-embedded) { bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; } }
 @media (max-height: 500px), (min-width: 700px) { body #chatp:not(.is-embedded) { bottom: calc(var(--ico) + 52px + env(safe-area-inset-bottom, 0px)) !important; } }
 
@@ -1205,3 +1205,16 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
   :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: 100px !important; }
   :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: 100px !important; }
 }
+/* Ajustes de capas: la fila de vistas se desliza si no cabe, y la cuadrícula deja espacio para ella */
+body #room-root #ui .ss-seg { max-width: calc(100vw - 24px); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; justify-content: flex-start; }
+body #room-root #ui .ss-seg::-webkit-scrollbar { display: none; }
+body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
+:root:not(#a#b#c) #room-root #ss-workspace.mode-grid:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding-bottom: calc(var(--dockh, 110px) - var(--B) + 64px) !important; }
+
+/* Destacado, Completa y Carrusel: la página ocupa todo el ancho; antes se encogía a las miniaturas y la persona principal quedaba en una franja */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page,
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo #ss-carousel-track > .ss-carousel-page,
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel #ss-carousel-track > .ss-carousel-page { width: 100% !important; min-width: 100%; }
+
+/* Nombre de la persona: sobre la barra de botones, no debajo (Cuadrícula y Completa; en Enfoque la tira queda arriba de la barra) */
+body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) .ss-ctile:not(.is-low) .ss-ctile-name { bottom: calc(var(--dockh, 110px) + 4px) !important; }

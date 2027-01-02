@@ -2,6 +2,12 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.58, EN VIVO, el dueño dijo "publica"; volver a 10.57: `83a1927`)
+- Unión de `fix-camaras-capas` (sobre capas-destacado) con main 10.57. Incluye: aviso rojo "not_found_track_error" ya no se muestra (el motor reintenta solo; `js/rtc.js`); nombre de la persona sobre la barra de botones en Cuadrícula y Completa (`theme.css`); KI en el chat con pulsación, luz y confirmaciones (de `ki-10.57`); paso de capas (chat a nivel de paneles, fila de vistas con desliz, Destacado/Completa/Carrusel a todo el ancho).
+- Conflictos resueltos en `theme.css` conservando ambos lados (10.57 de main y capas).
+- Falta probar en 2 celulares: cambiar de vista con otro participante, nombre visible en Cuadrícula/Completa, botón KI y confirmaciones.
+- Ramas de trabajo ya cubiertas: `capas-*`, `ki-10.57`, `fix-camaras-capas`. No unir `ki-10.57` de nuevo.
+
 ### RELEVO 2 ene 2027 (10.57, EN VIVO, el dueño dijo "Publica"; volver a 10.56: `79c299c`)
 - Rama `fix-destacado-pip` sobre main 79c299c. Causa de la franja en Destacado (y de Completa/Carrusel mal): `index.html` obliga a `.ss-ctile` a relative, 100% y flex con `!important`; las vistas nuevas no lo vencían. Corregido en `theme.css`. La ventana flotante automática ya no usa la cámara propia y se cierra al regresar (`room-ui.js`).
 - Medido en navegador simulado (412x915 y 915x412), sin celular real.
