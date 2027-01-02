@@ -536,6 +536,11 @@ export class RoomController {
     this._renderAll();
   }
 
+  // El botón KI del chat abre el panel de KI
+  _bindKI() {
+    document.addEventListener('ss:open-ki', () => { if (!this.sheet) this._setSheet('superkey'); });
+  }
+
   _stepCarousel(step) {
     const order = this._carouselOrder || [];
     if (order.length < 2) return;
@@ -2519,6 +2524,7 @@ export class RoomController {
       this._resumeStageAudio();
     };
     this.rootEl.addEventListener('pointerdown', this._onUserGestureAudio, { passive: true });
+    this._bindKI();
     this.rootEl.addEventListener('keydown', this._onUserGestureAudio);
 
     // Single tap on workspace toggles HUD visibility

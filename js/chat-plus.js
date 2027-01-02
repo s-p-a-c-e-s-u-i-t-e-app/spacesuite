@@ -7,6 +7,7 @@ const LANGS = [['es', 'Español'], ['en', 'Inglés'], ['pt', 'Portugués'], ['fr
 const PLACE = /^Mi ubicación: https:\/\/maps\.google\.com\/\?q=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)$/;
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
+  ki: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#0b0f1c" stroke="#1f3fd1" stroke-width="1"/><text x="12" y="15.6" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="300" fill="#fff">ki</text></svg>',
   mic: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   globe: icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
   cam: icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
@@ -220,6 +221,15 @@ export function initChatPlus(hud) {
   };
   const write = (text) => { input.value = text.slice(0, 500); input.dispatchEvent(new Event('input', { bubbles: true })); };
 
+  // KI: primer botón del chat; al tocarlo se pulsa, se ilumina el cuadro y abre el panel de KI
+  tool(ICONS.ki, 'KI', (label) => {
+    const btn = label.parentElement;
+    btn.classList.remove('ki-pulse'); void btn.offsetWidth; btn.classList.add('ki-pulse');
+    form.classList.add('ki-on');
+    window.setTimeout(() => form.classList.remove('ki-on'), 1400);
+    closeTray();
+    document.dispatchEvent(new CustomEvent('ss:open-ki'));
+  });
   tool(ICONS.photo, 'Galería', () => { closeTray(); target = [hud.chatTarget, hud.replyId]; picked.click(); });
   let stop = null;
   tool(ICONS.mic, 'Dictar', (label) => {
