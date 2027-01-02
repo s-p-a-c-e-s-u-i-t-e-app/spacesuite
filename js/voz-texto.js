@@ -24,49 +24,82 @@ export function dictate(field, { onState, onHelp }) {
     onHelp(`Este teléfono no permite dictar aquí. ${KEYBOARD}`);
     return null;
   }
-  const before = field.value.trim() ? `${field.value.trim()} ` : '';
-  let heard = false;
-  let failed = false;
   // La llamada y el dictado no pueden usar el micrófono a la vez: se presta mientras dictas
   window.__ssMic?.hold();
-  const rec = new Speech();
-  rec.lang = uiLang() === 'en' ? 'en-US' : 'es-MX';
-  rec.interimResults = true;
-  rec.continuous = true;
-  let quiet = window.setTimeout(() => rec.stop(), 8000);
-  rec.onresult = (e) => {
-    heard = true;
-    field.value = (before + Array.from(e.results, (r) => r[0].transcript).join('')).slice(0, 500);
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    window.clearTimeout(quiet);
-    quiet = window.setTimeout(() => rec.stop(), 4000);
+  // En Android el modo continuo repite palabras: se escucha por frases y se vuelve a abrir
+  const android = /Android/i.test(navigator.userAgent);
+  const hint = field.placeholder;
+  let text = field.value.trim();
+  let rec = null;
+  let heard = false;
+  let stopped = false;
+  let busyTries = 0;
+  let quiet = 0;
+  let closed = false;
+  const join = (more) => [text, more.trim()].filter(Boolean).join(' ').slice(0, 500);
+  const stop = () => {
+    stopped = true;
+    if (rec) rec.stop();
+    else done();
   };
-  rec.onerror = (e) => {
-    if (e.error === 'aborted') return;
-    failed = true;
-    onHelp(ERRORS[e.error] || `No pude escucharte. ${KEYBOARD}`);
+  const wait = (ms) => {
+    window.clearTimeout(quiet);
+    quiet = window.setTimeout(stop, ms);
   };
   const done = () => {
+    if (closed) return;
+    closed = true;
     window.clearTimeout(quiet);
+    field.placeholder = hint;
     window.__ssMic?.release();
     onState(false);
   };
-  rec.onend = () => {
-    if (!heard && !failed) onHelp(`No llegó ninguna palabra. ${KEYBOARD}`);
-    done();
+  const listen = () => {
+    if (stopped) return done();
+    let phrase = '';
+    let retry = false;
+    rec = new Speech();
+    rec.lang = uiLang() === 'en' ? 'en-US' : 'es-MX';
+    rec.interimResults = true;
+    rec.continuous = !android;
+    rec.onresult = (e) => {
+      heard = true;
+      phrase = Array.from(e.results, (r) => r[0].transcript).join(android ? ' ' : '');
+      field.value = join(phrase);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      wait(6000);
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'aborted' || e.error === 'no-speech') return;
+      // El micrófono de la llamada tarda un instante en soltarse: se reintenta
+      if (e.error === 'audio-capture' && busyTries < 2) {
+        busyTries += 1;
+        retry = true;
+        return;
+      }
+      stopped = true;
+      onHelp(ERRORS[e.error] || `No pude escucharte. ${KEYBOARD}`);
+    };
+    rec.onend = () => {
+      text = join(phrase);
+      if (!stopped) return void window.setTimeout(listen, retry ? 400 : 60);
+      if (!heard) onHelp(`No llegó ninguna palabra. ${KEYBOARD}`);
+      done();
+    };
+    try {
+      rec.start();
+    } catch {
+      stopped = true;
+      onHelp(`No se pudo iniciar el dictado. ${KEYBOARD}`);
+      done();
+    }
   };
-  try {
-    rec.start();
-  } catch {
-    onHelp(`No se pudo iniciar el dictado. ${KEYBOARD}`);
-    done();
-    return null;
-  }
+  listen();
+  if (closed) return null;
+  field.placeholder = 'Escuchando… habla';
+  wait(8000);
   onState(true);
-  return () => {
-    heard = true;
-    rec.stop();
-  };
+  return stop;
 }
 
 // Servicio externo gratuito (MyMemory). Devuelve el texto traducido o lanza el motivo.

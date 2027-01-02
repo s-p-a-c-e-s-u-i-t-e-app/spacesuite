@@ -290,6 +290,12 @@ El participante salió · volviendo al chat de sala|Participant left · back to 
 Cuadrícula|Grid
 Destacado|Spotlight
 Panorama|Panorama
+Mosaico|Mosaic
+Completa|Full
+Orador|Speaker
+Filas|Rows
+Un momento|One moment
+Responder|Reply
 Un toque: botones · Dos: barra · Desliza: cambia la vista|One tap: buttons · Two: bar · Swipe: change view
 Sin acceso a cámara ni micrófono · podrás participar en el chat en vivo.|No camera or mic access · you can still use the live chat.
 Sin cámara ni micrófono disponible · podrás ver la llamada y usar el chat.|No camera or mic available · you can watch the call and use chat.

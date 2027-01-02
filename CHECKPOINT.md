@@ -2,6 +2,10 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.53)
+- 10.53 (el dueño dijo "Publica"): cámaras sin recorte con acomodo automático (captura 960x720), vistas Completa y Orador (Panorama pasa a Filas), horizontal esconde barras a los 4 s, mensajes sobre el video con respuesta rápida, dictado sin repetidos y con reintento. Montado sobre 10.52. Volver a 10.52: `c77eabd`.
+- Probado: sintaxis y medidas simuladas. Falta celular real.
+
 ### RELEVO 2 ene 2027 (01:27)
 - 10.52 EN VIVO en main (el dueño dijo "Publica"):  el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
 - Pendiente: chat solo abajo (ver captura); modos de vista nuevos (falta texto del otro chat).

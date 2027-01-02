@@ -1106,3 +1106,61 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 
 /* Chat: sin desenfocar la cámara detrás */
 body #chatp, body #chatp:not(.is-embedded), body #room-root #chatp, body #room-root #chatp:not(.is-embedded) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ===== 10.53: cámaras completas, vistas nuevas, chat flotante ===== */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { position: relative; padding: 4px 0 calc(var(--dockh, 110px) - var(--B) + 4px) !important; background: #000; transition: padding .2s; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) .ss-ctile video { object-fit: contain; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) .ss-ctile .ss-ctile-name { bottom: 6px !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) .ss-ctile .ss-ctile-av { margin-bottom: 0 !important; }
+
+/* Destacado y Orador: uno grande y tira abajo */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { display: flex !important; flex-direction: row !important; align-items: flex-end; gap: 4px !important; overflow-x: auto; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 84px; height: 96px; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spotlight) video { object-fit: cover; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { position: absolute; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 104px); height: auto; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { bottom: calc(var(--dockh, 110px) - var(--B) + 4px); }
+
+/* Completa: la otra persona entera y tú en ventanita (tócala para cambiar) */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile { position: absolute; display: none; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { display: grid; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 4px); }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { display: grid; z-index: 3; right: 10px; top: 4px; width: 88px; height: 118px; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 14px !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip video { object-fit: cover; }
+
+/* Horizontal: sin botones encima, toda la pantalla para las cámaras */
+:root:not(#a#b#c) body.ss-full #room-root #ui .ss-hud-top, :root:not(#a#b#c) body.ss-full #room-root #ui .ss-views, :root:not(#a#b#c) body.ss-full #dock { opacity: 0; visibility: hidden; }
+:root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
+:root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
+
+/* Cinco vistas y Pantalla en teléfonos angostos */
+@media (max-width: 430px) { body #room-root #ui .ss-seg .ss-view { min-width: 36px; padding: 0 6px; } body #room-root #ui .ss-views { left: 6px; right: 6px; } body #room-root #ui .ss-rx span { display: none; } body #room-root #ui .ss-rx { min-width: 40px; } }
+
+/* Mensajes sobre el video */
+#ss-peekchat { position: fixed; z-index: 55; left: 10px; bottom: calc(var(--dockh, 110px) + 60px); width: min(78vw, 330px); display: grid; gap: 6px; pointer-events: none; }
+#ss-peekchat .ss-pm { pointer-events: auto; display: grid; gap: 4px; justify-items: start; }
+#ss-peekchat .ss-pm-text { display: grid; gap: 1px; max-width: 100%; text-align: left; padding: 8px 12px; border: 0; border-radius: 16px 16px 16px 5px; background: rgba(10, 14, 28, .82); color: #fff; font: 300 .9rem var(--sys); overflow-wrap: anywhere; }
+#ss-peekchat .ss-pm-text b { font-weight: 500; font-size: .72rem; color: #9db0ff; }
+#ss-peekchat .ss-pm-text span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#ss-peekchat .ss-pm-acts { display: flex; gap: 6px; }
+#ss-peekchat .ss-pm-acts button { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(157, 176, 255, .55); background: rgba(0, 0, 0, .6); color: #fff; font: 400 .76rem var(--sys); }
+body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: none; }
+
+/* Dictado activo */
+:root:not(#a#b#c) body #chatp .chat-tool.is-rec { background: #d90429; border-radius: 14px; }
+
+/* Horizontal bajo: márgenes mínimos y tira de cámaras a un lado */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 4px 0 calc(var(--dockh, 80px) - var(--B) + 4px) !important; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { flex-direction: column !important; align-items: flex-end; overflow-x: hidden; overflow-y: auto; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 64px; width: 88px; height: 64px; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 4px; left: 0; right: 96px; width: auto; bottom: calc(var(--dockh, 80px) - var(--B) + 4px); height: auto; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { right: 0; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 4px; bottom: calc(var(--dockh, 80px) - var(--B) + 4px); }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { top: 8px; width: 118px; height: 88px; }
+  :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
+  :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight, :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
+}
+:root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) { top: 0; bottom: 0; }
+/* Con el chat abierto el video ya se achica: sin márgenes extra */
+:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
+:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
+:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 0; bottom: 100px; }

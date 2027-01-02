@@ -226,7 +226,7 @@ export function initChatPlus(hud) {
     if (stop) return stop();
     closeTray();
     stop = dictate(input, {
-      onState: (on) => { label.textContent = on ? 'Detener' : 'Dictar'; if (!on) stop = null; },
+      onState: (on) => { label.textContent = on ? 'Detener' : 'Dictar'; label.parentElement.classList.toggle('is-rec', on); if (!on) stop = null; },
       onHelp: say,
     });
   });
