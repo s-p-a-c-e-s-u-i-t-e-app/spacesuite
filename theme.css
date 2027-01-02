@@ -1192,3 +1192,6 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
 .ss-carousel-dots[hidden] { display: none; }
 .ss-carousel-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); }
 .ss-carousel-dots i.on { background: #fff; }
+
+/* 10.56: varias personas fijadas en cuadrícula */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo.mode-multi .ss-ctile.is-spotlight { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; display: grid !important; min-height: 0; }

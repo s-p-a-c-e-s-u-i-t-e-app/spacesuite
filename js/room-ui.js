@@ -521,13 +521,15 @@ export class RoomController {
     this.pauseEl = el;
   }
 
+  // Hasta 4 personas fijadas; al quinta se suelta la más antigua
   _togglePin(peerId) {
-    if (this.pinnedPeerId === peerId) {
-      this.pinnedPeerId = null;
-      this.viewMode = this._beforePin || 'grid';
+    const list = this.pinnedPeerIds || [];
+    if (list.includes(peerId)) {
+      this.pinnedPeerIds = list.filter((id) => id !== peerId);
+      if (!this.pinnedPeerIds.length) this.viewMode = this._beforePin || 'grid';
     } else {
-      if (!this.pinnedPeerId) this._beforePin = this.viewMode;
-      this.pinnedPeerId = peerId;
+      if (!list.length) this._beforePin = this.viewMode;
+      this.pinnedPeerIds = [...list, peerId].slice(-4);
       this.spotlightPeerId = peerId;
       this.viewMode = 'solo';
     }
@@ -1476,7 +1478,7 @@ export class RoomController {
     const shouldAttach = this._hasAttachableVideo(peer, stream);
     const hasLive = this._hasLiveVideo(peer, stream, entry.vid);
     const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
-    const isSpot = ['focus', 'solo', 'talk', 'carousel'].includes(this.viewMode) && peer.peerId === this.spotlightPeerId;
+    const isSpot = ['focus', 'solo', 'talk', 'carousel'].includes(this.viewMode) && (peer.peerId === this.spotlightPeerId || (this.viewMode === 'solo' && (this.pinnedPeerIds || []).includes(peer.peerId)));
     const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
     entry.btn.className = `ss-ctile ${peer.peerId === this.pipPeerId ? 'is-pip' : ''} ${isSelf ? 'is-self' : ''} ${peer.away ? 'is-away' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
   }
@@ -1598,7 +1600,10 @@ export class RoomController {
     this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     this.pipPeerId = null;
-    if (this.viewMode !== 'solo') this.pinnedPeerId = null;
+    if (this.viewMode !== 'solo') this.pinnedPeerIds = [];
+    const pins = this.viewMode === 'solo' ? (this.pinnedPeerIds || []).filter((id) => ordered.some((p) => p.peerId === id)) : [];
+    this.pinnedPeerIds = pins;
+    this.workspaceEl.classList.toggle('mode-multi', pins.length > 1);
     const base = [...ordered];
     if (big && ordered.length > 0) {
       // Orador: pasa al que habla, sin brincar a cada ruidito
@@ -1617,9 +1622,9 @@ export class RoomController {
       }
       this._carouselOrder = ordered.map((p) => p.peerId);
       this._renderCarouselDots(ordered);
-      if (this.viewMode === 'solo' && this.pinnedPeerId && ordered.some((p) => p.peerId === this.pinnedPeerId)) {
-        // Fijada: la persona en grande y tú en la esquinita
-        this.spotlightPeerId = this.pinnedPeerId;
+      if (pins.length) {
+        // Fijadas: las personas en grande y tú en la esquinita
+        this.spotlightPeerId = pins[0];
         if (selfId && ordered.some((p) => p.peerId === selfId)) this.pipPeerId = selfId;
       } else if (this.viewMode === 'solo' && base.length > 1) {
         const at = base.findIndex((p) => p.peerId === this.spotlightPeerId);
@@ -1637,6 +1642,12 @@ export class RoomController {
       pageEl.style.flexDirection = 'row';
       pageEl.style.gridTemplateColumns = '';
       pageEl.style.gridTemplateRows = '';
+    } else if (big && pins.length > 1) {
+      // Varias fijadas: cuadrícula de dos columnas con solo esas personas
+      const rows = Math.ceil(pins.length / 2);
+      pageEl.style.display = 'grid';
+      pageEl.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
+      pageEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
     } else if (big) {
       pageEl.style.display = 'flex';
       pageEl.style.flexDirection = 'column';
