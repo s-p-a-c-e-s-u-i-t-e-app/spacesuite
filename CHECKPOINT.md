@@ -2,8 +2,8 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
-### RELEVO 2 ene 2027 (01:26)
-- Rama `ki-rename` (10.52, SIN PUBLICAR, falta "publica"): el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
+### RELEVO 2 ene 2027 (01:27)
+- 10.52 EN VIVO en main (el dueño dijo "Publica"):  el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
 - Pendiente: chat solo abajo (ver captura); modos de vista nuevos (falta texto del otro chat).
 
 ### RELEVO 2 ene 2027 (01:18)
