@@ -1572,6 +1572,7 @@ export class RoomController {
     this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus' || this.viewMode === 'talk');
     this.workspaceEl.classList.toggle('mode-solo', this.viewMode === 'solo');
     this.workspaceEl.classList.toggle('mode-carousel', this.viewMode === 'carousel');
+    if (this.viewMode !== 'carousel') this._renderCarouselDots([]);
     this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     this.pipPeerId = null;
