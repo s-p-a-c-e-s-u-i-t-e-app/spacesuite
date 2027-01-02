@@ -2,7 +2,7 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
-### RELEVO 2 ene 2027 (10.57, SIN PUBLICAR, falta "publica")
+### RELEVO 2 ene 2027 (10.57, EN VIVO, el dueño dijo "Publica"; volver a 10.56: `79c299c`)
 - Rama `fix-destacado-pip` sobre main 79c299c. Causa de la franja en Destacado (y de Completa/Carrusel mal): `index.html` obliga a `.ss-ctile` a relative, 100% y flex con `!important`; las vistas nuevas no lo vencían. Corregido en `theme.css`. La ventana flotante automática ya no usa la cámara propia y se cierra al regresar (`room-ui.js`).
 - Medido en navegador simulado (412x915 y 915x412), sin celular real.
 - OJO: las ramas `ki-10.57`, `capas-*` no están en main y usan la misma versión 10.57; al publicarlas, renumerar.
