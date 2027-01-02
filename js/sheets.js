@@ -1443,7 +1443,8 @@ const I = {
 };
 
 function zonesHtml(current, { isHost = false, isAdmin = false, waiting = 0 } = {}) {
-  const zonas = [['acct', '', 'Cuenta', I.yo], ['suite', 'av', 'Pantalla', I.pantalla], ['suite', 'room', 'Sala', I.sala]];
+  // Cuenta no se repite aquí: se abre desde el icono de perfil de arriba
+  const zonas = [['suite', 'av', 'Pantalla', I.pantalla], ['suite', 'room', 'Sala', I.sala]];
   if (isHost) zonas.push(['suite', 'host', 'Anfitrión', I.anfitrion]);
   zonas.push(['app', 'chat', 'Chat', I.chat], ['app', 'app', 'App', I.app]);
   return `<nav class="ss-zones">${zonas

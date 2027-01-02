@@ -1840,6 +1840,7 @@ export class RoomController {
         ${viewBtn('grid', 'Cuadrícula', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
         ${viewBtn('focus', 'Destacado', fill('<rect x="3" y="3" width="18" height="12" rx="2"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="17" width="5" height="4" rx="1"/><rect x="16" y="17" width="5" height="4" rx="1"/>'))}
         ${viewBtn('cinema', 'Panorama', fill('<rect x="2" y="7" width="20" height="10" rx="2"/><rect x="2" y="3" width="20" height="2" rx="1"/><rect x="2" y="19" width="20" height="2" rx="1"/>'))}
+        ${canBroadcast() || isSelfEmitter ? `<button type="button" class="ss-view ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener' : 'Transmitir'}">${iconScreenShare()}<span>${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir'}</span></button>` : ''}
         </div>
         <button type="button" class="ss-view ss-rx" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
       </div>`;
