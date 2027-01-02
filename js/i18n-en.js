@@ -290,7 +290,7 @@ El participante salió · volviendo al chat de sala|Participant left · back to 
 Cuadrícula|Grid
 Destacado|Spotlight
 Panorama|Panorama
-Mosaico|Mosaic
+Cuadrícula|Mosaic
 Completa|Full
 Orador|Speaker
 Filas|Rows

@@ -1860,7 +1860,7 @@ export class RoomController {
     const viewBtn = (mode, label, icon) => `<button type="button" class="ss-view ${this.viewMode === mode ? 'on' : ''}" data-view-mode="${mode}" aria-pressed="${this.viewMode === mode}">${icon}<span>${label}</span></button>`;
     const views = fanItems || this.chatOpen || this.studioOpen || this.sheet || this.peekPeer ? '' : `<div class="ss-views">
         <div class="ss-seg">
-        ${viewBtn('grid', 'Mosaico', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
+        ${viewBtn('grid', 'Cuadrícula', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
         ${viewBtn('focus', 'Destacado', fill('<rect x="3" y="3" width="18" height="12" rx="2"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="17" width="5" height="4" rx="1"/><rect x="16" y="17" width="5" height="4" rx="1"/>'))}
         ${viewBtn('solo', 'Completa', fill('<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="13" y="5" width="6" height="7" rx="1.5" fill="#000"/>'))}
         ${viewBtn('talk', 'Orador', fill('<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 4-7 8-7s7.500 2.500 8 7z"/>'))}
@@ -3220,7 +3220,7 @@ export class RoomController {
       const modeBtn = e.target.closest('[data-view-mode]');
       if (modeBtn) {
         this.viewMode = modeBtn.getAttribute('data-view-mode') || 'grid';
-        this.showToast(`Vista: ${VIEW_MODES[this.viewMode] || 'Mosaico'}`);
+        this.showToast(`Vista: ${VIEW_MODES[this.viewMode] || 'Cuadrícula'}`);
         return this._renderAll();
       }
 

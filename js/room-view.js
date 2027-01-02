@@ -1,5 +1,5 @@
 // Vistas de la sala: acomodo sin recortes, pantalla limpia en horizontal y mensajes flotantes
-export const VIEW_MODES = { grid: 'Mosaico', focus: 'Destacado', solo: 'Completa', talk: 'Orador', cinema: 'Filas' };
+export const VIEW_MODES = { grid: 'Cuadrícula', focus: 'Destacado', solo: 'Completa', talk: 'Orador', cinema: 'Filas' };
 export const VIEW_ORDER = Object.keys(VIEW_MODES);
 
 // Elige columnas y filas para que cada cámara ENTERA salga lo más grande posible
