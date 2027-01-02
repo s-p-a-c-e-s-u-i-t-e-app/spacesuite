@@ -117,12 +117,3 @@ Con este mapa, el paso 2 (bajar `!important`) se hace por componente: primero la
 ## Revisión de barras (paso 2, continuación)
 
 Antes de bajar `.ui`, `.top` y `.ctl` de 20 a 10 se revisaron los niveles 10 a 19. Hay elementos que caerían encima de las barras si se bajan: `.cam-bar` (16, controles del modo cámara), `.pill` (15), `#interactive-stage` (15), `.me` (14), `#empty` (18) y `.glow` (19). Algunos viven en pantallas que no son la sala, pero no lo puedo confirmar sin probar. Decisión: las barras se quedan en 20 por ahora y la escala se ajusta a lo que hay: 20 barras, 30 paneles, 42 hojas, 55-68 avisos, 100 diálogos.
-
-## Paso 3 (rama `unificar-ui-10.59`, sin publicar)
-
-Capas de avisos y diálogos llevadas a la escala de 5 niveles. Sin tocar barras (20) ni paneles.
-
-- Diálogos y bloqueos dentro del nivel 100, con número propio para que nunca empaten (el mayor queda arriba): `.sc` 100 (base), `.ss-shot` 101, `.ss-lightbox` 102, `.ss-update-banner` 103, `.ss-confirm` 104, `.ss-pause` 105, `.ss-camask` 106, `#ss-miplan` 107.
-- Aviso rápido `#ss-msg-banner` a 60 (nivel de avisos), antes 99999.
-- Hoja de KI (`.sk-sheet`) pasa de 100 a 42, con las demás hojas. Es un panel inferior, no un diálogo; quedaba empatada con `.sc`.
-- Pendiente: `body .sheet.admin-sheet` sigue en 200 (debería ir a 42 con las hojas) y las barras `.ui`, `.top`, `.ctl` siguen en 20 hasta probar en celular.
