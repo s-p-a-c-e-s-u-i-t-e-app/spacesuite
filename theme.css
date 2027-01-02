@@ -1106,3 +1106,7 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 
 /* Chat: sin desenfocar la cámara detrás */
 body #chatp, body #chatp:not(.is-embedded), body #room-root #chatp, body #room-root #chatp:not(.is-embedded) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Vistas: ningún cuadro queda debajo del selector; Panorama se distingue en vertical */
+:root:not(#a#b#c) body #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { padding-bottom: calc(var(--dockh, 190px) + 62px) !important; }
+@media (orientation: portrait) { :root:not(#a#b#c) body #room-root #ss-workspace.mode-cinema:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: calc(64px + env(safe-area-inset-top, 0px)) 0 calc(var(--dockh, 190px) + 62px) !important; gap: 10px !important; } }
+:root:not(#a#b#c) body.views-off #room-root #ss-workspace:not(.has-screen):is(.mode-focus, .mode-cinema) #ss-carousel-track > .ss-carousel-page { padding-bottom: calc(var(--dockh, 190px) + 6px) !important; }

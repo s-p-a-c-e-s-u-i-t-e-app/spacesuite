@@ -1586,7 +1586,12 @@ export class RoomController {
       pageEl.style.gridTemplateRows = '';
     } else {
       const isLandscape = this.viewport.w >= this.viewport.h;
-      const { cols, rows } = this._getGridDimensions(ordered.length, isLandscape || this.viewMode === 'cinema');
+      let { cols, rows } = this._getGridDimensions(ordered.length, isLandscape || this.viewMode === 'cinema');
+      // Panorama en vertical: franjas anchas, una debajo de otra
+      if (this.viewMode === 'cinema' && this.viewport.w < this.viewport.h) {
+        cols = ordered.length <= 4 ? 1 : ordered.length <= 12 ? 2 : 3;
+        rows = Math.ceil(ordered.length / cols);
+      }
       pageEl.style.display = 'grid';
       pageEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       pageEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
@@ -1601,6 +1606,13 @@ export class RoomController {
       if (pageEl.children[idx] !== btn) {
         pageEl.insertBefore(btn, pageEl.children[idx] || null);
       }
+    });
+    // En cuadrícula, el último cuadro llena el hueco que sobre en su fila
+    const inGrid = !isScreenActive && this.viewMode === 'grid';
+    const perRow = Number(/repeat\((\d+)/.exec(pageEl.style.gridTemplateColumns)?.[1] || 1);
+    const spare = (perRow - (desiredBtns.length % perRow)) % perRow;
+    desiredBtns.forEach((btn, idx) => {
+      btn.style.gridColumn = inGrid && spare && idx === desiredBtns.length - 1 ? `span ${spare + 1}` : '';
     });
 
     // Los nombres de la fila de abajo suben para no quedar bajo los botones

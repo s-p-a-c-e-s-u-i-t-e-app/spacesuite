@@ -1,3 +1,4 @@
+import { askZone } from './zone-ask.js';
 import { loadPlans, newPlanView, planAction, plansHtml, priceTag } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import { alertsOn, toggleAlerts } from './push.js';
@@ -129,7 +130,10 @@ export class LobbyController {
             this.onUserChange(refreshed);
             if (this.screen === 'home') this._renderTour();
             // Solo sobre el inicio; si ya salió, se muestra la próxima vez
-            if (!this._destroyed && this.screen === 'home') announcePlan(refreshed);
+            if (!this._destroyed && this.screen === 'home') {
+              announcePlan(refreshed);
+              askZone(refreshed);
+            }
           }
         }
       })
@@ -533,10 +537,10 @@ export class LobbyController {
                 : ''
             }
             <form id="lobby-zone-form" style="display:grid;gap:8px;margin:8px 0">
-              <b>Mi zona (opcional)</b>
-              <small>Tu estado y municipio. Solo se muestran en el mapa si lo activas. Nunca se guarda tu ubicación exacta.</small>
+              <b>Mi ciudad</b>
+              <small>Tu estado y ciudad. Solo se muestran en el mapa si lo activas. Nunca se guarda tu ubicación exacta.</small>
               <input id="lobby-zone-estado" type="text" maxlength="40" placeholder="Estado" value="${esc(this.zoneDraft?.estado || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
-              <input id="lobby-zone-municipio" type="text" maxlength="40" placeholder="Municipio o alcaldía" value="${esc(this.zoneDraft?.municipio || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
+              <input id="lobby-zone-municipio" type="text" maxlength="40" placeholder="Ciudad" value="${esc(this.zoneDraft?.municipio || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
               <label style="display:flex;gap:8px;align-items:center"><input id="lobby-zone-visible" type="checkbox" ${this.zoneDraft?.visible ? 'checked' : ''} /> Mostrarme en el mapa por zona</label>
               <div style="display:flex;gap:8px">
                 <button type="submit" style="flex:1;padding:10px;border-radius:12px;border:0;background:var(--green);color:var(--ink);font:600 0.88rem var(--sys);cursor:pointer">Guardar zona</button>
@@ -927,6 +931,7 @@ export class LobbyController {
     this.submitting = false;
     this._setScreen('home');
     this.showToast('Bienvenido a spaceSUITE');
+    askZone(user);
   }
 
   async _signIn(getUser) {

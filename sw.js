@@ -4,6 +4,7 @@ const SHELL_ASSETS = [
   '/manifest.webmanifest?v=10',
   '/js/gestures.js',
   '/js/dock-space.js',
+  '/js/zone-ask.js',
   '/js/ui-icons.js',
   '/js/menu.js',
   '/js/mi-plan.js',
