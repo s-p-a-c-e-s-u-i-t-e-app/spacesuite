@@ -1206,3 +1206,6 @@ body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page,
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo #ss-carousel-track > .ss-carousel-page,
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel #ss-carousel-track > .ss-carousel-page { width: 100% !important; min-width: 100%; }
+
+/* Nombre de la persona: sobre la barra de botones, no debajo (Cuadrícula y Completa; en Enfoque la tira queda arriba de la barra) */
+body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) .ss-ctile:not(.is-low) .ss-ctile-name { bottom: calc(var(--dockh, 110px) + 4px) !important; }
