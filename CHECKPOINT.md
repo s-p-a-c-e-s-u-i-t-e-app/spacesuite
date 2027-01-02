@@ -4,7 +4,7 @@
 
 ### RELEVO 2 ene 2027 (10.57, SIN PUBLICAR, falta "publica")
 - Rama `ki-10.57` (sobre main 79c299c): botón KI como primer botón del chat (logo: letras "ki" blancas en círculo oscuro con línea azul), al tocarlo se pulsa, el cuadro del chat se ilumina y abre el panel de KI (`chat-plus.js`, `room-ui.js` `_bindKI`, `theme.css` ki-pulse/ki-on). Prompt de KI: tono cercano y serio, nunca juzga, siempre solución, conoce las vistas y planes.
-- Pendiente: que KI ejecute acciones de la app con confirmación previa (solo pedido, aún no hecho); confirmar que el icono sea blanco sin anillo (se hizo así).
+- KI propone acciones (`[[ACCION:id]]` al final de su respuesta); el chat muestra botón "Cambiar a …" o "Copiar el enlace" y solo se hace si la persona lo toca (`sheets.js` KI_ACTIONS, `room-ui.js` `_doKIAction`). Acciones permitidas: las 6 vistas y copiar enlace. No hay cobros, borrados ni cambios de cuenta.
 - Sin probar en celular.
 
 ### RELEVO 2 ene 2027 (10.56, SIN PUBLICAR, falta "publica")

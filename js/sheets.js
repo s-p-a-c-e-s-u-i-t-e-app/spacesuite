@@ -51,6 +51,17 @@ const SHARE_TARGETS = [
 
 const QR_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/></svg>';
 
+// Acciones que KI puede proponer (la persona confirma cada una)
+const KI_ACTIONS = {
+  'vista:grid': 'Cambiar a Cuadrícula',
+  'vista:focus': 'Cambiar a Destacado',
+  'vista:talk': 'Cambiar a Orador',
+  'vista:solo': 'Cambiar a Completa',
+  'vista:cinema': 'Cambiar a Filas',
+  'vista:carousel': 'Cambiar a Carrusel',
+  copiar_enlace: 'Copiar el enlace de la sala',
+};
+
 export function renderShareSheetHtml(opts) {
   const isApp = opts.mode === 'shareapp';
   const hostDisplay = typeof window !== 'undefined' ? window.location.host : opts.link;
@@ -1947,11 +1958,32 @@ export class SuperKeyController {
 
       let reply = data?.reply || data?.error || 'No pude responder ahora. Intenta otra vez en un momento.';
       reply = reply.replace(/\s*\¿[^\?\n]+\?\s*$/i, '').trim() || reply;
+      // Acción propuesta por KI: solo se hace si la persona confirma con el botón
+      const action = /\[\[ACCION:([\w:]+)\]\]/.exec(reply)?.[1];
+      reply = reply.replace(/\s*\[\[ACCION:[\w:]+\]\]\s*/g, '').trim() || reply;
 
       const replyDiv = document.createElement('div');
       replyDiv.className = 'sk-msg assistant';
       replyDiv.textContent = reply;
       msgsEl.appendChild(replyDiv);
+      if (action && KI_ACTIONS[action]) {
+        const bar = document.createElement('div');
+        bar.className = 'sk-act';
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.textContent = KI_ACTIONS[action];
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'sk-act-no';
+        no.textContent = 'Cancelar';
+        go.onclick = () => {
+          document.dispatchEvent(new CustomEvent('ss:ki-action', { detail: { id: action } }));
+          bar.remove();
+        };
+        no.onclick = () => bar.remove();
+        bar.append(go, no);
+        msgsEl.appendChild(bar);
+      }
       msgsEl.scrollTop = msgsEl.scrollHeight;
 
       this.history.push({ role: 'model', text: reply });
