@@ -521,6 +521,19 @@ export class RoomController {
     this.pauseEl = el;
   }
 
+  _togglePin(peerId) {
+    if (this.pinnedPeerId === peerId) {
+      this.pinnedPeerId = null;
+      this.viewMode = this._beforePin || 'grid';
+    } else {
+      if (!this.pinnedPeerId) this._beforePin = this.viewMode;
+      this.pinnedPeerId = peerId;
+      this.spotlightPeerId = peerId;
+      this.viewMode = 'solo';
+    }
+    this._renderAll();
+  }
+
   _stepCarousel(step) {
     const order = this._carouselOrder || [];
     if (order.length < 2) return;
@@ -1486,6 +1499,15 @@ export class RoomController {
       tile.addEventListener('click', (e) => {
         if (e.target.closest('.ss-ctile-soc')) return e.stopPropagation();
         if (e.target.closest('.ss-ctile-name')) return;
+        // Doble toque en otra persona la fija en grande (tú en una esquinita); otro doble toque la suelta
+        const tapPeer = entry.peer.peerId;
+        const dbl = this._lastTile?.peer === tapPeer && Date.now() - this._lastTile.at < 350;
+        this._lastTile = { peer: tapPeer, at: Date.now() };
+        if (dbl && tapPeer !== this.engine.state.self?.peerId) {
+          e.stopPropagation();
+          this._lastTile = null;
+          return this._togglePin(tapPeer);
+        }
         const pip = this.viewMode === 'solo' && entry.peer.peerId === this.pipPeerId;
         if (pip || this.viewMode === 'focus' || this.viewMode === 'talk') {
           e.stopPropagation();
@@ -1576,6 +1598,7 @@ export class RoomController {
     this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     this.pipPeerId = null;
+    if (this.viewMode !== 'solo') this.pinnedPeerId = null;
     const base = [...ordered];
     if (big && ordered.length > 0) {
       // Orador: pasa al que habla, sin brincar a cada ruidito
@@ -1594,7 +1617,11 @@ export class RoomController {
       }
       this._carouselOrder = ordered.map((p) => p.peerId);
       this._renderCarouselDots(ordered);
-      if (this.viewMode === 'solo' && base.length > 1) {
+      if (this.viewMode === 'solo' && this.pinnedPeerId && ordered.some((p) => p.peerId === this.pinnedPeerId)) {
+        // Fijada: la persona en grande y tú en la esquinita
+        this.spotlightPeerId = this.pinnedPeerId;
+        if (selfId && ordered.some((p) => p.peerId === selfId)) this.pipPeerId = selfId;
+      } else if (this.viewMode === 'solo' && base.length > 1) {
         const at = base.findIndex((p) => p.peerId === this.spotlightPeerId);
         this.pipPeerId = base[(at + 1) % base.length].peerId;
       }
