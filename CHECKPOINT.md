@@ -2,6 +2,13 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 1 ene 2027 (21:52)
+- En vivo: 10.50 en `main`. Volver a 10.49: `698dc41`.
+- **10.50 (el dueño dijo "publicar"): Cuenta ya no se repite en la barra de ajustes (se abre desde el icono de perfil de arriba); botón Pantalla junto a los modos de vista.** Probado con lint; falta probar en celular.
+- Pendiente de decidir, sin empezar: el de "elegido (Libre, Cuenta)" sin fondo aplastado, ventana flotante automática al salir, chat solo abajo, miniaturas redondas en filtros de cámara.
+- `pendientes`: lo gratis ya estaba en main; el video de 19 y el audio-only se quedan fuera (cuestan). `prueba-previews`: revisar imágenes promocionales antes de subir.
+- Nota: rama de trabajo `ui-ronda-10.50` publicada en GitHub; se puede borrar.
+
 ### RELEVO 1 ene 2027 (revisión de 10.45 a 10.48)
 - En vivo: 10.49 en `main`. Volver a 10.48: `43ec6ae`.
 - **10.49 (el dueño pidió revisar y publicar): correcciones.** (1) La clave de 8 h ya caducada se renueva al volver el anfitrión y no se comparte vencida. (2) La clave temporal no queda guardada como clave fija. (3) El dueño vuelve como anfitrión también en salas con código distinto a Mi SUITE. (4) "Nueva clave" actualiza el panel; sin plan vigente se oculta. (5) Ventana flotante: usa pantalla, quien habla u otra cámara, y se cierra al salir.
