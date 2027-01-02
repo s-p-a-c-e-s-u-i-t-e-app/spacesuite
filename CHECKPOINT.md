@@ -3,8 +3,8 @@
 ## LEER PRIMERO: resumen al 31 dic 2026
 
 ### RELEVO 2 ene 2027 (01:18)
-- En vivo: 10.50 en `main` (83a3483 corrige `APP_VERSION` que quedó en 10.49). Volver a 10.50: `83a3483`.
-- Rama `ronda-11-pendientes` (10.51, SIN PUBLICAR, falta "publica"): (1) "Elegido" en el panel de cuenta sin fondo aplastado, solo línea azul (`theme.css`); (2) ventana flotante que se abre sola al salir de la app si el navegador lo permite (`room-ui.js`, `_pipTarget()` y `visibilitychange`); (3) chat sin desenfocar la cámara (`theme.css`, `#chatp`); (4) filtros de cámara con miniaturas redondas con vista real, repintadas cada 10 cuadros (`chat-camera.js`, `theme.css`).
+- En vivo: 10.51 en `main` (dueño dijo "publica con cuidado"). Volver a 10.50: `83a3483`.
+- 10.51 (rama `ronda-11-pendientes`): (1) "Elegido" en el panel de cuenta sin fondo aplastado, solo línea azul (`theme.css`); (2) ventana flotante que se abre sola al salir de la app si el navegador lo permite (`room-ui.js`, `_pipTarget()` y `visibilitychange`); (3) chat sin desenfocar la cámara (`theme.css`, `#chatp`); (4) filtros de cámara con miniaturas redondas con vista real, repintadas cada 10 cuadros (`chat-camera.js`, `theme.css`).
 - Pendiente: que el chat quede solo abajo (hoy en pantalla pequeña sigue arriba con `top: 80px`; confirmar en celular); los modos de vista nuevos del otro chat (falta ese texto).
 - Sin probar en celular. Lint y sintaxis solamente.
 
