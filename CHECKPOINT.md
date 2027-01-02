@@ -2,6 +2,10 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (01:26)
+- Rama `ki-rename` (10.52, SIN PUBLICAR, falta "publica"): el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
+- Pendiente: chat solo abajo (ver captura); modos de vista nuevos (falta texto del otro chat).
+
 ### RELEVO 2 ene 2027 (01:18)
 - En vivo: 10.51 en `main` (dueño dijo "publica con cuidado"). Volver a 10.50: `83a3483`.
 - 10.51 (rama `ronda-11-pendientes`): (1) "Elegido" en el panel de cuenta sin fondo aplastado, solo línea azul (`theme.css`); (2) ventana flotante que se abre sola al salir de la app si el navegador lo permite (`room-ui.js`, `_pipTarget()` y `visibilitychange`); (3) chat sin desenfocar la cámara (`theme.css`, `#chatp`); (4) filtros de cámara con miniaturas redondas con vista real, repintadas cada 10 cuadros (`chat-camera.js`, `theme.css`).

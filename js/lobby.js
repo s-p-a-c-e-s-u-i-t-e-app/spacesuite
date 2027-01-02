@@ -303,7 +303,7 @@ export class LobbyController {
           <div style="display:flex;justify-content:center;margin-bottom:12px">
             <button type="button" class="btn-superkey" data-act="open-superkey">
               ${S_MARK}
-              <span>SUPER KEY</span>
+              <span>KI</span>
             </button>
           </div>
 
@@ -367,7 +367,7 @@ export class LobbyController {
             <b>Tu llave abre la noche</b><small>Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.</small>
             <span class="ss-plan"><img src="/assets/brand/llave-tres.jpg" alt="" /><span><b>Suite One</b><small>Tu círculo íntimo: hasta 4, 24 horas</small></span><em>${priceTag('one')}</em></span>
             <span class="ss-plan"><img src="/assets/brand/planes.jpg" alt="" /><span><b>Suite X</b><small>Que entren más: hasta 10, 7 días</small></span><em>${priceTag('x')}</em></span>
-            <span class="ss-plan"><img src="/assets/brand/planes-3.jpg" alt="" /><span><b>Suite Deluxe</b><small>La noche completa: hasta 20, 30 días y SUPER KEY extra</small></span><em>${priceTag('deluxe')}</em></span>
+            <span class="ss-plan"><img src="/assets/brand/planes-3.jpg" alt="" /><span><b>Suite Deluxe</b><small>La noche completa: hasta 20, 30 días y KI extra</small></span><em>${priceTag('deluxe')}</em></span>
             <span class="ss-cta">Elegir mi llave</span>
           </button>
           <div class="ss-panel ss-men">

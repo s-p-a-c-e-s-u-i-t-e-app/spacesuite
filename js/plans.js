@@ -2,7 +2,7 @@
 const PASSES = [
   { id: 'one', name: 'Suite One', price: 79, regular: 109, dura: '24 horas', hook: 'Quédate más', time: 'Tu círculo íntimo, sin reloj*' },
   { id: 'x', name: 'Suite X', price: 129, regular: 159, dura: '7 días', hook: 'Entran más', time: 'Arma la reunión y que no se acabe**' },
-  { id: 'deluxe', name: 'Suite Deluxe', price: 179, regular: 229, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande, avisos y SUPER KEY extra***' },
+  { id: 'deluxe', name: 'Suite Deluxe', price: 179, regular: 229, dura: '30 días', hook: 'Acceso total', time: 'Tu sala más grande, avisos y KI extra***' },
 ];
 // Precio de lanzamiento hasta el 28 de enero de 2027 inclusive (hora del centro de México)
 export const LAUNCH_END = Date.UTC(2027, 0, 29, 6);

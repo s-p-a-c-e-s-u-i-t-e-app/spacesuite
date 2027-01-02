@@ -1,4 +1,4 @@
-// SUPER KEY flotante: acompaña en toda la videollamada sin cambiar de pantalla.
+// KI flotante: acompaña en toda la videollamada sin cambiar de pantalla.
 // Solo usa recursos sin costo: dictado del navegador, almacenamiento del teléfono y el chat de la sala.
 
 import { dictate, translate } from './voz-texto.js';
@@ -47,7 +47,7 @@ export class SuperKeyBubble {
     this.el.id = 'skb';
     this.el.hidden = true;
     this.el.innerHTML = `
-      <button type="button" class="skb-orb" aria-label="Abrir SUPER KEY" aria-expanded="false">${ICONS.key}</button>
+      <button type="button" class="skb-orb" aria-label="Abrir KI" aria-expanded="false">${ICONS.key}</button>
       <div class="skb-panel" hidden></div>
       <div class="skb-badge" hidden aria-live="polite"></div>`;
     root.appendChild(this.el);
@@ -171,7 +171,7 @@ export class SuperKeyBubble {
     const tile = (v, icon, label) => `<button type="button" class="skb-tile" data-v="${v}">${icon}<span>${label}</span></button>`;
     if (this.view === 'home') {
       this.panel.innerHTML = `
-        <header><i></i><b>SUPER KEY</b><button type="button" data-v="close" aria-label="Cerrar">×</button></header>
+        <header><i></i><b>KI</b><button type="button" data-v="close" aria-label="Cerrar">×</button></header>
         <p class="skb-hi">Aquí estoy para acompañarte. Elige algo o escribe lo que necesites.</p>
         <div class="skb-grid">
           ${tile('dictate', ICONS.mic, 'Dictar')}

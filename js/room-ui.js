@@ -1907,8 +1907,8 @@ export class RoomController {
         <button type="button" class="orb ${this.chatOpen ? 'active-mint' : ''}" id="tChat" aria-label="Chat">
           ${iconChat()}${unreadCount > 0 && !this.chatOpen ? `<i class="bdg">${unreadCount}</i>` : ''}<span class="lb">Chat</span>
         </button>
-        <button type="button" class="orb" id="tSK" aria-label="Abrir SUPER KEY" aria-expanded="${this.skBubble?.view ? 'true' : 'false'}">
-          ${S_MARK}<span class="lb">SUPER KEY</span>
+        <button type="button" class="orb" id="tSK" aria-label="Abrir KI" aria-expanded="${this.skBubble?.view ? 'true' : 'false'}">
+          ${S_MARK}<span class="lb">KI</span>
         </button>
         <button type="button" class="orb leave" data-dock="leave" aria-label="Salir">
           ${iconLeave()}<span class="lb">Salir</span>
@@ -1923,7 +1923,7 @@ export class RoomController {
     if (key === 'admit') return this.engine.hostAction('admitAll');
     if (key === 'menu') {
       this.urgOpen = !this.urgOpen;
-      // Un panel a la vez: al abrir anfitrión se cierra SUPER KEY
+      // Un panel a la vez: al abrir anfitrión se cierra KI
       if (this.urgOpen && this.skBubble?.view) this.skBubble.close();
     }
     else if (key === 'pause' || key === 'audio') {

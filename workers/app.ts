@@ -61,7 +61,7 @@ async function videoAccess(env: any, room: string, who: VideoWho): Promise<'ok' 
   }
 }
 
-// SUPER KEY: con sesión de Google o estando dentro de una sala, y con tope por minuto
+// KI: con sesión de Google o estando dentro de una sala, y con tope por minuto
 const superKeyUse = new Map<string, { since: number; count: number }>();
 
 async function superKeyDenied(request: Request, env: any): Promise<Response | null> {
@@ -85,7 +85,7 @@ async function superKeyDenied(request: Request, env: any): Promise<Response | nu
     });
     if (access === 'ok') who = `p:${peerId}`;
   }
-  if (!who) return deny('Para usar SUPER KEY entra con Google o espera a que te admitan en la sala.', 401);
+  if (!who) return deny('Para usar KI entra con Google o espera a que te admitan en la sala.', 401);
   const now = Date.now();
   let use = superKeyUse.get(who);
   if (!use || now - use.since > 60000) use = { since: now, count: 0 };

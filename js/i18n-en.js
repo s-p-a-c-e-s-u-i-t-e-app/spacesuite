@@ -237,7 +237,7 @@ Tu círculo íntimo, sin reloj*|Your inner circle, no clock*
 Entran más|More people
 Arma la reunión y que no se acabe**|Start the party and keep it going**
 Acceso total|Full access
-Tu sala más grande, avisos y SUPER KEY extra***|Your biggest room, alerts and extra SUPER KEY***
+Tu sala más grande, avisos y KI extra***|Your biggest room, alerts and extra KI***
 Tarjeta de crédito / débito|Credit / debit card
 Link de pago Clip|Clip payment link
 Transferencia SPEI|SPEI bank transfer
@@ -675,10 +675,10 @@ Solo tu cuenta, sigues en la sala|Only your account, you stay in the room
 Lo que se queda contigo en cualquier sala.|What stays with you in any room.
 Invitar amigos|Invite friends
 Activado ✓|Active ✓
-Escribe a SUPER KEY…|Message SUPER KEY…
+Escribe a KI…|Message KI…
 Enviar mensaje|Send message
 Compañero Oficial|Official companion
-Qué onda, qué gusto que estés aquí. Soy SUPER KEY. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.|Hey, great to have you here. I'm SUPER KEY. Write however it comes out, no rush and no need to say it perfectly. I'm with you.
+Qué onda, qué gusto que estés aquí. Soy KI. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.|Hey, great to have you here. I'm KI. Write however it comes out, no rush and no need to say it perfectly. I'm with you.
 Te leo con calma…|Reading carefully…
 Todo listo en tu sala. Cuentas conmigo para cualquier función dentro de la sala.|All set in your room. Count on me for anything inside the room.
 Aquí estoy contigo. Hubo un leve parpadeo de red pero tu sala sigue protegida.|I'm here. There was a brief network blip but your room is still protected.
@@ -719,7 +719,7 @@ Alemán|German
 ¡Hola a todos!|Hi everyone!
 Ahora regreso|Be right back
 ¿Me escuchan?|Can you hear me?
-Abrir SUPER KEY|Open SUPER KEY
+Abrir KI|Open KI
 Frases|Phrases
 Traducir|Translate
 Insignia|Badge
@@ -806,13 +806,13 @@ Enlace de la sala copiado|Room link copied
 {} entró|{} joined
 24 horas · hasta 4: tu círculo íntimo|24 hours · up to 4: your inner circle
 7 días · hasta 10: entran más|7 days · up to 10: more people
-30 días · hasta 20 y SUPER KEY extra|30 days · up to 20 and an extra SUPER KEY
+30 días · hasta 20 y KI extra|30 days · up to 20 and an extra KI
 Perfiles solo para mayores de 18|Profiles for adults 18+ only
 Tu llave abre la noche|Your key opens the night
 Tú abres la sala y tus invitados entran gratis. Un solo pago, sin cobros automáticos.|You open the room and your guests get in free. One payment, no automatic charges.
 Tu círculo íntimo: hasta 4, 24 horas|Your inner circle: up to 4, 24 hours
 Que entren más: hasta 10, 7 días|Room for more: up to 10, 7 days
-La noche completa: hasta 20, 30 días y SUPER KEY extra|The full night: up to 20, 30 days and an extra SUPER KEY
+La noche completa: hasta 20, 30 días y KI extra|The full night: up to 20, 30 days and an extra KI
 Elegir mi llave|Choose my key
 Este espacio es para ti: tu foto, tu nombre y tu contacto. Solo mayores de 18. Perfiles de ejemplo.|This space is for you: your photo, your name and your contact. Adults 18+ only. Sample profiles.
 Entrar a MEN|Enter MEN

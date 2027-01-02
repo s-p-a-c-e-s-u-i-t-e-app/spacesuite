@@ -1,4 +1,4 @@
-// Dictado y traducción, compartidos por el chat y SUPER KEY
+// Dictado y traducción, compartidos por el chat y KI
 
 const KEYBOARD = 'Si no escribe, usa el micrófono de tu teclado.';
 const ERRORS = {

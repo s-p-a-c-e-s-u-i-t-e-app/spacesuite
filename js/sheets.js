@@ -1861,7 +1861,7 @@ export class SuperKeyController {
           <div class="sk-header-title">
             ${iconSuperKey()}
             <div>
-              <h3 id="sk-title">SUPER KEY</h3>
+              <h3 id="sk-title">KI</h3>
               <span>Compañero Oficial</span>
             </div>
           </div>
@@ -1869,11 +1869,11 @@ export class SuperKeyController {
         </header>
         <div class="sk-body" id="sk-messages">
           <div class="sk-msg assistant">
-            Qué onda, qué gusto que estés aquí. Soy SUPER KEY. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.
+            Qué onda, qué gusto que estés aquí. Soy KI. Escríbeme como te salga, sin prisa y sin preocuparte por decirlo bien. Te acompaño.
           </div>
         </div>
         <form class="sk-footer" id="sk-form">
-          <input type="text" class="sk-input" id="sk-input" placeholder="Escribe a SUPER KEY…" maxlength="400" autocomplete="off" />
+          <input type="text" class="sk-input" id="sk-input" placeholder="Escribe a KI…" maxlength="400" autocomplete="off" />
           <button type="submit" class="sk-send-btn" id="sk-send" aria-label="Enviar mensaje">Enviar</button>
         </form>
       </section>

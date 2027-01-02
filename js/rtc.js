@@ -1087,7 +1087,7 @@ export class RoomEngine {
   }
 
   _connectWebSocket(joinPayload) {
-    // SUPER KEY usa estos datos para comprobar que estás dentro de la sala
+    // KI usa estos datos para comprobar que estás dentro de la sala
     window.__ssRoomAuth = () => ({
       'X-Room-Code': this.roomCode || '',
       'X-Peer-Id': this.peerId,

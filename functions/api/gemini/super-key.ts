@@ -1,6 +1,6 @@
 import { jsonResponse, type PagesContext } from '../../_shared/cf.ts';
 
-const SUPER_KEY_SYSTEM_INSTRUCTION = `Eres SUPER KEY, el compañero cálido, noble y confidente dentro de SpaceSuite, una plataforma de salas de video privadas.
+const SUPER_KEY_SYSTEM_INSTRUCTION = `Eres KI, el compañero cálido, noble y confidente dentro de SpaceSuite, una plataforma de salas de video privadas.
 
 Cómo eres:
 1. EMPATÍA PRIMERO: antes de resolver, haz sentir a la persona acompañada y sin juicio. Reconoce lo que siente con tus palabras, sin exagerar ni repetir su mensaje.
@@ -67,7 +67,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
             }),
           });
           if (!res.ok) {
-            console.warn('SUPER KEY: Gemini respondió', model, res.status);
+            console.warn('KI: Gemini respondió', model, res.status);
             fail = `Google ${res.status}`;
             continue;
           }
@@ -81,7 +81,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
             return jsonResponse({ ok: true, reply: clean });
           }
         } catch (err) {
-          console.warn('SUPER KEY: error con', model, err);
+          console.warn('KI: error con', model, err);
           fail = 'Google no contestó a tiempo';
         }
       }
@@ -92,7 +92,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     const reply = danger
       ? 'Gracias por decirlo. No tienes que pasar por esto a solas. Si hay peligro ahora, llama al 911. En México también está la Línea de la Vida: 800 911 2000. Busca ya a alguien de confianza y dile que te acompañe.'
       : !apiKey
-        ? 'Todavía no puedo responder preguntas aquí. Lo demás de SUPER KEY sí está listo para usarse.'
+        ? 'Todavía no puedo responder preguntas aquí. Lo demás de KI sí está listo para usarse.'
         : 'Aquí estoy contigo. Ahorita me está costando responderte como quisiera, y prefiero decírtelo que inventarte algo. Dame un momentito y vuelve a escribirme, sin prisa.';
 
     // El motivo corto ayuda a saber qué revisar (clave, cuota o demora)
