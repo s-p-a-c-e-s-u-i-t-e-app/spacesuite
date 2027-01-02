@@ -1,3 +1,4 @@
+import { VIEW_MODES, VIEW_ORDER, bestGrid, videoRatio, watchImmersive, peekMessage, clearPeek } from './room-view.js';
 import { updateApp } from './update.js';
 import { loadSocials, resetWhatsApp, socialLinksHtml, socialTogglesHtml } from './socials.js';
 import { alertsOn, currentAlertSub, toggleAlerts } from './push.js';
@@ -354,6 +355,9 @@ export class RoomController {
     this.backPillEl = this.mountEl.querySelector('#back-pill');
     this.endEl = this.mountEl.querySelector('#end');
 
+    this._stopImmersive?.();
+    this._stopImmersive = watchImmersive(() => this.chatOpen || Boolean(this.sheet) || this.studioOpen || Boolean(this.fan));
+
     window.__ssMic = {
       hold: () => this.engine.holdMicForDictation(),
       release: () => this.engine.releaseMicAfterDictation(),
@@ -518,10 +522,10 @@ export class RoomController {
   }
 
   _cycleView(step) {
-    const modes = ['grid', 'focus', 'cinema'];
+    const modes = VIEW_ORDER;
     const next = modes[(modes.indexOf(this.viewMode) + step + modes.length) % modes.length];
     this.viewMode = next;
-    this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[next]}`);
+    this.showToast(`Vista: ${VIEW_MODES[next]}`);
     this._renderAll();
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.carouselTrackEl.animate(
@@ -856,6 +860,7 @@ export class RoomController {
     if (this.chatOpen) this.chatHud?.setBell(alertsOn() && !this._chatMuted());
 
     const latestMsg = st.messages?.[st.messages.length - 1];
+    if (!latestMsg && st.status === 'connected' && this._lastMsgNotifiedId === null) this._lastMsgNotifiedId = '';
     if (latestMsg && latestMsg.id !== this._lastMsgNotifiedId) {
       const hadPrev = this._lastMsgNotifiedId !== null;
       this._lastMsgNotifiedId = latestMsg.id;
@@ -947,7 +952,7 @@ export class RoomController {
   }
 
   _openChat() {
-    document.getElementById('ss-msg-banner')?.remove();
+    clearPeek();
     this._onlyOne();
     this.sheet = null;
     this.chatOpen = true;
@@ -959,20 +964,12 @@ export class RoomController {
     try { return localStorage.getItem('ss_chat_mute') === '1'; } catch { return false; }
   }
 
-  // Aviso visible dentro de la app; tocarlo abre el chat
+  // Mensaje sobre el video; se contesta sin abrir el chat
   _msgBanner(m) {
-    document.getElementById('ss-msg-banner')?.remove();
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.id = 'ss-msg-banner';
-    const who = document.createElement('b');
-    who.textContent = m.fromName || 'Nuevo mensaje';
-    const text = document.createElement('span');
-    text.textContent = m.text || '';
-    b.append(who, text);
-    b.onclick = (e) => { e.stopPropagation(); this._openChat(); };
-    document.body.append(b);
-    window.setTimeout(() => b.remove(), 6000);
+    peekMessage(m, {
+      onOpen: () => { clearPeek(); this._openChat(); },
+      onReply: (text) => this.engine.sendChat(text, m.toPeerId ? m.fromPeerId : null),
+    });
   }
 
   // Campana del chat: encendida avisa con sonido y notificación
@@ -1445,9 +1442,9 @@ export class RoomController {
     const shouldAttach = this._hasAttachableVideo(peer, stream);
     const hasLive = this._hasLiveVideo(peer, stream, entry.vid);
     const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
-    const isSpot = this.viewMode === 'focus' && peer.peerId === this.spotlightPeerId;
+    const isSpot = ['focus', 'solo', 'talk'].includes(this.viewMode) && peer.peerId === this.spotlightPeerId;
     const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
-    entry.btn.className = `ss-ctile ${isSelf ? 'is-self' : ''} ${peer.away ? 'is-away' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
+    entry.btn.className = `ss-ctile ${peer.peerId === this.pipPeerId ? 'is-pip' : ''} ${isSelf ? 'is-self' : ''} ${peer.away ? 'is-away' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
   }
 
   _getOrCreateCarouselTile(peer) {
@@ -1463,14 +1460,16 @@ export class RoomController {
       const refreshState = () => this._syncTileVisualState(entry);
       vid.addEventListener('loadeddata', refreshState);
       vid.addEventListener('playing', refreshState);
-      vid.addEventListener('resize', refreshState);
+      vid.addEventListener('resize', () => { refreshState(); this._queueRender(); });
       vid.addEventListener('emptied', refreshState);
       tile.addEventListener('click', (e) => {
         if (e.target.closest('.ss-ctile-soc')) return e.stopPropagation();
         if (e.target.closest('.ss-ctile-name')) return;
-        if (this.viewMode === 'focus') {
+        const pip = this.viewMode === 'solo' && entry.peer.peerId === this.pipPeerId;
+        if (pip || this.viewMode === 'focus' || this.viewMode === 'talk') {
           e.stopPropagation();
           this.spotlightPeerId = entry.peer.peerId;
+          this._spotAt = Date.now();
           this._renderCarouselWorkspace();
           this._toggleHud(true);
         }
@@ -1484,23 +1483,6 @@ export class RoomController {
     }
     entry.peer = peer;
     return entry;
-  }
-
-  _getGridDimensions(count, isLandscape) {
-    if (count <= 1) return { cols: 1, rows: 1 };
-    if (count === 2) return isLandscape ? { cols: 2, rows: 1 } : { cols: 1, rows: 2 };
-    if (count <= 4) return { cols: 2, rows: 2 };
-    if (count <= 6) return isLandscape ? { cols: 3, rows: 2 } : { cols: 2, rows: 3 };
-    if (count <= 9) return { cols: 3, rows: 3 };
-    if (count <= 12) return isLandscape ? { cols: 4, rows: 3 } : { cols: 3, rows: 4 };
-    if (count <= 16) return { cols: 4, rows: 4 };
-    if (count <= 20) return isLandscape ? { cols: 5, rows: 4 } : { cols: 4, rows: 5 };
-    if (count <= 25) return { cols: 5, rows: 5 };
-    if (count <= 30) return isLandscape ? { cols: 6, rows: 5 } : { cols: 5, rows: 6 };
-    if (count <= 36) return { cols: 6, rows: 6 };
-    if (count <= 42) return isLandscape ? { cols: 7, rows: 6 } : { cols: 6, rows: 7 };
-    if (count <= 49) return { cols: 7, rows: 7 };
-    return isLandscape ? { cols: 8, rows: 7 } : { cols: 7, rows: 8 };
   }
 
   _renderCarouselWorkspace() {
@@ -1565,15 +1547,31 @@ export class RoomController {
     }
 
     this.workspaceEl.classList.toggle('mode-grid', this.viewMode === 'grid');
-    this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus');
+    const big = ['focus', 'solo', 'talk'].includes(this.viewMode);
+    this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus' || this.viewMode === 'talk');
+    this.workspaceEl.classList.toggle('mode-solo', this.viewMode === 'solo');
     this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
-    if (this.viewMode === 'focus' && ordered.length > 0) {
+    this.pipPeerId = null;
+    const base = [...ordered];
+    if (big && ordered.length > 0) {
+      // Orador: pasa al que habla, sin brincar a cada ruidito
+      if (this.viewMode === 'talk' && !st.speakingIds?.[this.spotlightPeerId] && Date.now() - (this._spotAt || 0) > 2500) {
+        const talker = ordered.find((p) => p.peerId !== selfId && st.speakingIds?.[p.peerId]);
+        if (talker) {
+          this.spotlightPeerId = talker.peerId;
+          this._spotAt = Date.now();
+        }
+      }
       const stillPresent = ordered.some((p) => p.peerId === this.spotlightPeerId);
       if (!stillPresent) {
         const remoteCam = ordered.find((p) => p.peerId !== selfId && p.camOn);
         const firstRemote = ordered.find((p) => p.peerId !== selfId);
         this.spotlightPeerId = (remoteCam || firstRemote || ordered[0]).peerId;
+      }
+      if (this.viewMode === 'solo' && base.length > 1) {
+        const at = base.findIndex((p) => p.peerId === this.spotlightPeerId);
+        this.pipPeerId = base[(at + 1) % base.length].peerId;
       }
       ordered.sort((a, b) => {
         if (a.peerId === this.spotlightPeerId) return -1;
@@ -1587,17 +1585,20 @@ export class RoomController {
       pageEl.style.flexDirection = 'row';
       pageEl.style.gridTemplateColumns = '';
       pageEl.style.gridTemplateRows = '';
-    } else if (this.viewMode === 'focus') {
+    } else if (big) {
       pageEl.style.display = 'flex';
       pageEl.style.flexDirection = 'column';
       pageEl.style.gridTemplateColumns = '';
       pageEl.style.gridTemplateRows = '';
     } else {
-      const isLandscape = this.viewport.w >= this.viewport.h;
-      let { cols, rows } = this._getGridDimensions(ordered.length, isLandscape || this.viewMode === 'cinema');
-      // Panorama en vertical: franjas anchas, una debajo de otra
-      if (this.viewMode === 'cinema' && this.viewport.w < this.viewport.h) {
-        cols = ordered.length <= 4 ? 1 : ordered.length <= 12 ? 2 : 3;
+      const box = window.getComputedStyle(pageEl);
+      const width = this.carouselTrackEl.clientWidth || this.viewport.w;
+      const height = (this.carouselTrackEl.clientHeight || this.viewport.h) - (parseFloat(box.paddingTop) || 0) - (parseFloat(box.paddingBottom) || 0);
+      const vids = ordered.map((p) => this.carouselTiles.get(p.peerId)?.vid).filter(Boolean);
+      let { cols, rows } = bestGrid(ordered.length, width, Math.max(120, height), videoRatio(vids, width > height ? 4 / 3 : 3 / 4));
+      if (this.viewMode === 'cinema') {
+        // Panorama en vertical: franjas anchas, una debajo de otra
+        cols = width > height ? Math.min(ordered.length, 4) : ordered.length <= 4 ? 1 : ordered.length <= 12 ? 2 : 3;
         rows = Math.ceil(ordered.length / cols);
       }
       pageEl.style.display = 'grid';
@@ -1615,14 +1616,6 @@ export class RoomController {
         pageEl.insertBefore(btn, pageEl.children[idx] || null);
       }
     });
-    // En cuadrícula, el último cuadro llena el hueco que sobre en su fila
-    const inGrid = !isScreenActive && this.viewMode === 'grid';
-    const perRow = Number(/repeat\((\d+)/.exec(pageEl.style.gridTemplateColumns)?.[1] || 1);
-    const spare = (perRow - (desiredBtns.length % perRow)) % perRow;
-    desiredBtns.forEach((btn, idx) => {
-      btn.style.gridColumn = inGrid && spare && idx === desiredBtns.length - 1 ? `span ${spare + 1}` : '';
-    });
-
     // Los nombres de la fila de abajo suben para no quedar bajo los botones
     window.requestAnimationFrame(() => {
       desiredBtns.forEach((b) => b.classList.toggle('is-low', b.getBoundingClientRect().bottom > window.innerHeight - 90));
@@ -1667,7 +1660,8 @@ export class RoomController {
       }
       this._syncTileVisualState(entry);
 
-      if (!isSelf && peer.camOn) {
+      const shown = this.viewMode !== 'solo' || isScreenActive || peer.peerId === this.spotlightPeerId || peer.peerId === this.pipPeerId;
+      if (!isSelf && peer.camOn && shown) {
         visibleRemoteIds.push(peer.peerId);
       }
     });
@@ -1866,9 +1860,11 @@ export class RoomController {
     const viewBtn = (mode, label, icon) => `<button type="button" class="ss-view ${this.viewMode === mode ? 'on' : ''}" data-view-mode="${mode}" aria-pressed="${this.viewMode === mode}">${icon}<span>${label}</span></button>`;
     const views = fanItems || this.chatOpen || this.studioOpen || this.sheet || this.peekPeer ? '' : `<div class="ss-views">
         <div class="ss-seg">
-        ${viewBtn('grid', 'Cuadrícula', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
+        ${viewBtn('grid', 'Mosaico', fill('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>'))}
         ${viewBtn('focus', 'Destacado', fill('<rect x="3" y="3" width="18" height="12" rx="2"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="9.5" y="17" width="5" height="4" rx="1"/><rect x="16" y="17" width="5" height="4" rx="1"/>'))}
-        ${viewBtn('cinema', 'Panorama', fill('<rect x="2" y="7" width="20" height="10" rx="2"/><rect x="2" y="3" width="20" height="2" rx="1"/><rect x="2" y="19" width="20" height="2" rx="1"/>'))}
+        ${viewBtn('solo', 'Completa', fill('<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="13" y="5" width="6" height="7" rx="1.5" fill="#000"/>'))}
+        ${viewBtn('talk', 'Orador', fill('<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 4-7 8-7s7.500 2.500 8 7z"/>'))}
+        ${viewBtn('cinema', 'Filas', fill('<rect x="3" y="3" width="18" height="5" rx="1.5"/><rect x="3" y="9.5" width="18" height="5" rx="1.5"/><rect x="3" y="16" width="18" height="5" rx="1.5"/>'))}
         ${canBroadcast() || isSelfEmitter ? `<button type="button" class="ss-view ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener' : 'Transmitir'}">${iconScreenShare()}<span>${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir'}</span></button>` : ''}
         </div>
         <button type="button" class="ss-view ss-rx" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
@@ -2735,7 +2731,7 @@ export class RoomController {
       if (vm) {
         this.viewMode = vm;
         this.fan = null;
-        this.showToast(`Vista: ${{ grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' }[vm]}`);
+        this.showToast(`Vista: ${VIEW_MODES[vm]}`);
         return this._renderAll();
       }
       if (e.target.closest('[data-dock], #tChat, #tPe')) this.fan = null;
@@ -3224,8 +3220,7 @@ export class RoomController {
       const modeBtn = e.target.closest('[data-view-mode]');
       if (modeBtn) {
         this.viewMode = modeBtn.getAttribute('data-view-mode') || 'grid';
-        const labels = { grid: 'Cuadrícula', focus: 'Destacado', cinema: 'Panorama' };
-        this.showToast(`Vista: ${labels[this.viewMode] || 'Cuadrícula'}`);
+        this.showToast(`Vista: ${VIEW_MODES[this.viewMode] || 'Mosaico'}`);
         return this._renderAll();
       }
 
@@ -3504,6 +3499,7 @@ export class RoomController {
       'open',
       'peeking',
       'hud-off',
+      'ss-full',
       'bar-off',
       'views-off',
       'chat-open',

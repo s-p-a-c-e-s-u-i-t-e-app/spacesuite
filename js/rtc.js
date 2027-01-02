@@ -14,7 +14,7 @@ const SPEAK_LEVEL = 0.02; // volumen mínimo para contar como "hablando"
 const SPEAK_HOLD_MS = 1200; // el marco no parpadea en las pausas cortas
 
 export const VIEWER_CAM_CONSTRAINTS = {
-  width: { ideal: 1280 },
+  width: { ideal: 960 },
   height: { ideal: 720 },
   frameRate: { ideal: 30, max: 30 },
 };

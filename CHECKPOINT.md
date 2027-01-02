@@ -9,6 +9,8 @@
 - Mis redes (X, Telegram, WhatsApp): al registrarse, antes de entrar y en Cuenta; iconos sobre el video. WhatsApp empieza apagado (`js/socials.js`, `user_socials`). NEXO se agrega cuando tenga enlace de perfil.
 - Corregido: `/api/auth/zone`, `/api/admin/usage` y `/api/admin/launch-mail` no estaban conectados en `workers/app.ts` (en vivo daban error).
 - Pendiente: prueba en celular; sala 30+ con modo de prueba; modo Soporte; correos automáticos; KI guardar y grabar; chat solo abajo; modos de vista nuevos.
+- 10.54 (fusión, el dueño dijo "Publica"): sobre 10.53 de main. Cuadrícula con cámaras llenando la pantalla (sin el cuadro que se estira); Panorama en vertical conserva sus franjas. Volver a 10.53: `b8c8da8`. Cámaras sin recorte con acomodo automático (captura 960x720), vistas Completa y Orador (Panorama pasa a Filas), horizontal esconde barras a los 4 s, mensajes sobre el video con respuesta rápida, dictado sin repetidos y con reintento. Montado sobre 10.52. Volver a 10.52: `c77eabd`.
+- Probado: sintaxis y medidas simuladas. Falta celular real.
 
 ### RELEVO 2 ene 2027 (01:27)
 - 10.52 EN VIVO en main (el dueño dijo "Publica"):  el nombre visible SUPER KEY pasa a KI (textos, botones, bienvenida y el asistente en `functions/api/gemini/super-key.ts`). Los identificadores internos (`superKey…`, `SUPER_KEY`) no cambian. Pendiente: confirmar que el botón KI se ve en la sala y en la entrada (el dueño no lo veía).
