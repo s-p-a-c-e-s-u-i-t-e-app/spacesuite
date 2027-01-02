@@ -1,5 +1,7 @@
-// Pregunta una sola vez el estado y la ciudad que la persona elige. No usa GPS ni la conexión.
+// Pide una sola vez desde dónde entra. Con permiso, el teléfono da la ubicación solo para saber ciudad, estado y país;
+// las coordenadas no se mandan a nuestro servidor ni se guardan. Sin permiso, la persona escribe ciudad o código postal.
 const ESTADOS = ['Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua', 'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero', 'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos', 'Nayarit', 'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas', 'Fuera de México'];
+const BOTON = 'padding:13px;border:0;border-radius:12px;background:#1f3fd1;color:#fff;font:600 1rem system-ui';
 const CAMPO = 'padding:12px;border-radius:12px;border:1px solid #2a3350;background:#0b101d;color:#fff;font:400 1rem system-ui;width:100%;box-sizing:border-box';
 
 export async function askZone(user) {
@@ -30,25 +32,64 @@ export async function askZone(user) {
   el.id = 'zone-ask';
   el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.82)';
   el.innerHTML = `<form role="dialog" aria-modal="true" aria-label="Tu ciudad" style="display:grid;gap:12px;width:min(100%,380px);padding:22px;border-radius:22px;background:#04050a;border:1px solid #1f3fd1;color:#fff;font:400 .9rem system-ui">
-    <b style="font-size:1.15rem">¿Desde qué ciudad entras?</b>
-    <span style="color:#aab4d0">Solo se usa para contar cuántas personas hay por ciudad. No usamos la ubicación de tu teléfono.</span>
-    <select name="estado" required style="${CAMPO}"><option value="">Estado</option>${ESTADOS.map((e) => `<option>${e}</option>`).join('')}</select>
-    <input name="ciudad" required minlength="2" maxlength="40" placeholder="Ciudad" style="${CAMPO}" />
-    <small role="status" style="color:#fca5a5"></small>
-    <button type="submit" style="padding:13px;border:0;border-radius:12px;background:#1f3fd1;color:#fff;font:600 1rem system-ui">Guardar</button>
-    <button type="button" data-later style="padding:8px;border:0;background:none;color:#aab4d0;font:400 .9rem system-ui">Ahora no</button>
+    <b style="font-size:1.15rem">¿Desde dónde entras?</b>
+    <button type="button" data-gps style="${BOTON}">Usar mi ubicación</button>
+    <div data-manual hidden style="display:grid;gap:12px">
+      <select name="estado" style="${CAMPO}"><option value="">Estado</option>${ESTADOS.map((e) => `<option>${e}</option>`).join('')}</select>
+      <input name="ciudad" maxlength="40" placeholder="Ciudad o código postal" style="${CAMPO}" />
+      <button type="submit" style="${BOTON}">Guardar</button>
+    </div>
+    <small role="status" style="color:#aab4d0"></small>
   </form>`;
-  el.querySelector('[data-later]').addEventListener('click', done);
+  const status = el.querySelector('[role="status"]');
+  const gps = el.querySelector('[data-gps]');
+  const manual = () => {
+    gps.hidden = true;
+    el.querySelector('[data-manual]').style.display = 'grid';
+    status.textContent = '';
+  };
+  el.querySelector('[data-manual]').style.display = 'none';
+  el.querySelector('[data-manual]').hidden = false;
+  const save = async (body) => {
+    const res = await fetch('/api/auth/zone', { method: 'POST', headers, body: JSON.stringify({ ...body, visible: true }) });
+    if (!res.ok) throw new Error('no guardó');
+    done();
+  };
+  gps.addEventListener('click', () => {
+    if (!navigator.geolocation) return manual();
+    gps.disabled = true;
+    status.textContent = 'Buscando…';
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=es`;
+          const r = await fetch(url);
+          if (!r.ok) throw new Error('sin respuesta');
+          const g = await r.json();
+          const estado = g.principalSubdivision || g.countryName;
+          if (!estado) throw new Error('sin ciudad');
+          await save({ estado, municipio: g.city || g.locality || '', pais: g.countryName || '', origen: 'telefono' });
+        } catch {
+          manual();
+        }
+      },
+      manual,
+      { timeout: 10000, maximumAge: 600000 },
+    );
+  });
   el.querySelector('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const data = new FormData(ev.target);
-    const body = { estado: data.get('estado'), municipio: String(data.get('ciudad')).trim(), visible: true };
+    const estado = String(data.get('estado'));
+    const municipio = String(data.get('ciudad')).trim();
+    if (!estado || municipio.length < 2) {
+      status.textContent = 'Elige tu estado y escribe tu ciudad o código postal.';
+      return;
+    }
     try {
-      const res = await fetch('/api/auth/zone', { method: 'POST', headers, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error('no guardó');
-      done();
+      await save({ estado, municipio, pais: estado === 'Fuera de México' ? '' : 'México', origen: 'escrita' });
     } catch {
-      el.querySelector('[role="status"]').textContent = 'No se pudo guardar. Intenta de nuevo.';
+      status.textContent = 'No se pudo guardar. Intenta de nuevo.';
     }
   });
   document.body.appendChild(el);

@@ -15,6 +15,32 @@ const MIN_ZONE_ACCOUNTS = 3;
 const ZONE_TABLE =
   'CREATE TABLE IF NOT EXISTS user_zones (user_id TEXT PRIMARY KEY, estado TEXT NOT NULL DEFAULT \'\', municipio TEXT NOT NULL DEFAULT \'\', visible INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)';
 
+// Columnas agregadas después; si ya existen, la base responde con error y se ignora
+async function prepareZones(db: any): Promise<void> {
+  await db.prepare(ZONE_TABLE).run();
+  for (const col of ['pais', 'origen']) {
+    try {
+      await db.prepare(`ALTER TABLE user_zones ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`).run();
+    } catch {
+      // ya existe
+    }
+  }
+}
+
+// Ciudad, estado y país de cada cuenta, para el panel de Administrador
+export async function zonesByUser(env: any): Promise<Map<string, { lugar: string; origen: string }>> {
+  const out = new Map<string, { lugar: string; origen: string }>();
+  const db = env?.DB;
+  if (!db) return out;
+  await prepareZones(db);
+  const { results } = await db.prepare("SELECT user_id, estado, municipio, pais, origen FROM user_zones WHERE estado <> ''").all();
+  for (const r of results || []) {
+    const parts = [r.municipio, r.estado, r.pais].map((x) => String(x || '')).filter(Boolean);
+    out.set(String(r.user_id), { lugar: [...new Set(parts)].join(', '), origen: String(r.origen || 'escrita') });
+  }
+  return out;
+}
+
 export async function getZone(env: any, userId: string) {
   const db = env?.DB;
   if (!db) return { estado: '', municipio: '', visible: false };
@@ -24,15 +50,15 @@ export async function getZone(env: any, userId: string) {
 }
 
 // Solo lo que la persona eligió; un campo vacío o "visible" apagado no se muestra en ningún mapa
-export async function setZone(env: any, userId: string, estado: string, municipio: string, visible: boolean): Promise<void> {
+export async function setZone(env: any, userId: string, estado: string, municipio: string, visible: boolean, pais = '', origen = 'escrita'): Promise<void> {
   const db = env?.DB;
   if (!db) throw new Error('sin base de datos');
-  await db.prepare(ZONE_TABLE).run();
+  await prepareZones(db);
   await db
     .prepare(
-      'INSERT INTO user_zones (user_id, estado, municipio, visible, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET estado = excluded.estado, municipio = excluded.municipio, visible = excluded.visible, updated_at = excluded.updated_at',
+      'INSERT INTO user_zones (user_id, estado, municipio, visible, updated_at, pais, origen) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET estado = excluded.estado, municipio = excluded.municipio, visible = excluded.visible, updated_at = excluded.updated_at, pais = excluded.pais, origen = excluded.origen',
     )
-    .bind(userId, estado, municipio, visible ? 1 : 0, Date.now())
+    .bind(userId, estado, municipio, visible ? 1 : 0, Date.now(), pais, origen)
     .run();
 }
 

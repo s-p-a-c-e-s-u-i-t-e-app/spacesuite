@@ -146,6 +146,7 @@ export function usersHtml(users, c, { me, filter, open, dis }) {
           <div class="adm-who"><b>${esc(u.name)}</b>${badge(p) || '<span class="adm-plan">Sin plan</span>'}</div>
           <small class="adm-mail">${esc(isOpen ? u.email : maskEmail(u.email))}</small>
           ${u.role === 'admin' || blocked.has(u.id) ? `<div class="adm-tags">${u.role === 'admin' ? '<span class="admin-badge ok">Admin</span>' : ''}${blocked.has(u.id) ? '<span class="admin-badge warn">Bloqueada</span>' : ''}</div>` : ''}
+          ${row('Ubicación', u.zone ? `${esc(u.zone.lugar)}${u.zone.origen === 'telefono' ? '' : ' (escrita)'}` : '—')}
           ${row('Salas abiertas', s ? s.rooms : 0)}
           ${
             isOpen

@@ -538,7 +538,7 @@ export class LobbyController {
             }
             <form id="lobby-zone-form" style="display:grid;gap:8px;margin:8px 0">
               <b>Mi ciudad</b>
-              <small>Tu estado y ciudad. Solo se muestran en el mapa si lo activas. Nunca se guarda tu ubicación exacta.</small>
+              <small>Tu estado y ciudad. Solo se muestran en el mapa si lo activas. No guardamos tu ubicación exacta.</small>
               <input id="lobby-zone-estado" type="text" maxlength="40" placeholder="Estado" value="${esc(this.zoneDraft?.estado || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
               <input id="lobby-zone-municipio" type="text" maxlength="40" placeholder="Ciudad" value="${esc(this.zoneDraft?.municipio || '')}" style="padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--s2);color:var(--moon);font:500 0.92rem var(--sys)" />
               <label style="display:flex;gap:8px;align-items:center"><input id="lobby-zone-visible" type="checkbox" ${this.zoneDraft?.visible ? 'checked' : ''} /> Mostrarme en el mapa por zona</label>
