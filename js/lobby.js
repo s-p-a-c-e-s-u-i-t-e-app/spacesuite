@@ -1,4 +1,6 @@
+import { iconShareTarget } from './icons.js';
 import { askZone } from './zone-ask.js';
+import { loadSocials, openSocialsForm } from './socials.js';
 import { loadPlans, newPlanView, planAction, plansHtml, priceTag } from './plans.js';
 import { APP_VERSION, updateApp } from './update.js';
 import { alertsOn, toggleAlerts } from './push.js';
@@ -132,7 +134,7 @@ export class LobbyController {
             // Solo sobre el inicio; si ya salió, se muestra la próxima vez
             if (!this._destroyed && this.screen === 'home') {
               announcePlan(refreshed);
-              askZone(refreshed);
+              askZone(refreshed).then(() => loadSocials(refreshed, true));
             }
           }
         }
@@ -547,6 +549,7 @@ export class LobbyController {
                 <button type="button" data-zone-clear style="padding:10px 14px;border-radius:12px;border:1px solid var(--ln);background:none;color:var(--moon);font:500 0.88rem var(--sys);cursor:pointer">Borrar</button>
               </div>
             </form>
+            <div class="row"><span><b>Mis redes</b><small>X, Telegram y WhatsApp</small></span><button type="button" class="orb sm" data-lsh="socials" aria-label="Editar mis redes">${iconShareTarget('x')}</button></div>
             <div class="row"><span><b>Sonidos y avisos</b><small>Alertas, volumen y pantalla</small></span><button type="button" class="orb sm" data-lsh="prefs">${iconBell()}</button></div>
           </div>
         </section>
@@ -781,6 +784,7 @@ export class LobbyController {
       if (lsh) {
         if (lsh === 'close') this._setSheet(null);
         else if (lsh === 'prefs') this._setSheet('prefs');
+        else if (lsh === 'socials') openSocialsForm(this.user);
         else if (lsh === 'shareapp') this._setSheet('shareapp');
         else if (lsh === 'edit-avatar') this._setSheet('avatar');
         else if (lsh === 'edit-name') {
@@ -931,7 +935,7 @@ export class LobbyController {
     this.submitting = false;
     this._setScreen('home');
     this.showToast('Bienvenido a spaceSUITE');
-    askZone(user);
+    askZone(user).then(() => loadSocials(user, true));
   }
 
   async _signIn(getUser) {

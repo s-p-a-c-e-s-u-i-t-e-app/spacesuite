@@ -2,6 +2,7 @@ import { receiveChunk, finishMedia, storeMedia, dropMedia, clearMedia } from './
 import { clearSuiteUser, loadSuiteUser } from './identity.js';
 // Carga el motor de video (deja window.SfuEngine listo)
 import '../sfu-engine.js';
+import { onSocialsChange, socialsToShare } from './socials.js';
 // Personas que caben en una sala (el servidor usa el mismo número)
 export const ROOM_CAPACITY = 50;
 
@@ -37,6 +38,9 @@ function getPersistentClientId() {
 
 export class RoomEngine {
   constructor(onChange) {
+    onSocialsChange(() => {
+      if (this.state?.self) this.sendSocials();
+    });
     this.onChange = typeof onChange === 'function' ? onChange : () => {};
 
     this.state = {
@@ -1127,6 +1131,7 @@ export class RoomEngine {
             wantHost: Boolean(joinPayload.wantHost),
             notifyOpen: joinPayload.notifyOpen !== false,
             authToken: loadSuiteUser()?.token,
+            socials: socialsToShare(),
             // Si mi video sigue vivo, se avisa para conservarlo al reentrar
             callsSessionId: this.sfu && this.sfu.status === 'live' ? this.sfu.sid || undefined : undefined,
             camTrackName: this.sfu && this.sfu.status === 'live' ? this.sfu.ticket || undefined : undefined,
@@ -1614,6 +1619,11 @@ export class RoomEngine {
       peers: this.state.peers.map((p) => (p.peerId === this.peerId ? { ...p, handRaised: nextHand } : p)),
     });
     this._sendSignal({ type: 'peer:state', patch: { handRaised: nextHand } });
+  }
+
+  // Redes que se ven en mi video
+  sendSocials() {
+    this._sendSignal({ type: 'peer:state', patch: { socials: socialsToShare() } });
   }
 
   async setStatus(status) {

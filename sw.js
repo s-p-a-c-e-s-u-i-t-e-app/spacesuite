@@ -5,6 +5,7 @@ const SHELL_ASSETS = [
   '/js/gestures.js',
   '/js/dock-space.js',
   '/js/zone-ask.js',
+  '/js/socials.js',
   '/js/ui-icons.js',
   '/js/menu.js',
   '/js/mi-plan.js',

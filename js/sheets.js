@@ -1,4 +1,5 @@
 import { qrSvg } from './qr.js';
+import { socialTogglesHtml } from './socials.js';
 import { summaryHtml, roomsHtml, usersHtml, applySearch, downloadCsv, planOf, maskEmail } from './admin-control.js';
 import { openShareCovers } from './share-covers.js';
 import { bindGestures, drawPhoto, newEdit, photoTools } from './photo-tools.js';
@@ -1746,7 +1747,9 @@ export function renderRoomSheetHtml(sheet, ctx) {
           <div class="ss-tiles">
             ${estados.map(([v, l, ico, full]) => `<button type="button" class="ss-tile ${(self?.status || '') === v ? 'on' : ''}" data-status="${v}" aria-label="${full || v}">${ico}<span>${l}</span></button>`).join('')}
           </div>
+          ${socialTogglesHtml()}
           <div class="ss-tiles">
+            <button type="button" class="ss-tile" data-social-edit>${I.persona}<span>Mis redes</span></button>
             <button type="button" class="ss-tile ${self?.handRaised ? 'on' : ''}" data-act="toggle-hand" aria-pressed="${Boolean(self?.handRaised)}">${I.mano}<span>${self?.handRaised ? 'Bajar mano' : 'Pedir palabra'}</span></button>
             ${avatar ? `<button type="button" class="ss-tile" data-act="remove-avatar">${I.camara}<span>Quitar foto</span></button>` : ''}
             ${user?.role === 'admin' ? `<button type="button" class="ss-tile" data-act="open-admin">${I.admin}<span>Administrador</span></button>` : ''}

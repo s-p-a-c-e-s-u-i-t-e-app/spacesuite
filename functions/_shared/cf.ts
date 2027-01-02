@@ -114,6 +114,8 @@ export interface PublishedTrackRef {
 
 export interface PeerInfo {
   status?: string;
+  // Redes que la persona decidió mostrar en su video
+  socials?: Record<string, string>;
   // El anfitrión bloqueó su micrófono / le pidió encender la cámara
   micHeld?: boolean;
   camAsked?: boolean;

@@ -4,6 +4,7 @@ const ESTADOS = ['Aguascalientes', 'Baja California', 'Baja California Sur', 'Ca
 const BOTON = 'padding:13px;border:0;border-radius:12px;background:#1f3fd1;color:#fff;font:600 1rem system-ui';
 const CAMPO = 'padding:12px;border-radius:12px;border:1px solid #2a3350;background:#0b101d;color:#fff;font:400 1rem system-ui;width:100%;box-sizing:border-box';
 
+// Termina cuando la pantalla se cierra (o si no hace falta mostrarla)
 export async function askZone(user) {
   if (!user?.token || document.getElementById('zone-ask')) return;
   const key = `ss_zone_asked_${user.id || user.email || ''}`;
@@ -21,6 +22,8 @@ export async function askZone(user) {
   }
   if (document.getElementById('zone-ask')) return;
   const el = document.createElement('div');
+  let close;
+  const closed = new Promise((resolve) => (close = resolve));
   const done = () => {
     try {
       localStorage.setItem(key, '1');
@@ -28,6 +31,7 @@ export async function askZone(user) {
       // nada que guardar
     }
     el.remove();
+    close();
   };
   el.id = 'zone-ask';
   el.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.82)';
@@ -93,4 +97,5 @@ export async function askZone(user) {
     }
   });
   document.body.appendChild(el);
+  return closed;
 }

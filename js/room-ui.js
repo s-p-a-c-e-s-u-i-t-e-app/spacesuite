@@ -1,4 +1,5 @@
 import { updateApp } from './update.js';
+import { loadSocials, resetWhatsApp, socialLinksHtml, socialTogglesHtml } from './socials.js';
 import { alertsOn, currentAlertSub, toggleAlerts } from './push.js';
 import {
   esc,
@@ -1171,6 +1172,10 @@ export class RoomController {
   }
 
   _renderPreJoin() {
+    if (!this._socialsLoaded) {
+      this._socialsLoaded = true;
+      loadSocials(this.user);
+    }
     const show = this.engine.state.status === 'idle' || this.engine.state.status === 'joining';
     if (!show) {
       if (this._preJoinMounted) {
@@ -1181,6 +1186,7 @@ export class RoomController {
     }
     if (!this._preJoinMounted) {
       this._preJoinMounted = true;
+      resetWhatsApp();
       const isOwner = this.wantHost || Boolean(this.user?.suiteCode && this.user.suiteCode === this.initialRoomCode);
       this.prejoinSlot.innerHTML = `
         <div id="tour" class="prejoin-full" role="dialog" aria-modal="true" aria-label="Antes de entrar">
@@ -1201,6 +1207,7 @@ export class RoomController {
             <div class="pre-bottom-card">
               <div class="pre-cam-bar">
                 <button type="button" class="orb sm" id="pre-cam-btn"></button>
+                ${socialTogglesHtml()}
               </div>
               <p class="perm-err" id="pre-err" hidden></p>
               <h2>Antes de entrar</h2>
@@ -1448,7 +1455,7 @@ export class RoomController {
     if (!entry) {
       const tile = document.createElement('div');
       tile.className = 'ss-ctile';
-      tile.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><span class="ss-ctile-name"></span>`;
+      tile.innerHTML = `<video autoplay playsinline muted></video><b class="ss-ctile-av"></b><span class="ss-ctile-name"></span><span class="ss-ctile-soc"></span>`;
       const vid = tile.querySelector('video');
       const av = tile.querySelector('.ss-ctile-av');
       const name = tile.querySelector('.ss-ctile-name');
@@ -1459,6 +1466,7 @@ export class RoomController {
       vid.addEventListener('resize', refreshState);
       vid.addEventListener('emptied', refreshState);
       tile.addEventListener('click', (e) => {
+        if (e.target.closest('.ss-ctile-soc')) return e.stopPropagation();
         if (e.target.closest('.ss-ctile-name')) return;
         if (this.viewMode === 'focus') {
           e.stopPropagation();
@@ -1642,6 +1650,11 @@ export class RoomController {
       const label = isSelf ? `${peer.name || 'Tú'} (Tú)${micStatus}${handStatus}` : `${peer.name || 'Invitado'}${micStatus}${handStatus}`;
       const full = entry.peer.status ? `${label} · ${entry.peer.status}` : label;
       if (entry.name.textContent !== full) entry.name.textContent = full;
+      const socSig = JSON.stringify(peer.socials || {});
+      if (entry.socSig !== socSig) {
+        entry.socSig = socSig;
+        entry.btn.querySelector('.ss-ctile-soc').innerHTML = socialLinksHtml(peer.socials);
+      }
 
       if (!shouldAttach) {
         this._detachVideoEl(entry.vid);

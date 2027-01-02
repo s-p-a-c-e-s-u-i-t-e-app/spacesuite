@@ -9,6 +9,10 @@ import { onRequest as saludHandler } from '../functions/api/salud.ts';
 import { onRequestGet as authStatusHandler } from '../functions/api/auth/status.ts';
 import { onRequestGet as authMeHandler } from '../functions/api/auth/me.ts';
 import { onRequestPost as authUpdateNameHandler } from '../functions/api/auth/update-name.ts';
+import { onRequestGet as zoneGetHandler, onRequestPost as zonePostHandler } from '../functions/api/auth/zone.ts';
+import { onRequestGet as socialsGetHandler, onRequestPost as socialsPostHandler } from '../functions/api/auth/socials.ts';
+import { onRequestGet as adminUsageHandler } from '../functions/api/admin/usage.ts';
+import { onRequestPost as adminLaunchMailHandler } from '../functions/api/admin/launch-mail.ts';
 import { onRequestPost as emailCodeHandler } from '../functions/api/auth/email-code.ts';
 import { extraAuth } from '../functions/api/auth/extra.ts';
 import { onRequestGet as authGoogleConfigHandler, onRequestPost as authGoogleLoginHandler } from '../functions/api/auth/firebase.ts';
@@ -228,6 +232,24 @@ async function routeApi(request: Request, env: WorkerEnv, execCtx: WorkerExecuti
       }
       if (path === '/api/plans' && method === 'GET') {
         return plansHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/auth/zone' && method === 'GET') {
+        return zoneGetHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/auth/zone' && method === 'POST') {
+        return zonePostHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/auth/socials' && method === 'GET') {
+        return socialsGetHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/auth/socials' && method === 'POST') {
+        return socialsPostHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/usage' && method === 'GET') {
+        return adminUsageHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
+      }
+      if (path === '/api/admin/launch-mail' && method === 'POST') {
+        return adminLaunchMailHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));
       }
       if (path === '/api/auth/me' && method === 'GET') {
         return authMeHandler(makeCtx({}, async () => jsonResponse({ ok: false }, 404)));

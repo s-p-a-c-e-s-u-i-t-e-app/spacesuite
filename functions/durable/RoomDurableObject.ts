@@ -1,3 +1,4 @@
+import { cleanSocials } from '../_shared/socials.ts';
 import {
   getInitial,
   MAX_ROOM_PARTICIPANTS,
@@ -41,6 +42,8 @@ interface StoredRoomSnapshot {
   ownerUserId?: string | null;
   // Cuenta de quien entró con Google (por teléfono). No se envía a nadie; sirve para vetar
   accounts?: Record<string, string>;
+  // Redes visibles por persona; se guardan aparte para no perderlas en la sala de espera
+  socials?: Record<string, Record<string, string>>;
   // Inicio de la reunión (para los 20 min de Suite One) y si ya se avisó
   meetingAt?: number;
   warned?: boolean;
@@ -836,6 +839,7 @@ export class RoomDurableObject {
       }
 
 
+      (room.socials ||= {})[clientId] = cleanSocials(body.socials);
       const benched = Boolean(room.benchedClientIds?.includes(clientId));
       if (!shouldBeHost && (benched || (room.meta.waitingRoom && !room.admittedClientIds.includes(clientId)))) {
         this.setMeta(ws, { peerId, status: 'waiting', seen: Date.now() });
@@ -891,6 +895,7 @@ export class RoomDurableObject {
         screenSharing: isEmitter,
         speaking: false,
         // Al reconectar siempre se sube video nuevo: la sesión vieja ya no sirve
+        socials: room.socials?.[clientId],
         callsSessionId: typeof body.callsSessionId === 'string' ? body.callsSessionId : null,
         camTrackName: typeof body.camTrackName === 'string' ? body.camTrackName : null,
         joinedAt: existing?.joinedAt ?? Date.now(),
@@ -991,6 +996,10 @@ export class RoomDurableObject {
       }
       if (typeof rawPatch.status === 'string' && ['', 'Vuelvo enseguida', 'En pausa', 'No disponible'].includes(rawPatch.status)) sender.status = rawPatch.status;
       if (rawPatch.camOn === true) sender.status = '';
+      if (rawPatch.socials !== undefined) {
+        sender.socials = cleanSocials(rawPatch.socials);
+        (room.socials ||= {})[sender.clientId] = sender.socials;
+      }
       if (typeof rawPatch.handRaised === 'boolean') sender.handRaised = rawPatch.handRaised;
       if (typeof rawPatch.away === 'boolean') {
         sender.away = rawPatch.away;
@@ -1451,6 +1460,7 @@ export class RoomDurableObject {
         speaking: false,
         joinedAt: Date.now(),
       };
+      info.socials = room.socials?.[info.clientId];
       info.micHeld = room.heldClientIds?.includes(info.clientId) || undefined;
       info.camAsked = (!info.camOn && room.askedCamClientIds?.includes(info.clientId)) || undefined;
       room.benchedClientIds = (room.benchedClientIds || []).filter((id) => id !== info.clientId);
