@@ -124,4 +124,5 @@ Capas de avisos y diálogos llevadas a la escala de 5 niveles. Sin tocar barras 
 
 - Diálogos y bloqueos dentro del nivel 100, con número propio para que nunca empaten (el mayor queda arriba): `.sc` 100 (base), `.ss-shot` 101, `.ss-lightbox` 102, `.ss-update-banner` 103, `.ss-confirm` 104, `.ss-pause` 105, `.ss-camask` 106, `#ss-miplan` 107.
 - Aviso rápido `#ss-msg-banner` a 60 (nivel de avisos), antes 99999.
+- Hoja de KI (`.sk-sheet`) pasa de 100 a 42, con las demás hojas. Es un panel inferior, no un diálogo; quedaba empatada con `.sc`.
 - Pendiente: `body .sheet.admin-sheet` sigue en 200 (debería ir a 42 con las hojas) y las barras `.ui`, `.top`, `.ctl` siguen en 20 hasta probar en celular.
