@@ -1133,21 +1133,21 @@ body #chatp, body #chatp:not(.is-embedded), body #room-root #chatp, body #room-r
 
 /* Destacado y Orador: uno grande y tira abajo */
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { display: flex !important; flex-direction: row !important; align-items: flex-end; gap: 4px !important; overflow-x: auto; }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 84px; height: 96px; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 84px !important; height: 96px !important; }
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile:not(.is-spotlight) video { object-fit: cover; }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { position: absolute; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 104px); height: auto; }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { bottom: calc(var(--dockh, 110px) - var(--B) + 4px); }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { position: absolute !important; top: 4px !important; left: 0 !important; right: 0 !important; bottom: calc(var(--dockh, 110px) - var(--B) + 104px) !important; height: auto !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { bottom: calc(var(--dockh, 110px) - var(--B) + 4px) !important; }
 
 /* Completa: la otra persona entera y tú en ventanita (tócala para cambiar) */
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile { position: absolute; display: none; }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { display: grid; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 4px); }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { display: grid; z-index: 3; right: 10px; top: 4px; width: 88px; height: 118px; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 14px !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile { position: absolute !important; display: none !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { display: grid !important; top: 4px !important; left: 0 !important; right: 0 !important; bottom: calc(var(--dockh, 110px) - var(--B) + 4px) !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { display: grid !important; z-index: 3; right: 10px !important; top: 4px !important; width: 88px !important; height: 118px !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 14px !important; }
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip video { object-fit: cover; }
 
 /* Horizontal: sin botones encima, toda la pantalla para las cámaras */
 :root:not(#a#b#c) body.ss-full #room-root #ui .ss-hud-top, :root:not(#a#b#c) body.ss-full #room-root #ui .ss-views, :root:not(#a#b#c) body.ss-full #dock { opacity: 0; visibility: hidden; }
 :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
-:root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
+:root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0 !important; bottom: 0 !important; }
 
 /* Cinco vistas y Pantalla en teléfonos angostos */
 @media (max-width: 430px) { body #room-root #ui .ss-seg .ss-view { min-width: 36px; padding: 0 6px; } body #room-root #ui .ss-views { left: 6px; right: 6px; } body #room-root #ui .ss-rx span { display: none; } body #room-root #ui .ss-rx { min-width: 40px; } }
@@ -1169,23 +1169,23 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
 @media (orientation: landscape) and (max-height: 500px) {
   :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 4px 0 calc(var(--dockh, 80px) - var(--B) + 4px) !important; }
   :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page { flex-direction: column !important; align-items: flex-end; overflow-x: hidden; overflow-y: auto; }
-  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 64px; width: 88px; height: 64px; }
-  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 4px; left: 0; right: 96px; width: auto; bottom: calc(var(--dockh, 80px) - var(--B) + 4px); height: auto; }
-  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { right: 0; }
-  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 4px; bottom: calc(var(--dockh, 80px) - var(--B) + 4px); }
-  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { top: 8px; width: 118px; height: 88px; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile { flex: 0 0 64px !important; width: 88px !important; height: 64px !important; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 4px !important; left: 0 !important; right: 96px !important; width: auto !important; bottom: calc(var(--dockh, 80px) - var(--B) + 4px) !important; height: auto !important; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:only-child { right: 0 !important; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 4px !important; bottom: calc(var(--dockh, 80px) - var(--B) + 4px) !important; }
+  :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-pip { top: 8px !important; width: 118px !important; height: 88px !important; }
   :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
-  :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight, :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
+  :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight, :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0 !important; bottom: 0 !important; }
 }
 :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen) { top: 0; bottom: 0; }
 /* Con el chat abierto el video ya se achica: sin márgenes extra */
 :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
-:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
-:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 0; bottom: 100px; }
+:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0 !important; bottom: 0 !important; }
+:root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 0 !important; bottom: 100px !important; }
 
 /* ===== 10.55: Carrusel: una cámara a pantalla completa; deslizar pasa a la siguiente ===== */
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile { position: absolute; display: none; }
-:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-spotlight { display: grid; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 24px); }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile { position: absolute !important; display: none !important; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-spotlight { display: grid !important; top: 4px !important; left: 0 !important; right: 0 !important; bottom: calc(var(--dockh, 110px) - var(--B) + 24px) !important; }
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-spotlight video { object-fit: contain; }
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-speaking { box-shadow: inset 0 0 0 2px #1f3fd1; }
 .ss-carousel-dots { position: fixed; left: 0; right: 0; bottom: calc(var(--dockh, 110px) + 8px); display: flex; justify-content: center; gap: 7px; pointer-events: none; z-index: 4; }
@@ -1195,3 +1195,13 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
 
 /* 10.56: varias personas fijadas en cuadrícula */
 :root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo.mode-multi .ss-ctile.is-spotlight { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; display: grid !important; min-height: 0; }
+
+/* 10.57: la persona grande mide lo que marcan sus orillas (index.html obligaba 100% de alto y ancho) */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen):is(.mode-focus, .mode-solo, .mode-carousel):not(.mode-multi) .ss-ctile.is-spotlight { width: auto !important; height: auto !important; }
+/* 10.57: en vertical la persona grande termina justo arriba de las miniaturas (con y sin la fila de vistas) */
+@media (orientation: portrait) {
+  :root:not(#a#b#c) body #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: calc(var(--dockh, 190px) + 162px) !important; }
+  :root:not(#a#b#c) body.views-off #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: calc(var(--dockh, 190px) + 106px) !important; }
+  :root:not(#a#b#c) body.ss-full #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: 100px !important; }
+  :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight:not(:only-child) { bottom: 100px !important; }
+}

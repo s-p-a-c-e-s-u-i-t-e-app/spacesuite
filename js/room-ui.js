@@ -2499,10 +2499,17 @@ export class RoomController {
         if (this.stageVidEl?.srcObject && this.stageVidEl.paused) {
           this.stageVidEl.play().catch(() => {});
         }
+        // Al regresar se cierra la ventana que se abrió sola
+        if (this._autoPip && document.pictureInPictureElement === this._autoPip) document.exitPictureInPicture().catch(() => {});
+        this._autoPip = null;
       } else if (document.visibilityState === 'hidden' && this.engine.state.status === 'connected' && !document.pictureInPictureElement) {
         // Al salir de la app, la sala sigue en una ventana flotante si el navegador lo permite
+        // Nunca la cámara propia: sale en espejo con el aviso del sistema al revés
         const v = this._pipTarget();
-        if (document.pictureInPictureEnabled && v?.srcObject && v.videoWidth > 0) v.requestPictureInPicture().catch(() => {});
+        if (document.pictureInPictureEnabled && v?.srcObject && v.videoWidth > 0 && !v.closest('.is-self')) {
+          this._autoPip = v;
+          v.requestPictureInPicture().catch(() => {});
+        }
       }
     };
     document.addEventListener('visibilitychange', this._onVisibilityChange);
