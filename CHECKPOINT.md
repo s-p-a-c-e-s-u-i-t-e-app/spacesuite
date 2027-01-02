@@ -2,7 +2,7 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
-### RELEVO 2 ene 2027 (10.59, SIN PUBLICAR, falta "publica"; en vivo sigue 10.58: `19f012c`)
+### RELEVO 2 ene 2027 (10.59, EN VIVO, el dueño dijo "publica"; volver a 10.58: `19f012c`)
 - Rama `arreglos-nombre-transmitir-sala`. (1) El nombre que quedaba bajo la fila de vistas sube solo (`js/dock-space.js`). (2) Transmitir/Pantalla queda solo en la barra de abajo, se quitó de la fila de vistas (`room-ui.js`). (3) En Sala, texto bajo Escenario, Reportar y Sacar; la X cambia por icono de persona (`sheets.js`, `icons.js`, `theme.css`).
 - Probado con dos celulares simulados en vertical, Cuadrícula. Falta celular real, horizontal y otras vistas.
 
