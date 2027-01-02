@@ -2,6 +2,10 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.55, SIN PUBLICAR, falta "publica")
+- Rama `carrusel-10.55`: nuevo modo Carrusel (una cámara a pantalla completa, puntos abajo, deslizar cambia de cámara; el deslizar de cambiar de vista queda solo para los demás modos). `room-view.js`, `room-ui.js` (`_stepCarousel`, `_renderCarouselDots`), `theme.css`. Filas se conserva. Volver a 10.54: `9f18a36`.
+- Sin probar en celular.
+
 ### RELEVO 2 ene 2027 (10.53)
 - En vivo: 10.53 en `main` (el dueño dijo "Publica"). Volver a 10.52: `c77eabd`.
 - Vistas: Destacado sin cuadros tapados, Panorama en franjas al estar vertical, Cuadrícula sin hueco (`room-ui.js`, `theme.css`).

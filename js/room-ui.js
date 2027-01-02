@@ -521,6 +521,27 @@ export class RoomController {
     this.pauseEl = el;
   }
 
+  _stepCarousel(step) {
+    const order = this._carouselOrder || [];
+    if (order.length < 2) return;
+    const at = Math.max(0, order.indexOf(this.spotlightPeerId));
+    this.spotlightPeerId = order[(at + step + order.length) % order.length];
+    this._spotAt = Date.now();
+    this._renderCarouselWorkspace();
+  }
+
+  _renderCarouselDots(ordered) {
+    let dots = this.workspaceEl.querySelector('.ss-carousel-dots');
+    if (!dots) {
+      dots = document.createElement('div');
+      dots.className = 'ss-carousel-dots';
+      this.workspaceEl.append(dots);
+    }
+    dots.hidden = this.viewMode !== 'carousel' || ordered.length < 2;
+    if (dots.hidden) return;
+    dots.innerHTML = ordered.map((p) => `<i class="${p.peerId === this.spotlightPeerId ? 'on' : ''}"></i>`).join('');
+  }
+
   _cycleView(step) {
     const modes = VIEW_ORDER;
     const next = modes[(modes.indexOf(this.viewMode) + step + modes.length) % modes.length];
@@ -1442,7 +1463,7 @@ export class RoomController {
     const shouldAttach = this._hasAttachableVideo(peer, stream);
     const hasLive = this._hasLiveVideo(peer, stream, entry.vid);
     const isSpeaking = Boolean(st.speakingIds?.[peer.peerId]);
-    const isSpot = ['focus', 'solo', 'talk'].includes(this.viewMode) && peer.peerId === this.spotlightPeerId;
+    const isSpot = ['focus', 'solo', 'talk', 'carousel'].includes(this.viewMode) && peer.peerId === this.spotlightPeerId;
     const stateCls = hasLive ? 'is-live' : shouldAttach ? 'is-waiting' : 'is-off';
     entry.btn.className = `ss-ctile ${peer.peerId === this.pipPeerId ? 'is-pip' : ''} ${isSelf ? 'is-self' : ''} ${peer.away ? 'is-away' : ''} ${stateCls} ${isSpeaking ? 'is-speaking' : ''} ${isSpot ? 'is-spotlight' : ''}`;
   }
@@ -1547,9 +1568,10 @@ export class RoomController {
     }
 
     this.workspaceEl.classList.toggle('mode-grid', this.viewMode === 'grid');
-    const big = ['focus', 'solo', 'talk'].includes(this.viewMode);
+    const big = ['focus', 'solo', 'talk', 'carousel'].includes(this.viewMode);
     this.workspaceEl.classList.toggle('mode-focus', this.viewMode === 'focus' || this.viewMode === 'talk');
     this.workspaceEl.classList.toggle('mode-solo', this.viewMode === 'solo');
+    this.workspaceEl.classList.toggle('mode-carousel', this.viewMode === 'carousel');
     this.workspaceEl.classList.toggle('mode-cinema', this.viewMode === 'cinema');
 
     this.pipPeerId = null;
@@ -1569,6 +1591,8 @@ export class RoomController {
         const firstRemote = ordered.find((p) => p.peerId !== selfId);
         this.spotlightPeerId = (remoteCam || firstRemote || ordered[0]).peerId;
       }
+      this._carouselOrder = ordered.map((p) => p.peerId);
+      this._renderCarouselDots(ordered);
       if (this.viewMode === 'solo' && base.length > 1) {
         const at = base.findIndex((p) => p.peerId === this.spotlightPeerId);
         this.pipPeerId = base[(at + 1) % base.length].peerId;
@@ -1865,6 +1889,7 @@ export class RoomController {
         ${viewBtn('solo', 'Completa', fill('<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="13" y="5" width="6" height="7" rx="1.5" fill="#000"/>'))}
         ${viewBtn('talk', 'Orador', fill('<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 4-7 8-7s7.500 2.500 8 7z"/>'))}
         ${viewBtn('cinema', 'Filas', fill('<rect x="3" y="3" width="18" height="5" rx="1.5"/><rect x="3" y="9.5" width="18" height="5" rx="1.5"/><rect x="3" y="16" width="18" height="5" rx="1.5"/>'))}
+        ${viewBtn('carousel', 'Carrusel', fill('<rect x="6" y="3" width="12" height="14" rx="2.5"/><circle cx="8" cy="20" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="16" cy="20" r="1.3"/>'))}
         ${canBroadcast() || isSelfEmitter ? `<button type="button" class="ss-view ${isBroadcastLive ? 'is-live' : ''}" data-dock="broadcast" aria-label="${isSelfEmitter ? 'Detener' : 'Transmitir'}">${iconScreenShare()}<span>${isSelfEmitter ? 'Detener' : canShareScreen() ? 'Pantalla' : 'Transmitir'}</span></button>` : ''}
         </div>
         <button type="button" class="ss-view ss-rx" data-dock="studio">${iconReaction('heart')}<span>Reacciones</span></button>
@@ -2514,6 +2539,8 @@ export class RoomController {
       const dx = e.changedTouches[0].clientX - from.x;
       const dy = e.changedTouches[0].clientY - from.y;
       if (Math.abs(dx) < 60 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+      // En Carrusel, deslizar pasa a la siguiente cámara
+      if (this.viewMode === 'carousel') return this._stepCarousel(dx < 0 ? 1 : -1);
       if (dx < 0 ? from.last : from.first) this._cycleView(dx < 0 ? 1 : -1);
     }, { passive: true });
 

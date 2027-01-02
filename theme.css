@@ -1182,3 +1182,13 @@ body.open #ss-peekchat, body:has(#chatp:not([hidden])) #ss-peekchat { display: n
 :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding: 0 !important; }
 :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-solo .ss-ctile.is-spotlight { top: 0; bottom: 0; }
 :root:not(#a#b#c) body.chat-open #room-root #ss-workspace:not(.has-screen).mode-focus .ss-ctile.is-spotlight { top: 0; bottom: 100px; }
+
+/* ===== 10.55: Carrusel: una cámara a pantalla completa; deslizar pasa a la siguiente ===== */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile { position: absolute; display: none; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-spotlight { display: grid; top: 4px; left: 0; right: 0; bottom: calc(var(--dockh, 110px) - var(--B) + 24px); }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-spotlight video { object-fit: contain; }
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel .ss-ctile.is-speaking { box-shadow: inset 0 0 0 2px #1f3fd1; }
+.ss-carousel-dots { position: fixed; left: 0; right: 0; bottom: calc(var(--dockh, 110px) + 8px); display: flex; justify-content: center; gap: 7px; pointer-events: none; z-index: 4; }
+.ss-carousel-dots[hidden] { display: none; }
+.ss-carousel-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.ss-carousel-dots i.on { background: #fff; }
