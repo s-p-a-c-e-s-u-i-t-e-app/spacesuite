@@ -1201,3 +1201,8 @@ body #room-root #ui .ss-seg { max-width: calc(100vw - 24px); overflow-x: auto; o
 body #room-root #ui .ss-seg::-webkit-scrollbar { display: none; }
 body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
 :root:not(#a#b#c) #room-root #ss-workspace.mode-grid:not(.has-screen) #ss-carousel-track > .ss-carousel-page { padding-bottom: calc(var(--dockh, 110px) - var(--B) + 64px) !important; }
+
+/* Destacado, Completa y Carrusel: la página ocupa todo el ancho; antes se encogía a las miniaturas y la persona principal quedaba en una franja */
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-focus #ss-carousel-track > .ss-carousel-page,
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-solo #ss-carousel-track > .ss-carousel-page,
+:root:not(#a#b#c) #room-root #ss-workspace:not(.has-screen).mode-carousel #ss-carousel-track > .ss-carousel-page { width: 100% !important; min-width: 100%; }
