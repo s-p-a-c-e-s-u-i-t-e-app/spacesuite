@@ -113,3 +113,7 @@ Con este mapa, el paso 2 (bajar `!important`) se hace por componente: primero la
 
 - Hecho: el chat (`#chatp`, regla en `theme.css`) baja de 60 a 30. Sigue encima de las barras (20), así que se comporta igual; los mensajes sobre el video (55) y el panel de KI (68) ya están arriba y se ocultan cuando el chat está abierto.
 - Pendiente, sin cambiar: barras `.ui`, `.top` y `.ctl` siguen en 20 porque bajarlas a 10 toca elementos en niveles 12 a 19 que no he revisado; se hace después de probar en celular.
+
+## Revisión de barras (paso 2, continuación)
+
+Antes de bajar `.ui`, `.top` y `.ctl` de 20 a 10 se revisaron los niveles 10 a 19. Hay elementos que caerían encima de las barras si se bajan: `.cam-bar` (16, controles del modo cámara), `.pill` (15), `#interactive-stage` (15), `.me` (14), `#empty` (18) y `.glow` (19). Algunos viven en pantallas que no son la sala, pero no lo puedo confirmar sin probar. Decisión: las barras se quedan en 20 por ahora y la escala se ajusta a lo que hay: 20 barras, 30 paneles, 42 hojas, 55-68 avisos, 100 diálogos.
