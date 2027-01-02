@@ -117,3 +117,12 @@ Con este mapa, el paso 2 (bajar `!important`) se hace por componente: primero la
 ## Revisión de barras (paso 2, continuación)
 
 Antes de bajar `.ui`, `.top` y `.ctl` de 20 a 10 se revisaron los niveles 10 a 19. Hay elementos que caerían encima de las barras si se bajan: `.cam-bar` (16, controles del modo cámara), `.pill` (15), `#interactive-stage` (15), `.me` (14), `#empty` (18) y `.glow` (19). Algunos viven en pantallas que no son la sala, pero no lo puedo confirmar sin probar. Decisión: las barras se quedan en 20 por ahora y la escala se ajusta a lo que hay: 20 barras, 30 paneles, 42 hojas, 55-68 avisos, 100 diálogos.
+
+## Paso 3 (rama `unificar-ui-10.59`, sin publicar)
+
+Capas de avisos y diálogos llevadas a la escala de 5 niveles. Sin tocar barras (20) ni paneles.
+
+- Diálogos y bloqueos a 100: `.ss-update-banner` (styles.css), `.ss-confirm`, `.ss-camask`, `.ss-pause`, `#ss-miplan` (`2147483000`, `2147482000`, `2147483001` → 100).
+- Pantallas completas y visor a 100: `body .sc`, `.ss-lightbox`, `.ss-shot` (`100000`, `99999` → 100). Si una confirmación queda detrás de una de estas pantallas, revisar el orden en el DOM.
+- Aviso rápido `#ss-msg-banner` a 60 (nivel de avisos), antes 99999.
+- Pendiente: `body .sheet.admin-sheet` sigue en 200 (debería ir a 42 con las hojas) y las barras `.ui`, `.top`, `.ctl` siguen en 20 hasta probar en celular.

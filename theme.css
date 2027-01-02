@@ -261,7 +261,7 @@ body #room-root #ui .ss-hud-top, body #room-root #ui .ss-fan-item { text-shadow:
   body #chatp > :not(.msgs) { flex-shrink: 0; }
 }
 /* 7.8: confirmación para cerrar sesión */
-.ss-confirm { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.7); }
+.ss-confirm { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.7); }
 .ss-confirm > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 320px); padding: 22px 18px 16px; border-radius: 22px; background: #06070d; border: 1px solid rgba(255, 255, 255, 0.12); text-align: center; }
 .ss-confirm p { grid-column: 1 / -1; margin: 0 0 8px; color: #fff; font: 300 1.05rem var(--sys); }
 .ss-confirm button { min-height: 46px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: none; color: #fff; font: 300 0.9rem var(--sys); }
@@ -636,7 +636,7 @@ body.views-off #room-root #ui .ss-views { opacity: 0; visibility: hidden; }
 body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }
 
 /* Petición de cámara: tapa todo hasta que responda */
-.ss-camask { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; pointer-events: auto; }
+.ss-camask { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; pointer-events: auto; }
 .ss-camask > div { display: grid; gap: 12px; width: min(320px, 100%); text-align: center; color: #fff; font: 300 .9rem var(--sys, sans-serif); }
 .ss-camask b { font-weight: 500; font-size: 1.05rem; }
 .ss-camask button { min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: none; color: #fff; font: inherit; }
@@ -644,7 +644,7 @@ body.views-off #room-root #ui .ss-views * { pointer-events: none !important; }
 #room-root .orb[data-dock="mic"]:disabled { opacity: .45; }
 
 /* Pausa con anuncio: tapa la sala */
-.ss-pause { position: fixed; inset: 0; z-index: 2147482000; display: grid; place-items: center; overflow: auto; padding: 24px; pointer-events: auto; }
+.ss-pause { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: auto; padding: 24px; pointer-events: auto; }
 .ss-pause > div { display: grid; gap: 12px; justify-items: center; width: min(320px, 100%); text-align: center; color: #fff; font: 300 .9rem var(--sys, sans-serif); }
 .ss-pause b { font-weight: 500; font-size: 1.2rem; }
 .ss-pause img { width: 100%; max-height: 45vh; object-fit: cover; border-radius: 18px; }
@@ -716,7 +716,7 @@ body #room-root:has(.ss-urg-key[aria-expanded="true"]) .ss-hint { visibility: hi
 body #chatp .rx-pick :is(button[data-rk]) { padding: 2px 4px; }
 
 /* 10.2: portadas al compartir */
-body .sc { position: fixed; inset: 0; z-index: 100000; overflow-y: auto; background: #000; color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 32px; font-family: var(--sys); }
+body .sc { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: #000; color: #fff; padding: max(12px, env(safe-area-inset-top)) 16px 32px; font-family: var(--sys); }
 body .sc > * { max-width: 520px; margin-inline: auto; }
 body .sc header { display: flex; justify-content: space-between; align-items: center; }
 body .sc h2 { margin: 0; font-size: 1.1rem; font-weight: 500; }
@@ -863,7 +863,7 @@ body #chatp .capsula { position: relative; width: 168px; height: 168px; padding:
 .capsula rect { stroke: #1F3FD1; stroke-width: 2.5; stroke-dasharray: 100; stroke-dashoffset: 0; }
 .capsula em { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); font: 400 .7rem var(--sys); font-style: normal; color: #fff; text-shadow: 0 1px 4px #000; }
 .capsula.on em { opacity: 0; }
-.ss-lightbox { position: fixed; inset: 0; z-index: 100000; border: 0; padding: 12px; background: rgba(0, 0, 0, .95); display: grid; place-items: center; }
+.ss-lightbox { position: fixed; inset: 0; z-index: 100; border: 0; padding: 12px; background: rgba(0, 0, 0, .95); display: grid; place-items: center; }
 .ss-lightbox img { max-width: 100%; max-height: 96dvh; }
 .ss-lightbox video { max-width: 100%; max-height: 86dvh; }
 .ss-lightbox-x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 1; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,.25); border-radius: 20px; background: rgba(0,0,0,.7); color: #fff; }
@@ -876,7 +876,7 @@ body #chatp .capsula { position: relative; width: 168px; height: 168px; padding:
 .msg-big { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 16px; background: none; color: inherit; font: inherit; }
 
 /* Cámara del chat */
-.ss-shot { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #03050c; color: #fff; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px)); font: 300 .85rem var(--sys); }
+.ss-shot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #03050c; color: #fff; padding: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px)); font: 300 .85rem var(--sys); }
 .ss-shot [hidden] { display: none !important; }
 .ss-shot button { background: none; border: 0; color: #fff; font: inherit; min-height: 44px; min-width: 44px; cursor: pointer; }
 .ss-shot header { width: 100%; max-width: 520px; display: flex; align-items: center; justify-content: space-between; }
@@ -1072,7 +1072,7 @@ body .sheet .ss-tiles .ss-tile[data-act="logout"] span { color: inherit !importa
 .adm-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #22C55E; }
 
 /* Aviso de mensaje dentro de la app */
-#ss-msg-banner { position: fixed; z-index: 99999; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; max-width: 460px; margin: 0 auto; display: grid; gap: 2px; padding: 12px 16px; text-align: left; border: 1px solid rgba(255,255,255,.18); border-radius: 18px; background: rgba(12,18,34,.96); color: #fff; }
+#ss-msg-banner { position: fixed; z-index: 60; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; max-width: 460px; margin: 0 auto; display: grid; gap: 2px; padding: 12px 16px; text-align: left; border: 1px solid rgba(255,255,255,.18); border-radius: 18px; background: rgba(12,18,34,.96); color: #fff; }
 #ss-msg-banner span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .8; font-size: .9rem; }
 
 /* SUPER KEY en la barra inferior: S blanca, del mismo tamaño que los demás íconos */
