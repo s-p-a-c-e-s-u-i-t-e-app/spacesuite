@@ -1209,3 +1209,13 @@ body #room-root #ui .ss-seg .ss-view { flex: 0 0 auto; }
 
 /* Nombre de la persona: sobre la barra de botones, no debajo (Cuadrícula y Completa; en Enfoque la tira queda arriba de la barra) */
 body #room-root #ss-workspace:not(.has-screen):not(.mode-focus) .ss-ctile:not(.is-low) .ss-ctile-name { bottom: calc(var(--dockh, 110px) + 4px) !important; }
+/* 10.57: KI en el chat: pulsación y luz suave al tocarlo */
+@keyframes ki-pulse { 0% { transform: scale(1); } 45% { transform: scale(.92); } 100% { transform: scale(1); } }
+.chat-tool.ki-pulse { animation: ki-pulse .35s ease; }
+.chat-tool.ki-pulse svg { filter: drop-shadow(0 0 6px rgba(31, 63, 209, .9)); }
+form.ki-on, #chatp form.ki-on { box-shadow: 0 0 0 1px rgba(31, 63, 209, .85), 0 0 16px rgba(31, 63, 209, .45); transition: box-shadow .3s ease; }
+
+/* 10.57: botones de confirmación de KI */
+.sk-act { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; }
+.sk-act button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(157, 176, 255, .6); background: rgba(31, 63, 209, .35); color: #fff; font: 400 .85rem var(--sys); }
+.sk-act .sk-act-no { background: transparent; border-color: rgba(255,255,255,.3); }

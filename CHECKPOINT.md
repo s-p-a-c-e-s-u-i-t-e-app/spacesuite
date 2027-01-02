@@ -2,6 +2,11 @@
 
 ## LEER PRIMERO: resumen al 31 dic 2026
 
+### RELEVO 2 ene 2027 (10.57, SIN PUBLICAR, falta "publica")
+- Rama `ki-10.57` (sobre main 79c299c): botón KI como primer botón del chat (logo: letras "ki" blancas en círculo oscuro con línea azul), al tocarlo se pulsa, el cuadro del chat se ilumina y abre el panel de KI (`chat-plus.js`, `room-ui.js` `_bindKI`, `theme.css` ki-pulse/ki-on). Prompt de KI: tono cercano y serio, nunca juzga, siempre solución, conoce las vistas y planes.
+- KI propone acciones (`[[ACCION:id]]` al final de su respuesta); el chat muestra botón "Cambiar a …" o "Copiar el enlace" y solo se hace si la persona lo toca (`sheets.js` KI_ACTIONS, `room-ui.js` `_doKIAction`). Acciones permitidas: las 6 vistas y copiar enlace. No hay cobros, borrados ni cambios de cuenta.
+- Sin probar en celular.
+
 ### RELEVO 2 ene 2027 (10.56, SIN PUBLICAR, falta "publica")
 - Rama `pin-10.56` (sobre `carrusel-10.55`): doble toque en una persona (en cualquier cuadrícula, no en ti) la fija: una sola en grande, dos o más en cuadrícula de 2 columnas, con tú en la esquinita; máximo 4 fijadas (la quinta suelta la más antigua). Otro doble toque la suelta; cuando no queda ninguna, vuelve al modo anterior. Cambiar de vista las suelta todas. `room-ui.js` (`_togglePin`). Sin probar en celular; cuidar que el doble toque no choque con el toque de botones.
 - Rama `carrusel-10.55`: nuevo modo Carrusel (una cámara a pantalla completa, puntos abajo, deslizar cambia de cámara; el deslizar de cambiar de vista queda solo para los demás modos). `room-view.js`, `room-ui.js` (`_stepCarousel`, `_renderCarouselDots`), `theme.css`. Filas se conserva. Volver a 10.54: `9f18a36`.

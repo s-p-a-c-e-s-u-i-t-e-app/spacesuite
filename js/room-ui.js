@@ -536,6 +536,28 @@ export class RoomController {
     this._renderAll();
   }
 
+  // El botón KI del chat abre el panel de KI
+  _bindKI() {
+    document.addEventListener('ss:open-ki', () => { if (!this.sheet) this._setSheet('superkey'); });
+    document.addEventListener('ss:ki-action', (e) => this._doKIAction(e.detail?.id));
+  }
+
+  _doKIAction(id) {
+    if (id?.startsWith('vista:')) {
+      const mode = id.slice(6);
+      if (!VIEW_MODES[mode]) return;
+      this.viewMode = mode;
+      this.pinnedPeerIds = [];
+      this.showToast(`Vista: ${VIEW_MODES[mode]}`);
+      return this._renderAll();
+    }
+    if (id === 'copiar_enlace') {
+      navigator.clipboard?.writeText(window.location.href)
+        .then(() => this.showToast('Enlace copiado'))
+        .catch(() => {});
+    }
+  }
+
   _stepCarousel(step) {
     const order = this._carouselOrder || [];
     if (order.length < 2) return;
@@ -2519,6 +2541,7 @@ export class RoomController {
       this._resumeStageAudio();
     };
     this.rootEl.addEventListener('pointerdown', this._onUserGestureAudio, { passive: true });
+    this._bindKI();
     this.rootEl.addEventListener('keydown', this._onUserGestureAudio);
 
     // Single tap on workspace toggles HUD visibility
